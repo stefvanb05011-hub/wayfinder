@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.2.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -154,14 +154,63 @@
   ];
   const TOUR_TOTAL = TOUR_REGIONS.length * TOUR_STAGES.length * 3;
 
-  // Map styles, unlocked by level
+  // =====================================================================
+  // Unlockables — map styles, app colours, confetti, passport covers,
+  // stamp designs and avatars. Each has a requirement (null = free).
+  // =====================================================================
   const MAP_STYLES = [
-    ['classic', 'Classic', 1, '#cfe0e6', '#efe7d6'],
-    ['vintage', 'Vintage parchment', 3, '#d8c49b', '#f1e3c4'],
-    ['atlas', 'School atlas', 6, '#9fd0ea', '#cfe5ad'],
-    ['night', 'Night satellite', 10, '#050f1e', '#1c2d42'],
-    ['neon', 'Neon', 15, '#0b0420', '#1a0b3a'],
-    ['gold', 'Gold edition', 20, '#151515', '#2c2617']
+    ['classic', 'Classic', null, '#cfe0e6', '#efe7d6'],
+    ['vintage', 'Vintage parchment', { lv: 3 }, '#d8c49b', '#f1e3c4'],
+    ['atlas', 'School atlas', { lv: 6 }, '#9fd0ea', '#cfe5ad'],
+    ['night', 'Night satellite', { lv: 10 }, '#050f1e', '#1c2d42'],
+    ['neon', 'Neon', { lv: 15 }, '#0b0420', '#1a0b3a'],
+    ['gold', 'Gold edition', { lv: 20 }, '#151515', '#2c2617'],
+    ['oldmasters', 'Old Masters', { tour: 0 }, '#4f6d7a', '#dccba4'],
+    ['savanna', 'Savanna', { tour: 1 }, '#8fbcb0', '#e8bf6a'],
+    ['ink', 'Ink & silk', { tour: 2 }, '#ece6d6', '#fbf8f0'],
+    ['blueprint', 'Blueprint', { tour: 3 }, '#16457a', '#1f5c9e'],
+    ['rainforest', 'Rainforest', { tour: 4 }, '#1d4f4b', '#3d8a4c'],
+    ['reef', 'Coral reef', { tour: 5 }, '#2bb6c8', '#f3e0b4']
+  ];
+  // id, name, requirement, light accent, light ink, dark accent, dark ink
+  const ACCENTS = [
+    ['classic', 'Wayfinder orange', null, '#e4572e', '#b8401c', '#ff7a50', '#ff9a78'],
+    ['ocean', 'Ocean blue', { lv: 2 }, '#1f7fb8', '#165f8a', '#4fb3e8', '#86cdf2'],
+    ['forest', 'Forest green', { lv: 4 }, '#2f8a4e', '#1f6638', '#5cc985', '#8fdcab'],
+    ['berry', 'Berry', { lv: 7 }, '#b8336a', '#8e2450', '#ff6fa5', '#ff9cc2'],
+    ['twilight', 'Twilight violet', { lv: 9 }, '#6c4bd1', '#5136a8', '#a48cff', '#c2b3ff'],
+    ['glacier', 'Glacier', { lv: 13 }, '#138a9e', '#0d6677', '#4fd3e0', '#8ae4ec'],
+    ['royal', 'Royal gold', { lv: 18 }, '#b8860b', '#8a6408', '#e6b93a', '#f0d070']
+  ];
+  const CONFETTI_STYLES = [
+    ['classic', 'Paper confetti', null],
+    ['stars', 'Stars', { lv: 3 }],
+    ['planes', 'Paper planes', { lv: 6 }],
+    ['globes', 'Little globes', { ach: 15 }],
+    ['flags', 'Flags', { stamps: 40 }]
+  ];
+  // id, name, requirement, cover colour 1, cover colour 2, gold
+  const COVERS = [
+    ['navy', 'Navy', null, '#12233a', '#1f3b5c', '#e8c886'],
+    ['burgundy', 'Burgundy', { stamps: 25 }, '#3f0c18', '#741d31', '#ecc47c'],
+    ['green', 'Forest green', { stamps: 60 }, '#0d2e20', '#1b5a3d', '#e2cd84'],
+    ['leather', 'Explorer leather', { stamps: 100 }, '#3f2412', '#7a4a28', '#f3d9a4'],
+    ['diplomat', 'Diplomatic', { tourAll: true }, '#070707', '#272727', '#e6bd55']
+  ];
+  const STAMP_STYLES = [
+    ['classic', 'Classic ink', null],
+    ['vintage', 'Faded vintage', { ach: 10 }],
+    ['neon', 'Neon', { lv: 15 }],
+    ['goldfoil', 'Gold foil', { stamps: 150 }]
+  ];
+  const AVATARS = [
+    ['globe', 'Globe', null, '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9M12 3c-2.8 2.6-4 5.6-4 9s1.2 6.4 4 9"/>'],
+    ['compass', 'Compass', { lv: 3 }, '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'],
+    ['plane', 'Plane', { lv: 6 }, '<path d="M3 11.5l18-7-4.5 16-4.5-6.5z"/><path d="M12 14l9-9.5"/>'],
+    ['mountain', 'Mountain', { lv: 10 }, '<path d="M2.5 19.5l7-12.5 4 6.5 2.5-3.5 5.5 9.5z"/><path d="M7.6 10.4l1.9 1.6 1.9-1.4"/>'],
+    ['anchor', 'Anchor', { lv: 12 }, '<circle cx="12" cy="5" r="2"/><path d="M12 7v13M8 10h8M4.5 13.5c.5 3.8 3.6 6.5 7.5 6.5s7-2.7 7.5-6.5M4.5 13.5L3 15.5M19.5 13.5l1.5 2"/>'],
+    ['trophy', 'Trophy', { ach: 25 }, '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>'],
+    ['crown', 'Crown', { lv: 20 }, '<path d="M4 18l-1.5-10 5 4L12 5l4.5 7 5-4L20 18zM4 21h16"/>']
   ];
 
   // Every accepted way of writing each country (ambiguous alternatives are dropped)
@@ -197,7 +246,8 @@
   // Settings, sound, theme, confetti
   // =====================================================================
   const settings = Object.assign(
-    { region: 'All', length: 10, difficulty: 'normal', timer: 0, muted: false, excluded: [], mapStyle: 'classic', theme: document.documentElement.dataset.theme || 'light' },
+    { region: 'All', length: 10, difficulty: 'normal', timer: 0, muted: false, excluded: [], mapStyle: 'classic', accent: 'classic', confetti: 'classic', cover: 'navy', stampStyle: 'classic', avatar: 'globe',
+      outlineOpts: { reveal: true, hard: false, typed: false }, hiloOpts: { stat: 'classic', lives: 1 }, theme: document.documentElement.dataset.theme || 'light' },
     store.get('settings', {})
   );
   const saveSettings = () => store.set('settings', settings);
@@ -220,6 +270,17 @@
     $('#themeBtn').title = settings.theme === 'dark' ? 'Light mode' : 'Dark mode';
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = settings.theme === 'dark' ? '#111a24' : '#f4efe4';
+    applyAccent();
+  }
+  function applyAccent() {
+    const root = document.documentElement.style;
+    let a = ACCENTS[0];
+    try { a = chosen('accent'); } catch (e) { /* progress not loaded yet during first paint */ }
+    if (a[0] === 'classic') { ['--accent', '--accent-ink', '--glow-a'].forEach(v => root.removeProperty(v)); return; }
+    const dark = settings.theme === 'dark';
+    root.setProperty('--accent', dark ? a[5] : a[3]);
+    root.setProperty('--accent-ink', dark ? a[6] : a[4]);
+    root.setProperty('--glow-a', (dark ? a[5] : a[3]) + '14');
   }
   function applySound() {
     $('#soundBtn').innerHTML = settings.muted ? ICON.soundOff : ICON.soundOn;
@@ -260,20 +321,53 @@
   };
 
   const Confetti = {
-    parts: [], running: false,
+    parts: [], running: false, flagCache: null,
+    flagImages() {
+      if (!this.flagCache) {
+        let pool = [];
+        try { pool = COUNTRIES.filter(stamped); } catch (e) { /* ignore */ }
+        if (pool.length < 8) pool = shuffle(COUNTRIES).slice(0, 16);
+        this.flagCache = shuffle(pool).slice(0, 16).map(c => { const im = new Image(); im.src = flagUrl(c); return im; });
+      }
+      return this.flagCache;
+    },
+    draw(ctx, p) {
+      ctx.fillStyle = p.c; ctx.strokeStyle = p.c;
+      if (p.shape === 'stars') {
+        const r = p.w * .9; ctx.beginPath();
+        for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r * .45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+        ctx.closePath(); ctx.fill();
+      } else if (p.shape === 'planes') {
+        const r = p.w * 1.2; ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(-r, -r * .7); ctx.lineTo(-r * .45, 0); ctx.lineTo(-r, r * .7); ctx.closePath();
+        ctx.fillStyle = '#fbf8f1'; ctx.fill(); ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(-r * .45, 0); ctx.stroke();
+      } else if (p.shape === 'globes') {
+        const r = p.w * .8; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.globalAlpha = .25; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 0, r * .45, r, 0, 0, Math.PI * 2); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+      } else if (p.shape === 'flags' && p.img && p.img.complete && p.img.naturalWidth) {
+        const w = p.w * 2.4, h = w * .75; ctx.drawImage(p.img, -w / 2, -h / 2, w, h);
+      } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    },
     burst(n = 140) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const cv = $('#confetti'), dpr = window.devicePixelRatio || 1;
       cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
       this.ctx = cv.getContext('2d'); this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const colors = ['#e4572e', '#f2b134', '#2a9d6f', '#3b82c4', '#d64045', '#9b6bd6'];
+      let style = 'classic';
+      try { style = chosen('confetti')[0]; } catch (e) { /* not ready yet */ }
+      if (this.preview) { style = this.preview; this.preview = null; }
+      const imgs = style === 'flags' ? this.flagImages() : [];
+      if (style !== 'classic') n = Math.round(n * .6);
       for (let i = 0; i < n; i++) {
         this.parts.push({
           x: innerWidth / 2 + (Math.random() - .5) * 240, y: innerHeight * .32,
           vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 4,
           w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
           rot: Math.random() * 6, vr: (Math.random() - .5) * .4,
-          c: colors[Math.floor(Math.random() * colors.length)]
+          c: colors[Math.floor(Math.random() * colors.length)],
+          img: style === 'flags' ? imgs[i % imgs.length] : null, shape: style
         });
       }
       if (!this.running) { this.running = true; requestAnimationFrame(() => this.loop()); }
@@ -283,9 +377,10 @@
       ctx.clearRect(0, 0, innerWidth, innerHeight);
       this.parts = this.parts.filter(p => p.y < innerHeight + 30);
       for (const p of this.parts) {
-        p.vy += .38; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        const floaty = p.shape === 'planes' || p.shape === 'flags';
+        p.vy += floaty ? .22 : .38; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.rot += floaty ? p.vr * .3 : p.vr;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        this.draw(ctx, p);
         ctx.restore();
       }
       if (this.parts.length) requestAnimationFrame(() => this.loop());
@@ -360,16 +455,26 @@
       const after = this.info().lvl;
       renderXpPill();
       if (after > before) {
-        MAP_STYLES.filter(([, , lv]) => lv > before && lv <= after).forEach(([, name]) => toast(`New map style unlocked: ${name} — pick it in Settings`));
         toast(`Level up! You’re now level ${after} — ${this.title(after)}`);
         Sound.play('streak'); Confetti.burst(80);
         Achievements.check();
+        Unlocks.check();
       }
     }
   };
+  function avatarHTML() {
+    const a = settings.avatar || '';
+    if (a.startsWith('flag:')) {
+      const c = BY_A2.get(a.slice(5));
+      try { if (c && stamped(c)) return `<img src="${flagUrl(c)}" alt="${esc(c.n)}">`; } catch (e) { /* not ready */ }
+    }
+    let av = AVATARS[0];
+    try { av = chosen('avatar'); } catch (e) { /* not ready */ }
+    return `<svg viewBox="0 0 24 24" aria-hidden="true">${av[3]}</svg>`;
+  }
   function renderXpPill() {
     const { lvl, into, need } = XP.info();
-    $('#xpPill').innerHTML = `<b>Lv ${lvl}</b><span>${XP.title(lvl)}</span><i class="xp-bar"><i style="width:${into / need * 100}%"></i></i>`;
+    $('#xpPill').innerHTML = `<em class="xp-ava">${avatarHTML()}</em><b>Lv ${lvl}</b><span>${XP.title(lvl)}</span><i class="xp-bar"><i style="width:${into / need * 100}%"></i></i>`;
     $('#xpPill').title = `${into}/${need} XP to level ${lvl + 1}`;
   }
 
@@ -508,6 +613,7 @@
       this.g.append('path').attr('class', 'graticule').attr('d', this.path(d3.geoGraticule10()));
 
       const feats = topojson.feature(topo, topo.objects.countries).features;
+      this.allFeats = feats;
       const byNum = new Map(COUNTRIES.filter(c => c.num).map(c => [c.num, c]));
       const aliases = window.GEO_MAP_ALIASES || {};
       feats.forEach(f => {
@@ -767,7 +873,7 @@
     nameall: { group: 'map', title: 'Name Them All', tag: 'Sporcle-style', blurb: 'Type every country you can before time runs out. Each one fills in on the map.' },
     chain: { group: 'play', type: 'chain', title: 'Border Chain', tag: 'Puzzle', short: true, blurb: 'Get from one country to another by naming neighbours. Fewest steps wins. 5 routes.' },
     mystery: { group: 'play', type: 'mystery', title: 'Mystery Country', tag: 'Clues', short: true, blurb: 'Clues appear one by one. Guess early for more points. 5 countries.' },
-    hilo: { group: 'play', type: 'hilo', title: 'Higher or Lower', tag: 'Endless', endless: true, blurb: 'Bigger or more people? Keep going until you get one wrong.' },
+    hilo: { group: 'play', type: 'hilo', title: 'Higher or Lower', tag: 'Endless', endless: true, blurb: 'More people, bigger, further north, more neighbours? Keep the streak going — with 1 life or 3.' },
     flagBuild: { group: 'play', type: 'flagBuild', title: 'Flag Builder', tag: 'Paint', allRegions: true, blurb: 'The colours are gone. Paint them back onto the flag.' },
     speed: { group: 'challenge', title: 'Speed Run', tag: '60 seconds', timed: 60, types: ['capital', 'country', 'flag', 'identify'], blurb: 'As many as you can in one minute. Mixed questions, quick reflexes.' },
     smart: { group: 'challenge', title: 'Smart Practice', tag: 'Adaptive', types: ['capital', 'country', 'flag', 'typeCapital', 'typeCountry', 'identify', 'locate', 'outline', 'capitalClick'], blurb: 'Mixes question types and brings back the countries you keep missing until they stick.' },
@@ -782,7 +888,7 @@
     passport: { group: 'study', title: 'Passport', tag: 'Stamps', blurb: 'Collect a stamp for every country you master. Fill the whole book.' },
     langDetective: { group: 'topics', type: 'langGuess', title: 'Language Detective', tag: 'Type it', blurb: 'A sentence in its own writing system — Japanese, Arabic, Amharic, Thai… Type which language it is.' },
     features: { group: 'learn', type: 'feature', title: 'Rivers, Mountains & Seas', tag: 'Map', allRegions: true, blurb: 'Find the Nile, the Alps, the Sahara, the Caspian Sea and more on the map.' },
-    outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape — no map around it. Which country is it?' },
+    outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     cards: { group: 'learn', type: 'card', title: 'Study Cards', tag: 'Flashcards', blurb: 'Flip through flags and capitals. Mark what you knew — it feeds your progress.' },
     explore: { group: 'study', title: 'Explore', tag: 'Study', blurb: 'Click any country for its capital, flag, population, languages and neighbours.' },
     progress: { group: 'study', title: 'Your Progress', tag: 'Stats', blurb: 'Your world mastery map, accuracy per region and your hardest countries.' },
@@ -888,12 +994,12 @@
     if (id === 'profile') return `<b>${Object.keys(Achievements.got).length}</b> of ${ACHIEVEMENTS.length} unlocked · level ${XP.info().lvl}`;
     if (id === 'cards') return 'No score — mark what you know';
     if (id === 'passport') return `<b>${ACTIVE.filter(c => Progress.data[c.a2] && Progress.data[c.a2].m).length}</b> of ${ACTIVE.length} stamps collected`;
-    const b = store.get(bestKey(id), null);
+    const b = store.get(bestKey(id), null) || (id === 'hilo' ? store.get(bestKey(id) + ':lives', null) : null);
     if (!b) return 'Not played yet';
     const where = MODES[id].allRegions || settings.region === 'All' ? '' : ` in ${settings.region}`;
     if (id === 'nameall') return `Best${where}: <b>${b.score}/${b.total}</b> named`;
     if (id === 'speed') return `Best${where}: <b>${b.score} pts</b> · ${b.correct} correct`;
-    if (id === 'hilo') return `Best${where}: <b>${b.correct} in a row</b>`;
+    if (id === 'hilo') { const l = store.get(bestKey(id) + ':lives', null); return `Best${where}: <b>${b.correct} in a row</b>${l ? ` · 3 lives: <b>${l.correct}</b>` : ''}`; }
     return `Best${where}: <b>${b.score} pts</b> · ${b.acc}%`;
   }
 
@@ -973,8 +1079,53 @@
     const chip = e.target.closest('.chip');
     if (chip) { if (handleChip(chip)) renderHome(); return; }
     const card = e.target.closest('[data-mode]');
-    if (card) startGame(card.dataset.mode);
+    if (card) { if (SETUP[card.dataset.mode]) openSetup(card.dataset.mode); else startGame(card.dataset.mode); }
   });
+
+  // ---------- quick setup for modes with options ----------
+  const SETUP = {
+    outline: () => {
+      const o = settings.outlineOpts;
+      return [
+        ['Reveal', 'The shape draws itself — guess early for more points', 'reveal', [[1, 'On'], [0, 'Off']], o.reveal ? 1 : 0],
+        ['Twist', 'Shapes can be turned or mirrored', 'hard', [[0, 'Off'], [1, 'On']], o.hard ? 1 : 0],
+        ['Answer', 'Pick from options, or type the name', 'typed', [[0, 'Options'], [1, 'Type it']], o.typed ? 1 : 0]
+      ];
+    },
+    hilo: () => {
+      const o = settings.hiloOpts;
+      return [
+        ['Compare', 'What the two countries are compared on', 'stat', HILO_CHOICES, o.stat],
+        ['Lives', 'How many mistakes before the game ends', 'lives', [[1, '1 life'], [3, '3 lives']], o.lives]
+      ];
+    }
+  };
+  let setupMode = null;
+  function openSetup(mode) {
+    setupMode = mode;
+    $('#setupTag').textContent = MODES[mode].tag;
+    $('#setupTitle').textContent = MODES[mode].title;
+    renderSetup();
+    $('#setupSheet').hidden = false;
+    setTimeout(() => $('#setupStart').focus(), 30);
+  }
+  function renderSetup() {
+    $('#setupBody').innerHTML = SETUP[setupMode]().map(([label, help, key, items, cur]) => `
+      <div class="setup-row"><div><b>${label}</b><small>${help}</small></div>
+        <div class="chips">${items.map(([v, l]) => `<button class="chip ${String(v) === String(cur) ? 'on' : ''}" data-opt="${key}" data-val="${v}">${l}</button>`).join('')}</div></div>`).join('');
+  }
+  const closeSetup = () => { $('#setupSheet').hidden = true; setupMode = null; };
+  $('#setupSheet').addEventListener('click', e => {
+    const chip = e.target.closest('[data-opt]');
+    if (chip) {
+      const { opt, val } = chip.dataset;
+      if (setupMode === 'outline') settings.outlineOpts[opt] = val === '1';
+      else settings.hiloOpts[opt] = opt === 'lives' ? Number(val) : val;
+      saveSettings(); renderSetup(); return;
+    }
+    if (e.target === e.currentTarget || e.target.closest('#setupCancel')) closeSetup();
+  });
+  $('#setupStart').onclick = () => { const m = setupMode; closeSetup(); startGame(m); };
 
   function goHome() {
     stopTimers();
@@ -1025,13 +1176,36 @@
     return { c: start, type: 'chain', end, path: shortestPath(start, end) };
   }
 
+  const latTxt = v => `${Math.abs(v).toFixed(1)}°${v >= 0 ? "N" : "S"}`;
+  const HILO_STATS = {
+    pop: { name: 'People', ok: c => !!c.pop, v: c => c.pop, show: c => `~${fmtPop(c.pop)}`, unit: () => 'people', ask: 'More or fewer people?', more: n => `${n} has more`, less: n => `${n} has fewer` },
+    area: { name: 'Size', ok: c => !!c.area, v: c => c.area, show: c => fmtArea(c.area), unit: () => 'in area', ask: 'Bigger or smaller?', more: n => `${n} is bigger`, less: n => `${n} is smaller` },
+    north: { name: 'Further north', ok: c => !!c.cap, v: c => c.cap[1], show: c => latTxt(c.cap[1]), unit: c => `capital: ${c.c}`, ask: 'Is its capital further north or further south?', more: n => `${n} is further north`, less: n => `${n} is further south` },
+    nb: { name: 'Neighbours', ok: c => !!c.nb, v: c => c.nb.length, show: c => String(c.nb.length), unit: c => c.nb.length === 1 ? 'neighbour' : 'neighbours', ask: 'More or fewer neighbouring countries?', more: n => `${n} has more`, less: n => `${n} has fewer` },
+    langs: { name: 'Languages', ok: c => c.langs.length > 0, v: c => c.langs.length, show: c => String(c.langs.length), unit: c => c.langs.length === 1 ? 'official language' : 'official languages', ask: 'More or fewer official languages?', more: n => `${n} has more`, less: n => `${n} has fewer` },
+    dens: { name: 'Crowded', ok: c => !!(c.pop && c.area), v: c => c.pop / c.area, show: c => `~${Math.round(c.pop / c.area).toLocaleString('en-US')}`, unit: () => 'people per km²', ask: 'More or less crowded?', more: n => `${n} is more crowded`, less: n => `${n} is less crowded` }
+  };
+  const HILO_CHOICES = [['classic', 'People & size'], ['pop', 'People'], ['area', 'Size'], ['north', 'Further north'], ['nb', 'Neighbours'], ['langs', 'Languages'], ['dens', 'Crowded'], ['mixed', 'Mixed']];
+  function hiloMetrics() {
+    const st = (game && game.hiloStat) || 'classic';
+    if (st === 'mixed') return Object.keys(HILO_STATS);
+    if (st === 'classic') return ['pop', 'area'];
+    return [st];
+  }
   function nextHilo(prev) {
-    const pool = regionPool().filter(c => c.pop && c.area);
-    const metric = rand() < 0.5 ? 'pop' : 'area';
-    const a = prev || pick(pool);
-    let b, guard = 0;
-    do { b = pick(pool); guard++; } while ((b === a || b[metric] === a[metric]) && guard < 50);
-    return { type: 'hilo', a, c: b, metric };
+    for (const metric of shuffle(hiloMetrics())) {
+      const M = HILO_STATS[metric], pool = regionPool().filter(M.ok);
+      if (pool.length < 2) continue;
+      const a = prev && M.ok(prev) ? prev : pick(pool);
+      for (let guard = 0; guard < 80; guard++) {
+        const b = pick(pool);
+        if (b !== a && M.v(b) !== M.v(a)) return { type: 'hilo', a, c: b, metric };
+      }
+    }
+    // fallback: classic population question from anywhere
+    const pool = ACTIVE.filter(c => c.pop), a = pick(pool);
+    let b; do { b = pick(pool); } while (b === a || b.pop === a.pop);
+    return { type: 'hilo', a, c: b, metric: 'pop' };
   }
 
   function buildQuestions(mode) {
@@ -1243,6 +1417,11 @@
       difficulty: mode === 'daily' ? 'normal' : tour ? (TOUR_STAGES[tour.i].hard ? 'hard' : 'normal') : settings.difficulty,
       daily: mode === 'daily' && !preset && !store.get('daily:' + dayKey())
     };
+    if (mode === 'hilo') {
+      game.hiloStat = settings.hiloOpts.stat;
+      if (settings.hiloOpts.lives === 3) game.lives = game.maxLives = 3;
+      if (!preset) game.questions = buildQuestions(mode);   // rebuilt now that the chosen stat is known
+    }
     if (timed) {
       game.endAt = Date.now() + timed * 1000;
       game.questions.push(nextTimedQuestion());
@@ -1341,7 +1520,17 @@
         MapView.showCaps(game.tour ? ACTIVE.filter(x => x.r === TOUR_REGIONS[game.tour.r]) : game.mode === 'capitalClick' ? regionPool() : ACTIVE);
         MapView.onCapital = answerCapital;
         break;
-      case 'outline': ask('Which country has this shape?'); custom(`<div class="outline-frame">${outlineSvg(c)}</div>`); break;
+      case 'outline': {
+        const o = game.mode === 'outline' && !game.practice ? settings.outlineOpts : {};
+        q.typed = !!o.typed; q.reveal = !!o.reveal;
+        if (o.hard && q.angle == null) { q.angle = 25 + Math.floor(Math.random() * 310); q.flip = Math.random() < 0.5; }
+        ask(o.hard ? 'Which country is this? It may be turned or mirrored' : 'Which country has this shape?');
+        custom(`<div class="outline-row"><div class="outline-frame ${q.reveal ? 'revealing' : ''}">${outlineSvg(c, q)}</div></div>
+          ${q.reveal ? `<div class="zoom-bar"><span id="outlinePts">Worth ${OUTLINE_MAX} points</span><span class="muted" id="outlineTip">Guess early for more</span></div>` : ''}`);
+        if (q.reveal) startOutlineReveal(q);
+        if (q.typed) typed('Type the country…');
+        break;
+      }
       case 'feature':
         ask(FEATURE_ASK[c.t] || 'Find', c.n);
         MapView.resetView('All');
@@ -1392,7 +1581,7 @@
         { const lb = $('#listenBtn'); if (lb) lb.onclick = () => speakLang(c); }
         break;
     }
-    if (!T.typed && !T.noOptions && !T.custom) renderOptions(q);
+    if (!T.typed && !q.typed && !T.noOptions && !T.custom) renderOptions(q);
     startQTimer(q);
   }
 
@@ -1467,7 +1656,7 @@
     }
     if (q.type === 'language' && q.c.langs.length > 1) extra = `Official languages: ${q.c.langs.join(', ')}.`;
     if (q.type === 'currency' && q.c.cur.length > 1) extra = `Currencies used: ${q.c.cur.join(', ')}.`;
-    if (q.type === 'hilo') { revealHilo(q); extra = hiloExtra(q); }
+    if (q.type === 'hilo') { revealHilo(q); extra = hiloExtra(q); if (!ok && game.lives > 0) extra += ` ${game.lives} ${game.lives === 1 ? 'life' : 'lives'} left.`; }
     if (q.type === 'oddOne') extra = q.explain;
     if (q.type === 'closer') { drawCloser(q); extra = closerExplain(q); }
     if (q.type === 'flagZoom') { if (ok) q.basePts = ZOOM_PTS[q.step]; zoomStep(q, true); }
@@ -1519,44 +1708,111 @@
   }
 
   // ---------- country outlines ----------
-  function outlineSvg(c) {
+  const OUTLINE_MAX = 100, OUTLINE_MIN = 40, OUTLINE_MS = 9000;
+  function outlineGeo(c) {
     const polys = [];
     c.feats.forEach(f => {
       const g = f.geometry; if (!g) return;
       (g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]).forEach(co => polys.push({ co, a: d3.geoArea({ type: 'Polygon', coordinates: co }) }));
     });
     const max = Math.max(...polys.map(p => p.a));
-    const geo = { type: 'MultiPolygon', coordinates: polys.filter(p => p.a >= max * 0.12).map(p => p.co) };
+    return { type: 'MultiPolygon', coordinates: polys.filter(p => p.a >= max * 0.12).map(p => p.co) };
+  }
+  function outlineSvg(c, q = {}) {
+    const geo = outlineGeo(c);
     const [lon, lat] = d3.geoCentroid(geo);
-    const proj = d3.geoAzimuthalEqualArea().rotate([-lon, -lat]).fitExtent([[14, 14], [286, 206]], geo);
-    return `<svg viewBox="0 0 300 220" class="outline-svg" role="img" aria-label="Country outline"><path d="${d3.geoPath(proj)(geo)}"/></svg>`;
+    const proj = d3.geoAzimuthalEqualArea().rotate([-lon, -lat]);
+    if (q.angle != null) proj.angle(q.angle).reflectX(!!q.flip);
+    proj.fitExtent([[14, 14], [286, 206]], geo);
+    return `<svg viewBox="0 0 300 220" class="outline-svg" role="img" aria-label="Country outline"><path pathLength="1" d="${d3.geoPath(proj)(geo)}"/></svg>`;
+  }
+  function outlinePtsNow(q) {
+    const t = Math.min(1, (Date.now() - q.revealStart) / OUTLINE_MS);
+    return Math.round((OUTLINE_MAX - (OUTLINE_MAX - OUTLINE_MIN) * t) / 5) * 5;
+  }
+  function startOutlineReveal(q) {
+    q.revealStart = Date.now();
+    const frame = $('.outline-frame', els.custom);
+    frame.style.setProperty('--reveal', OUTLINE_MS + 'ms');
+    clearInterval(zoomTimer);
+    zoomTimer = setInterval(() => {
+      const el = $('#outlinePts');
+      if (!el || game.answered) return clearInterval(zoomTimer);
+      el.textContent = `Worth ${outlinePtsNow(q)} points`;
+      if (Date.now() - q.revealStart >= OUTLINE_MS) clearInterval(zoomTimer);
+    }, 250);
+  }
+  // After answering: show the whole shape and where it sits on the globe
+  function finishOutline(q, ok) {
+    clearInterval(zoomTimer);
+    const frame = $('.outline-frame', els.custom);
+    if (frame) frame.classList.add('done');
+    if (q.reveal) {
+      const pts = outlinePtsNow(q);
+      if (ok) q.basePts = Math.max(20, pts - (game.hints || 0) * 20);
+      const el = $('#outlinePts'); if (el) el.textContent = ok ? `Guessed at ${pts} points` : 'Here’s the whole shape';
+      const tip = $('#outlineTip'); if (tip) tip.hidden = true;
+    }
+    const row = $('.outline-row', els.custom);
+    if (row && !$('.mini-globe', row)) row.insertAdjacentHTML('beforeend', miniGlobe(q.c));
+  }
+  let MINI_LAND = null;
+  function miniGlobe(c) {
+    if (!c.feats.length || !window.topojson || !window.WORLD_TOPO) return '';
+    if (!MINI_LAND) MINI_LAND = topojson.merge(WORLD_TOPO, WORLD_TOPO.objects.countries.geometries);
+    const geo = { type: 'FeatureCollection', features: c.feats };
+    const [lon, lat] = d3.geoCentroid(geo);
+    const proj = d3.geoOrthographic().rotate([-lon, -Math.max(-60, Math.min(60, lat))]).fitExtent([[4, 4], [156, 156]], { type: 'Sphere' });
+    const path = d3.geoPath(proj), xy = proj([lon, lat]);
+    return `<figure class="mini-globe"><svg viewBox="0 0 160 160" role="img" aria-label="Where ${esc(c.n)} is">
+        <path class="mg-sea" d="${path({ type: 'Sphere' })}"/><path class="mg-land" d="${path(MINI_LAND)}"/><path class="mg-hit" d="${path(geo)}"/>
+        ${xy ? `<circle class="mg-ring" cx="${xy[0].toFixed(1)}" cy="${xy[1].toFixed(1)}" r="9"/>` : ''}</svg>
+      <figcaption>${esc(c.n)} · ${esc(c.r)}</figcaption></figure>`;
   }
 
+
   // ---------- higher or lower ----------
-  const hiloVal = (c, metric) => metric === 'pop' ? `~${fmtPop(c.pop)}` : fmtArea(c.area);
+  const hiloHearts = () => game.lives == null ? '' : `<p class="hilo-lives" aria-label="${game.lives} lives left">${'<i>♥</i>'.repeat(game.lives)}${'<i class="lost">♥</i>'.repeat(Math.max(0, game.maxLives - game.lives))}</p>`;
   function renderHilo(q) {
-    const { a, c, metric } = q;
-    const unit = metric === 'pop' ? 'people' : 'in area';
-    els.eyebrow.textContent = metric === 'pop' ? 'More or fewer people?' : 'Bigger or smaller?';
+    const { a, c, metric } = q, M = HILO_STATS[metric];
+    els.eyebrow.textContent = M.ask;
     els.text.textContent = '';
     els.custom.hidden = false;
-    els.custom.innerHTML = `<div class="hilo">
-      <div class="hilo-card"><img src="${flagUrl(a)}" alt=""><b>${esc(a.n)}</b><span class="hilo-val">${hiloVal(a, metric)}</span><small>${unit}</small></div>
+    els.custom.innerHTML = `${hiloHearts()}<div class="hilo">
+      <div class="hilo-card"><img src="${flagUrl(a)}" alt=""><b>${esc(a.n)}</b><span class="hilo-val">${M.show(a)}</span><small>${esc(M.unit(a))}</small></div>
       <div class="hilo-vs">vs</div>
-      <div class="hilo-card mystery-card"><img src="${flagUrl(c)}" alt=""><b>${esc(c.n)}</b><span class="hilo-val" id="hiloB">?</span><small>${unit}</small></div>
+      <div class="hilo-card mystery-card"><img src="${flagUrl(c)}" alt=""><b>${esc(c.n)}</b><span class="hilo-val" id="hiloB">?</span><small id="hiloUnit">${metric === 'north' ? 'capital: ?' : esc(M.unit(c))}</small></div>
     </div>`;
-    const labels = metric === 'pop' ? [`${c.n} has more`, `${c.n} has fewer`] : [`${c.n} is bigger`, `${c.n} is smaller`];
-    renderOptions(q, { correct: c[metric] > a[metric] ? labels[0] : labels[1], options: labels });
+    const labels = [M.more(c.n), M.less(c.n)];
+    renderOptions(q, { correct: M.v(c) > M.v(a) ? labels[0] : labels[1], options: labels });
   }
-  function revealHilo(q) { const el = $('#hiloB'); if (el) el.textContent = hiloVal(q.c, q.metric); }
+  function revealHilo(q) {
+    const M = HILO_STATS[q.metric], el = $('#hiloB'), u = $('#hiloUnit');
+    if (el) el.textContent = M.show(q.c);
+    if (u) u.textContent = M.unit(q.c);
+    const h = $('.hilo-lives'); if (h) h.outerHTML = hiloHearts();
+  }
   function hiloExtra(q) {
-    const big = q.c[q.metric] >= q.a[q.metric] ? q.c : q.a, small = big === q.c ? q.a : q.c;
-    const r = big[q.metric] / small[q.metric];
-    const amount = r >= 1.95 ? `about ${r.toFixed(r >= 10 ? 0 : 1)} times` : `about ${Math.max(1, Math.round((r - 1) * 100))}%`;
-    return q.metric === 'pop'
-      ? `${big.n} has ${amount} ${r >= 1.95 ? 'as many people as' : 'more people than'} ${small.n}.`
-      : `${big.n} is ${amount} ${r >= 1.95 ? 'the size of' : 'bigger than'} ${small.n}.`;
+    const { a, c, metric } = q, M = HILO_STATS[metric];
+    const big = M.v(c) >= M.v(a) ? c : a, small = big === c ? a : c;
+    const ratio = () => {
+      const r = M.v(big) / M.v(small);
+      return [r, r >= 1.95 ? `about ${r.toFixed(r >= 10 ? 0 : 1)} times` : `about ${Math.max(1, Math.round((r - 1) * 100))}%`];
+    };
+    if (metric === 'pop') { const [r, amt] = ratio(); return `${big.n} has ${amt} ${r >= 1.95 ? 'as many people as' : 'more people than'} ${small.n}.`; }
+    if (metric === 'area') { const [r, amt] = ratio(); return `${big.n} is ${amt} ${r >= 1.95 ? 'the size of' : 'bigger than'} ${small.n}.`; }
+    if (metric === 'dens') { const [r, amt] = ratio(); return `${big.n} is ${amt} ${r >= 1.95 ? 'as crowded as' : 'more crowded than'} ${small.n}.`; }
+    if (metric === 'north') {
+      const km = Math.round(Math.abs(c.cap[1] - a.cap[1]) * 111 / 10) * 10;
+      return `${big.c} (${big.n}) lies about ${km.toLocaleString('en-US')} km further north than ${small.c} (${small.n}).`;
+    }
+    if (metric === 'nb') {
+      const list = x => x.nb.length ? `${x.nb.length}: ${x.nb.slice(0, 8).map(n => n.n).join(', ')}${x.nb.length > 8 ? '…' : ''}` : 'none — no land borders';
+      return `${c.n} neighbours ${list(c)}. ${a.n}: ${a.nb.length}.`;
+    }
+    return `${c.n}: ${c.langs.join(', ')}. ${a.n}: ${a.langs.join(', ')}.`;
   }
+
 
   // ---------- mystery country ----------
   function mysteryClues(c) {
@@ -1894,6 +2150,7 @@
   const PRAISE = ['Correct!', 'Nice!', 'Spot on!', 'Yes!', 'Nailed it.', 'Exactly.'];
   function resolve(ok, given, expected, extra = '') {
     const q = current();
+    if (q.type === 'outline') finishOutline(q, ok);
     game.answered = true;
     stopQTimer();
     if (!TYPES[q.type].noRecord) Progress.record(q.c, ok);
@@ -1913,6 +2170,7 @@
       XP.add(10 + Math.min(game.streak, 10));
     } else {
       game.streak = 0;
+      if (game.lives != null) game.lives--;
       game.mistakes.push({ q, given, expected });
       html = `<span class="verdict">${timedOut ? 'Time’s up!' : 'Not quite.'}</span>The answer is <b>${esc(expected)}</b>.`;
       els.feedback.className = 'feedback bad';
@@ -1929,7 +2187,7 @@
     if (q.type !== 'card' && q.type !== 'hilo') html += factChips(q.c);
     els.feedback.innerHTML = html;
     els.next.hidden = false;
-    const last = (!game.timed && !game.endless && game.i + 1 >= game.questions.length) || (game.endless && !ok);
+    const last = (!game.timed && !game.endless && game.i + 1 >= game.questions.length) || (game.endless && !ok && !(game.lives > 0));
     els.next.textContent = last ? 'See results →' : 'Next →';
     updateHud();
     let delay = game.timed ? (ok ? 450 : 1400) : (ok ? 1500 : 0);
@@ -1949,7 +2207,7 @@
       if (game.i >= game.questions.length) game.questions.push(nextTimedQuestion());
     }
     if (game.endless) {
-      if (!wasRight) return finish();
+      if (!wasRight && !(game.lives > 0)) return finish();
       game.questions.push(nextHilo(game.questions[game.i - 1].c));
     }
     if (game.i >= game.questions.length) finish();
@@ -1974,7 +2232,7 @@
 
     let isBest = false;
     if (!g.practice && !g.tour) {
-      const key = bestKey(g.mode), best = store.get(key, null);
+      const key = bestKey(g.mode) + (g.lives != null ? ':lives' : ''), best = store.get(key, null);
       const better = g.endless ? (!best || g.correct > best.correct) : (!best || g.score > best.score);
       if (g.score > 0 && better) {
         store.set(key, { score: g.score, acc, correct: g.correct });
@@ -1983,7 +2241,7 @@
       Events.addMode(g.mode);
       if (!g.timed && !g.endless && n >= 10 && acc === 100) Events.inc('perfect');
       if (g.mode === 'speed') Events.max('speedBest', g.correct);
-      if (g.mode === 'hilo') Events.max('hiloBest', g.correct);
+      if (g.mode === 'hilo') Events.max('hiloBest', g.bestStreak);
       if (g.mode === 'flagBuild' && n >= 5 && acc === 100) Events.inc('flagPerfect');
     }
     if (isBest) badges.push('<span class="r-badge">New personal best</span>');
@@ -2050,6 +2308,7 @@
     else Sound.play('soft');
     XP.add(20);
     Achievements.check();
+    Unlocks.check();
   }
 
   function setResultButtons({ again, home = ['Change mode', goHome], next = null }) {
@@ -2213,6 +2472,7 @@
     showScreen('results');
     XP.add(20 + got);
     Achievements.check();
+    Unlocks.check();
   }
 
   // =====================================================================
@@ -2395,6 +2655,9 @@
     stopTimers(); game = null;
     const got = ACTIVE.filter(stamped).length;
     $('#passportCount').textContent = `${got} / ${ACTIVE.length}`;
+    const cv = chosen('cover'), cover = $('.passport-cover');
+    cover.style.setProperty('--pc1', cv[3]); cover.style.setProperty('--pc2', cv[4]); cover.style.setProperty('--pcg', cv[5]);
+    $('#passportPages').dataset.stamps = chosen('stamp')[0];
     $('#passportBar').style.width = `${got / ACTIVE.length * 100}%`;
     $('#passportPages').innerHTML = REGIONS.slice(1).map(r => {
       const list = ACTIVE.filter(c => c.r === r).sort((a, b) => stamped(b) - stamped(a) || a.n.localeCompare(b.n));
@@ -2405,27 +2668,117 @@
   }
 
   // =====================================================================
+  // Unlock requirements + "you unlocked something" toasts
+  // =====================================================================
+  const stampCount = () => COUNTRIES.filter(stamped).length;
+  const REQ = {
+    ok(r) {
+      if (!r) return true;
+      if (r.lv) return XP.info().lvl >= r.lv;
+      if (r.stamps) return stampCount() >= r.stamps;
+      if (r.ach) return Object.keys(Achievements.got).length >= r.ach;
+      if (r.tour != null) return Tour.regionDone(r.tour);
+      if (r.tourAll) return Tour.allDone();
+      return false;
+    },
+    label(r) {
+      if (!r) return 'Free';
+      if (r.lv) return `Reach level ${r.lv}`;
+      if (r.stamps) return `Collect ${r.stamps} stamps (${stampCount()}/${r.stamps})`;
+      if (r.ach) return `Unlock ${r.ach} achievements (${Object.keys(Achievements.got).length}/${r.ach})`;
+      if (r.tour != null) return `Finish ${TOUR_REGIONS[r.tour]} in the World Tour`;
+      if (r.tourAll) return 'Finish the whole World Tour';
+      return '';
+    }
+  };
+  const UNLOCK_KINDS = [
+    ['avatar', 'Avatar', AVATARS, 'avatar'],
+    ['accent', 'App colour', ACCENTS, 'accent'],
+    ['confetti', 'Confetti', CONFETTI_STYLES, 'confetti'],
+    ['map', 'Map style', MAP_STYLES, 'mapStyle'],
+    ['cover', 'Passport cover', COVERS, 'cover'],
+    ['stamp', 'Stamp design', STAMP_STYLES, 'stampStyle']
+  ];
+  // The chosen item of a kind, falling back to the free one if it isn't unlocked
+  function chosen(kind) {
+    const [, , list, key] = UNLOCK_KINDS.find(k => k[0] === kind);
+    const it = list.find(x => x[0] === settings[key]);
+    return it && REQ.ok(it[2]) ? it : list[0];
+  }
+  const Unlocks = {
+    check() {
+      const stored = store.get('unlocksSeen', null), seen = new Set(stored || []), fresh = [];
+      UNLOCK_KINDS.forEach(([kind, label, list]) => list.forEach(it => {
+        const id = kind + ':' + it[0];
+        if (it[2] && !seen.has(id) && REQ.ok(it[2])) { seen.add(id); fresh.push(`${label}: ${it[1]}`); }
+      }));
+      if (!fresh.length && stored) return;
+      store.set('unlocksSeen', [...seen]);
+      if (!stored) return;   // first run: quietly note what's already unlocked
+      fresh.forEach(f => toast(`Unlocked — ${f}. Pick it in your Profile.`));
+    }
+  };
+
+  // =====================================================================
   // Map styles
   // =====================================================================
   function activeStyle() {
-    const lvl = XP.info().lvl;
-    const st = MAP_STYLES.find(s => s[0] === settings.mapStyle);
-    return st && st[2] <= lvl ? st : MAP_STYLES[0];
+    return chosen('map');
   }
   function applyMapStyle() { $('#mapWrap').dataset.style = activeStyle()[0]; }
   function renderStylePicker() {
-    const lvl = XP.info().lvl, cur = activeStyle()[0];
+    const cur = activeStyle()[0];
     $('#setStyles').innerHTML = MAP_STYLES.map(([id, name, need, sea, land]) => {
-      const locked = need > lvl;
+      const locked = !REQ.ok(need);
       return `<button class="style-card ${id === cur ? 'on' : ''} ${locked ? 'locked' : ''}" data-style-id="${id}" ${locked ? 'disabled' : ''}>
         <span class="style-swatch" style="--s1:${sea};--s2:${land}"></span>
-        <b>${name}</b><small>${locked ? `Unlocks at level ${need}` : id === cur ? 'In use' : 'Tap to use'}</small></button>`;
+        <b>${name}</b><small>${locked ? REQ.label(need) : id === cur ? 'In use' : 'Tap to use'}</small></button>`;
     }).join('');
   }
 
   // =====================================================================
   // Achievements & level page
   // =====================================================================
+  function previewOf(kind, it) {
+    if (kind === 'avatar') return `<span class="cp-ava"><svg viewBox="0 0 24 24">${it[3]}</svg></span>`;
+    if (kind === 'accent') return `<span class="cp-dot" style="--a:${settings.theme === 'dark' ? it[5] : it[3]}"></span>`;
+    if (kind === 'map') return `<span class="style-swatch" style="--s1:${it[3]};--s2:${it[4]}"></span>`;
+    if (kind === 'cover') return `<span class="cp-cover" style="--pc1:${it[3]};--pc2:${it[4]};--pcg:${it[5]}"><i></i></span>`;
+    if (kind === 'stamp') return `<span class="cp-stamp" data-stamps="${it[0]}"><span class="stamp round" style="--sc:#1f6fb2;--rot:-6deg"><b>NL</b></span></span>`;
+    const ic = { classic: '<rect x="5" y="6" width="5" height="3" transform="rotate(20 7 7)"/><rect x="14" y="12" width="5" height="3" transform="rotate(-30 16 13)"/><rect x="7" y="15" width="4" height="3"/>',
+      stars: '<path d="M12 4l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5L4.8 9.2l5-.6z"/>', planes: '<path d="M3 11.5l18-7-4.5 16-4.5-6.5z"/><path d="M12 14l9-9.5"/>',
+      globes: '<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/>', flags: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>' };
+    return `<span class="cp-ava"><svg viewBox="0 0 24 24">${ic[it[0]]}</svg></span>`;
+  }
+  function renderCollection() {
+    const total = UNLOCK_KINDS.reduce((a, [, , list]) => a + list.length, 0);
+    const got = UNLOCK_KINDS.reduce((a, [, , list]) => a + list.filter(it => REQ.ok(it[2])).length, 0);
+    $('#colTitle').textContent = `Your collection · ${got} of ${total} unlocked`;
+    const flags = COUNTRIES.filter(stamped).sort((a, b) => a.n.localeCompare(b.n));
+    $('#collection').innerHTML = UNLOCK_KINDS.map(([kind, label, list]) => {
+      const cur = kind === 'avatar' && (settings.avatar || '').startsWith('flag:') ? null : chosen(kind)[0];
+      const items = list.map(it => {
+        const ok = REQ.ok(it[2]), on = it[0] === cur;
+        return `<button class="col-item ${on ? 'on' : ''} ${ok ? '' : 'locked'}" data-kind="${kind}" data-id="${it[0]}" ${ok ? '' : 'disabled'}>
+          ${previewOf(kind, it)}<b>${esc(it[1])}</b><small>${ok ? (on ? 'In use' : 'Tap to use') : esc(REQ.label(it[2]))}</small></button>`;
+      }).join('');
+      const flagRow = kind !== 'avatar' ? '' : `<p class="muted col-note">${flags.length ? 'Or use the flag of any country in your passport:' : 'Master a country (3 right in a row) and you can use its flag as your avatar too.'}</p>
+        ${flags.length ? `<div class="col-flags">${flags.map(c => `<button class="col-flag ${settings.avatar === 'flag:' + c.a2 ? 'on' : ''}" data-kind="avatar" data-id="flag:${c.a2}" title="${esc(c.n)}"><img src="${flagUrl(c)}" alt="${esc(c.n)}"></button>`).join('')}</div>` : ''}`;
+      return `<section class="col-group"><h4>${label}</h4><div class="col-grid">${items}</div>${flagRow}</section>`;
+    }).join('');
+  }
+  $('#collection').addEventListener('click', e => {
+    const b = e.target.closest('[data-kind]:not([disabled])');
+    if (!b) return;
+    const { kind, id } = b.dataset, key = UNLOCK_KINDS.find(k => k[0] === kind)[3];
+    settings[key] = id; saveSettings();
+    if (kind === 'accent') applyAccent();
+    if (kind === 'map') applyMapStyle();
+    if (kind === 'confetti') { Confetti.preview = id; Confetti.burst(90); }
+    renderXpPill();
+    const ava = $('.lvl-ava'); if (ava) ava.innerHTML = avatarHTML();
+    renderCollection();
+  });
   function showProfile() {
     game = null;
     stopTimers();
@@ -2433,7 +2786,7 @@
     const got = Achievements.got;
     const nextTitle = TITLES.find(([min]) => min > lvl);
     $('#profileHead').innerHTML = `
-      <div class="lvl-badge"><small>Level</small><b>${lvl}</b></div>
+      <div class="lvl-badge"><small>Level</small><b>${lvl}</b><span class="lvl-ava">${avatarHTML()}</span></div>
       <div class="lvl-info">
         <p class="eyebrow">${XP.total.toLocaleString('en-US')} XP earned</p>
         <h2 class="r-title">${XP.title(lvl)}</h2>
@@ -2446,7 +2799,8 @@
         <span class="ach-icon">${ICON.trophy}</span>
         <div><b>${esc(title)}</b><span>${esc(desc)}</span>${got[id] ? `<small>Unlocked ${new Date(got[id]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small>` : ''}</div>
       </div>`).join('');
-    $('#styleList').innerHTML = MAP_STYLES.slice(1).map(([, name, need]) => `<span class="title-chip ${lvl >= need ? 'on' : ''}">Lv ${need} · ${name} map</span>`).join('');
+    renderCollection();
+    Confetti.flagImages();
     $('#titleList').innerHTML = TITLES.map(([min, name]) => `<span class="title-chip ${lvl >= min ? 'on' : ''}">Lv ${min} · ${name}</span>`).join('');
     $('#xpHow').textContent = 'Earn XP for every right answer (+10, more on a streak), +2 for trying, +20 per finished game and +50 per achievement.';
     showScreen('profile');
@@ -2628,6 +2982,7 @@
   // =====================================================================
   document.addEventListener('keydown', e => {
     const active = ($('.screen.active') || {}).id;
+    if (!$('#setupSheet').hidden) { if (e.key === 'Escape') closeSetup(); return; }
     if (e.key === 'Escape' && active !== 'home' && active !== 'results') { goHome(); return; }
     if (active !== 'quiz' || !game || game.mode === 'nameall' || !game.questions || e.target.matches('input')) return;
     const q = current();
@@ -2648,6 +3003,8 @@
   applyTheme();
   applySound();
   renderXpPill();
+  { const firstTime = !store.get('unlocksSeen', null); Unlocks.check();
+    if (firstTime && XP.total > 0) setTimeout(() => toast('New: avatars, app colours, confetti and more to unlock — see Your collection under Achievements.'), 3000); }
   renderHome();
   setTimeout(() => MapView.load().catch(() => {}), 30);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

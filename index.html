@@ -196,8 +196,9 @@
       <div class="profile-head panel" id="profileHead"></div>
       <p class="muted xp-how" id="xpHow"></p>
       <div class="title-list" id="titleList"></div>
-      <h3 class="group-title">Map styles you unlock</h3>
-      <div class="title-list" id="styleList"></div>
+      <h3 class="group-title" id="colTitle">Your collection</h3>
+      <p class="muted">Level up, collect stamps, earn badges and finish the World Tour to unlock more. Tap anything you’ve unlocked to use it.</p>
+      <div class="collection" id="collection"></div>
       <h3 class="group-title" id="achTitle">Achievements</h3>
       <div class="ach-grid" id="achGrid"></div>
     </section>
@@ -268,6 +269,14 @@
     </section>
   </main>
 
+  <div class="setup-sheet" id="setupSheet" hidden role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="setup-card">
+      <p class="eyebrow" id="setupTag"></p>
+      <h3 class="r-title" id="setupTitle"></h3>
+      <div id="setupBody"></div>
+      <div class="r-actions"><button class="btn primary" id="setupStart">Start</button><button class="btn ghost" id="setupCancel">Cancel</button></div>
+    </div>
+  </div>
   <div class="install-banner" id="installBanner" hidden role="dialog" aria-label="Install Wayfinder">
     <img src="icons/icon-192.png" alt="">
     <div class="ib-text"><b>Install Wayfinder</b><span id="ibMsg"></span></div>
