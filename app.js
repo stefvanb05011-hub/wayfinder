@@ -59,6 +59,46 @@
     clearAll() { try { this.keys().filter(k => k !== 'wayfinder:settings').forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ } }
   };
 
+  // =====================================================================
+  // Automatic update backup — exactly one copy of your progress, kept apart
+  // from the game data (so Reset or loading a file never touches it).
+  // Before every update: a NEW copy is written first, and only once it's
+  // safely stored is the OLD copy deleted.
+  // =====================================================================
+  const APP_VERSION = '2.1.0';
+  const AutoBackup = {
+    PREFIX: 'wfbackup:',
+    list() {
+      try { return Object.keys(localStorage).filter(k => k.startsWith(this.PREFIX)).sort(); } catch (e) { return []; }
+    },
+    latest() {
+      const k = this.list().pop();
+      if (!k) return null;
+      try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; }
+    },
+    make(reason) {
+      const data = {};
+      store.keys().forEach(k => { data[k] = localStorage.getItem(k); });
+      const saved = new Date().toISOString();
+      const key = this.PREFIX + saved;
+      const old = this.list();
+      try {
+        localStorage.setItem(key, JSON.stringify({ app: 'wayfinder', version: APP_VERSION, reason, saved, data }));
+        if (!localStorage.getItem(key)) return false;   // not stored — keep the old copy
+      } catch (e) { return false; }                     // storage full — keep the old copy
+      old.filter(k => k !== key).forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+      return true;
+    },
+    restore() {
+      const b = this.latest();
+      if (!b || !b.data) return false;
+      store.keys().forEach(k => localStorage.removeItem(k));
+      Object.entries(b.data).forEach(([k, v]) => { if (k.startsWith('wayfinder:')) localStorage.setItem(k, v); });
+      return true;
+    }
+  };
+  if (!AutoBackup.list().length) AutoBackup.make('first');   // the very first save
+
   const toastQueue = [];
   let toastBusy = false;
   let toastNow = '';
@@ -2424,6 +2464,7 @@
     showScreen('settings');
   }
   function renderSettings() {
+    renderAutoBackup();
     $('#setCountries').innerHTML = OPTIONAL.map(([a2, name, note]) => `
       <label class="toggle"><input type="checkbox" data-excl="${a2}" ${settings.excluded.includes(a2) ? '' : 'checked'}>
         <img src="flags/${a2}.svg" alt=""><span><b>${name}</b><small>${note}</small></span></label>`).join('');
@@ -2482,6 +2523,19 @@
     e.target.value = '';
   };
   $('#resetBtn2').onclick = () => { if (confirmReset()) renderSettings(); };
+  function renderAutoBackup() {
+    const b = AutoBackup.latest(), el = $('#autoBackupInfo');
+    if (!el) return;
+    if (!b) { el.textContent = 'No automatic backup yet.'; $('#restoreAutoBtn').hidden = true; return; }
+    const when = new Date(b.saved).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    el.innerHTML = `Automatic backup: <b>${when}</b> · ${b.reason === 'update' ? `made just before updating from v${b.version}` : `first save (v${b.version})`}. A fresh one replaces it before every update.`;
+    $('#restoreAutoBtn').hidden = false;
+  }
+  $('#restoreAutoBtn').onclick = () => {
+    if (!confirm('Put back your progress from the automatic backup? Anything you did after it was made will be replaced.')) return;
+    if (AutoBackup.restore()) location.reload(); else toast('The automatic backup couldn’t be read.');
+  };
+  renderAutoBackup();
 
   // =====================================================================
   // "Install as an app" — a one-tap button where the browser allows it,
@@ -2598,13 +2652,25 @@
   setTimeout(() => MapView.load().catch(() => {}), 30);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const hadController = !!navigator.serviceWorker.controller;
+    let backedUp = false;   // one backup per update
+    const backupBeforeUpdate = () => {
+      if (backedUp || !hadController) return;   // first install: nothing to update yet
+      backedUp = AutoBackup.make('update');
+      renderAutoBackup();
+    };
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
-      .then(reg => { reg.update().catch(() => {}); })
+      .then(reg => {
+        // An update is downloading: save a fresh backup first (the old one is removed only after)
+        reg.addEventListener('updatefound', backupBeforeUpdate);
+        if (reg.installing || reg.waiting) backupBeforeUpdate();
+        reg.update().catch(() => {});
+      })
       .catch(() => {});
     // A new version finished downloading: reload into it (but never in the middle of a game)
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController || reloaded) return;
+      backupBeforeUpdate();   // last chance: still running the old version, progress untouched
       const go = () => { if (reloaded) return; reloaded = true; location.reload(); };
       if (!document.body.classList.contains('in-game')) { toast('Wayfinder was updated — loading the new version…'); setTimeout(go, 1200); }
       else { toast('An update is ready — it will load when you go back to the home screen.'); $('#brandBtn').addEventListener('click', go, { once: true }); $('#quitBtn').addEventListener('click', go, { once: true }); }
