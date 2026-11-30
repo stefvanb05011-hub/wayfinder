@@ -125,6 +125,84 @@
     </section>
 
     <!-- PROGRESS -->
+    <!-- STATS -->
+    <section id="stats" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Your stats</p><h2 class="r-title">How you play</h2><p class="muted" id="stSince"></p></div>
+        <button class="btn ghost small" id="stBack">Back</button>
+      </div>
+      <div class="stats st-tiles" id="stTiles"></div>
+      <div class="panel">
+        <h3 class="panel-title">Days you played <small>last 20 weeks</small></h3>
+        <div class="st-cal" id="stCal"></div>
+        <div class="st-legend"><span>Less</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>More</span></div>
+        <p class="muted" id="stBest"></p>
+        <details class="st-details"><summary>Show as a table</summary><div id="stCalTable"></div></details>
+      </div>
+      <div class="panel">
+        <h3 class="panel-title">Accuracy over time <small id="stAvg"></small></h3>
+        <div class="st-trend" id="stTrend"></div>
+      </div>
+      <div class="st-two">
+        <div class="panel"><h3 class="panel-title">Most played modes</h3><div id="stModes"></div></div>
+        <div class="panel"><h3 class="panel-title">Accuracy by region</h3><div id="stRegions"></div></div>
+      </div>
+      <div class="st-tip" id="stTipBox" hidden></div>
+    </section>
+
+    <!-- CUSTOM QUIZ -->
+    <section id="customQuiz" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Custom Quiz</p><h2 class="r-title">Build your own quiz</h2></div>
+        <button class="btn ghost small" id="cqBack">Back</button>
+      </div>
+      <div class="panel" id="cqSavedPanel" hidden>
+        <h3 class="panel-title">Your saved quizzes</h3>
+        <div id="cqSaved"></div>
+      </div>
+      <div class="panel cq-panel">
+        <h3 class="panel-title">1 · Question types <small>pick one or more</small></h3>
+        <div class="chips cq-chips" id="cqTypes"></div>
+        <h3 class="panel-title">2 · Regions <small>pick one or more</small></h3>
+        <div class="chips cq-chips" id="cqRegions"></div>
+        <h3 class="panel-title">3 · Which countries</h3>
+        <div class="chips cq-chips" id="cqFilter"></div>
+        <h3 class="panel-title">4 · Length &amp; difficulty</h3>
+        <div class="chips cq-chips" id="cqLength"></div>
+        <div class="chips cq-chips" id="cqDiff"></div>
+      </div>
+      <div class="cq-bar">
+        <p id="cqSummary"></p>
+        <div class="cq-actions">
+          <input class="search" id="cqName" placeholder="Name it to save (optional)" maxlength="40" autocomplete="off">
+          <button class="btn" id="cqSave">Save</button>
+          <button class="btn primary" id="cqStart">Start quiz →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAP PUZZLE -->
+    <section id="puzzle" class="screen">
+      <div class="progress"><div class="progress-bar" id="pzBar"></div></div>
+      <div class="pz-head">
+        <div>
+          <p class="eyebrow" id="pzRegion">Map Puzzle</p>
+          <div class="pz-stats"><span id="pzCount">0 / 0</span><span id="pzTime">0:00</span><span id="pzMiss">0 misses</span></div>
+        </div>
+        <button class="btn ghost small" id="pzQuit">Quit</button>
+      </div>
+      <div class="pz-layout">
+        <div class="map-wrap pz-map" id="pzMapWrap"><svg id="pzSvg" role="img" aria-label="Blank map to place countries on"></svg></div>
+        <div class="pz-dock">
+          <p class="pz-label">Place this country</p>
+          <h2 class="pz-name"><img id="pzFlag" alt=""><span id="pzName"></span></h2>
+          <div class="pz-piece" id="pzPiece" tabindex="0" role="button" aria-label="Current piece: drag it onto the map, or tap it and then tap the map"><svg id="pzThumb" viewBox="0 0 100 100"></svg><span class="pz-grip">Drag me</span></div>
+          <p class="pz-msg" id="pzMsg"></p>
+          <div class="pz-btns"><button class="btn small" id="pzHint">Hint</button><button class="btn small ghost" id="pzSkip">Skip for now</button></div>
+        </div>
+      </div>
+    </section>
+
     <section id="progress" class="screen">
       <div class="progress-head">
         <div>

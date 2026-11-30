@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.3.0';
+  const APP_VERSION = '2.4.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -247,7 +247,7 @@
   // =====================================================================
   const settings = Object.assign(
     { region: 'All', length: 10, difficulty: 'normal', timer: 0, muted: false, excluded: [], mapStyle: 'classic', accent: 'classic', confetti: 'classic', cover: 'navy', stampStyle: 'classic', avatar: 'globe',
-      outlineOpts: { reveal: true, hard: false, typed: false }, hiloOpts: { stat: 'classic', lives: 1 }, theme: document.documentElement.dataset.theme || 'light' },
+      outlineOpts: { reveal: true, hard: false, typed: false }, puzzleOpts: { region: 'Europe', size: 'all', borders: 1 }, hiloOpts: { stat: 'classic', lives: 1 }, theme: document.documentElement.dataset.theme || 'light' },
     store.get('settings', {})
   );
   const saveSettings = () => store.set('settings', settings);
@@ -392,6 +392,28 @@
   // Progress tracking (mastery per country, used by Smart Practice + Progress page)
   // =====================================================================
   const LEVEL_NAMES = ['Not seen yet', 'Needs work', 'Learning', 'Mastered'];
+  // Play history for the Stats page: per day and per mode (recorded from v2.4 on)
+  const Stats = {
+    data: Object.assign({ days: {}, modes: {}, since: null }, store.get('stats', {})),
+    save() { store.set('stats', this.data); },
+    day() { const k = dayKey(); return this.data.days[k] || (this.data.days[k] = { q: 0, ok: 0, g: 0, s: 0 }); },
+    mode(m) { return this.data.modes[m] || (this.data.modes[m] = { g: 0, q: 0, ok: 0, s: 0 }); },
+    answer(m, ok) {
+      if (!m) return;
+      if (!this.data.since) this.data.since = dayKey();
+      const d = this.day(), md = this.mode(m);
+      d.q++; md.q++; if (ok) { d.ok++; md.ok++; }
+      this.save();
+    },
+    game(m, secs) {
+      if (!m) return;
+      if (!this.data.since) this.data.since = dayKey();
+      const d = this.day(), md = this.mode(m), t = Math.max(0, Math.min(3600, Math.round(secs || 0)));
+      d.g++; md.g++; d.s += t; md.s += t;
+      this.save();
+    }
+  };
+
   const Progress = {
     data: store.get('progress', {}),
     totals: Object.assign({ answered: 0, correct: 0, games: 0 }, store.get('totals', {})),
@@ -512,6 +534,8 @@
     ['d30', 'Monthly devotion', 'Reach a 30-day Daily Challenge streak', x => x.dsBest >= 30],
     ['speed20', 'Lightning', 'Get 20+ right in one Speed Run', x => x.e.speedBest >= 20],
     ['name100', 'Name dropper', 'Name 100+ countries in Name Them All (World)', x => x.e.nameBest >= 100],
+    ['hotcold1', 'Lucky shot', 'Find the Hot & Cold country on your very first guess', x => (x.e.hotcold1 || 0) >= 1],
+    ['puzzlePerfect', 'Master cartographer', 'Finish a full Map Puzzle with every piece right first time', x => !!x.e.puzzlePerfect],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -714,7 +738,7 @@
     pulse(c) { this.nodes(c).forEach(el => { el.classList.remove('pulse'); void el.getBBox(); el.classList.add('pulse'); }); },
     clearMarks() {
       if (!this.g) return;
-      this.g.selectAll('.target,.selected,.correct,.wrong,.pulse,.hint').classed('target selected correct wrong pulse hint', false);
+      this.g.selectAll('.target,.selected,.correct,.wrong,.pulse,.hint,.hc-1,.hc-2,.hc-3,.hc-4,.hc-5,.hc-6').classed('target selected correct wrong pulse hint hc-1 hc-2 hc-3 hc-4 hc-5 hc-6', false);
       this.clearFx();
     },
     applyExcluded() {
@@ -856,7 +880,8 @@
     landmark: { ok: () => true, map: true, noOptions: true, noRecord: true },
     oddOne: { ok: () => true, custom: true, noRecord: true },
     closer: { ok: c => !!c.cap, map: true, custom: true, noRecord: true },
-    flagZoom: { ok: () => true }
+    flagZoom: { ok: () => true },
+    hotcold: { ok: c => !!(c.ll || c.feats.length), typed: true, map: true, timer: false }
   };
 
   const MODES = {
@@ -870,11 +895,14 @@
     identify: { group: 'map', type: 'identify', title: 'Name that Shape', tag: 'Map', blurb: 'A country lights up on the map. Which one is it?' },
     neighbours: { group: 'map', type: 'neighbour', title: 'Neighbours', tag: 'Map', blurb: 'Which of these shares a border with the highlighted country?' },
     capitalClick: { group: 'map', type: 'capitalClick', title: 'Click the Capital', tag: 'Map', blurb: 'Capital cities appear as dots. Click the right one for each country.' },
+    puzzle: { group: 'map', title: 'Map Puzzle', tag: 'Jigsaw', blurb: 'A blank continent. Drag every country into its place — fewer misses, faster time.' },
     nameall: { group: 'map', title: 'Name Them All', tag: 'Sporcle-style', blurb: 'Type every country you can before time runs out. Each one fills in on the map.' },
     chain: { group: 'play', type: 'chain', title: 'Border Chain', tag: 'Puzzle', short: true, blurb: 'Get from one country to another by naming neighbours. Fewest steps wins. 5 routes.' },
+    hotcold: { group: 'play', type: 'hotcold', title: 'Hot & Cold', tag: 'Deduction', short: true, blurb: 'Find the secret country in 6 guesses. Each guess tells you how far away it is — and which way to go.' },
     mystery: { group: 'play', type: 'mystery', title: 'Mystery Country', tag: 'Clues', short: true, blurb: 'Clues appear one by one. Guess early for more points. 5 countries.' },
     hilo: { group: 'play', type: 'hilo', title: 'Higher or Lower', tag: 'Endless', endless: true, blurb: 'More people, bigger, further north, more neighbours? Keep the streak going — with 1 life or 3.' },
     flagBuild: { group: 'play', type: 'flagBuild', title: 'Flag Builder', tag: 'Paint', allRegions: true, blurb: 'The colours are gone. Paint them back onto the flag.' },
+    custom: { group: 'challenge', title: 'Custom Quiz', tag: 'Your rules', allRegions: true, blurb: 'Build your own: pick question types, regions and countries — like only the flags you keep getting wrong.' },
     speed: { group: 'challenge', title: 'Speed Run', tag: '60 seconds', timed: 60, types: ['capital', 'country', 'flag', 'identify'], blurb: 'As many as you can in one minute. Mixed questions, quick reflexes.' },
     smart: { group: 'challenge', title: 'Smart Practice', tag: 'Adaptive', types: ['capital', 'country', 'flag', 'typeCapital', 'typeCountry', 'identify', 'locate', 'outline', 'capitalClick'], blurb: 'Mixes question types and brings back the countries you keep missing until they stick.' },
     currencies: { group: 'topics', type: 'currency', title: 'Currencies', tag: 'Multiple choice', blurb: 'Which money do they use? Euros, pesos, dinars and more.' },
@@ -891,6 +919,7 @@
     outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     cards: { group: 'learn', type: 'card', title: 'Study Cards', tag: 'Flashcards', blurb: 'Flip through flags and capitals. Mark what you knew — it feeds your progress.' },
     explore: { group: 'study', title: 'Explore', tag: 'Study', blurb: 'Click any country for its capital, flag, population, languages and neighbours.' },
+    stats: { group: 'study', title: 'Your Stats', tag: 'Stats', blurb: 'A calendar of the days you played, your accuracy over time and your best modes and regions.' },
     progress: { group: 'study', title: 'Your Progress', tag: 'Stats', blurb: 'Your world mastery map, accuracy per region and your hardest countries.' },
     profile: { group: 'study', title: 'Achievements', tag: 'Badges', blurb: 'Your level, XP and every badge you can unlock.' }
   };
@@ -906,6 +935,10 @@
     identify: '<path d="M4 9l5-5 6 2 5 5-2 6-6 3-6-3z"/><path d="M10.5 10a1.8 1.8 0 1 1 2.4 1.7c-.6.2-.9.6-.9 1.2M12 15.2h.01"/>',
     neighbours: '<path d="M3 6l6-2v14l-6 2zM9 4l6 3v14l-6-3zM15 7l6-2v14l-6 2z"/>',
     capitalClick: '<path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><path d="M12 8l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z"/>',
+    puzzle: '<path d="M5 4h5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v6h-6a2 2 0 1 0-4 0H5v-6a2 2 0 1 1 0-4z"/>',
+    hotcold: '<path d="M12 3v10.5"/><circle cx="12" cy="17" r="3.5"/><path d="M9 13.6V5a3 3 0 0 1 6 0v8.6M17 6h3M17 10h3"/>',
+    custom: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><path d="M4 12h12M20 12h0"/>',
+    stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     nameall: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M3.5 6l1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/>',
     chain: '<circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><circle cx="12" cy="12" r="2"/><path d="M7 15.5l3.4-2.4M13.7 10.8l3.3-2.3"/>',
     mystery: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M9 9a2 2 0 1 1 2.8 1.8c-.5.2-.8.6-.8 1.2M11 14.5h.01"/>',
@@ -994,6 +1027,12 @@
     if (id === 'profile') return `<b>${Object.keys(Achievements.got).length}</b> of ${ACHIEVEMENTS.length} unlocked · level ${XP.info().lvl}`;
     if (id === 'cards') return 'No score — mark what you know';
     if (id === 'passport') return `<b>${ACTIVE.filter(c => Progress.data[c.a2] && Progress.data[c.a2].m).length}</b> of ${ACTIVE.length} stamps collected`;
+    if (id === 'stats') { const d = statDays().size; return d ? `Played on <b>${d}</b> ${d === 1 ? 'day' : 'days'}` : 'Play a game to start'; }
+    if (id === 'custom') { const n = store.get('customQuizzes', []).length; return n ? `<b>${n}</b> saved ${n === 1 ? 'quiz' : 'quizzes'}` : 'Make your first one'; }
+    if (id === 'puzzle') {
+      const o = settings.puzzleOpts, pb = store.get(`best:puzzle:${o.region}:${o.size}`, null);
+      return pb ? `Best in ${o.region}${o.size === 15 ? ' (15)' : ''}: <b>${fmtDur(pb.secs)}</b> · ${pb.acc}% first try` : `Not played in ${o.region} yet`;
+    }
     const b = store.get(bestKey(id), null) || (id === 'hilo' ? store.get(bestKey(id) + ':lives', null) : null);
     if (!b) return 'Not played yet';
     const where = MODES[id].allRegions || settings.region === 'All' ? '' : ` in ${settings.region}`;
@@ -1084,6 +1123,14 @@
 
   // ---------- quick setup for modes with options ----------
   const SETUP = {
+    puzzle: () => {
+      const o = settings.puzzleOpts;
+      return [
+        ['Region', 'Which continent to rebuild', 'region', TOUR_REGIONS.map(r => [r, r]), o.region],
+        ['Pieces', 'Every country, or a quick round of 15 (the rest are already placed)', 'size', [['all', 'All countries'], [15, '15 pieces']], o.size],
+        ['Borders', 'Show country borders on the blank map, or only the coastline', 'borders', [[1, 'Show'], [0, 'Hide']], o.borders]
+      ];
+    },
     outline: () => {
       const o = settings.outlineOpts;
       return [
@@ -1120,6 +1167,7 @@
     if (chip) {
       const { opt, val } = chip.dataset;
       if (setupMode === 'outline') settings.outlineOpts[opt] = val === '1';
+      else if (setupMode === 'puzzle') settings.puzzleOpts[opt] = opt === 'region' ? val : opt === 'size' ? (val === 'all' ? 'all' : 15) : Number(val);
       else settings.hiloOpts[opt] = opt === 'lives' ? Number(val) : val;
       saveSettings(); renderSetup(); return;
     }
@@ -1401,8 +1449,11 @@
     rng = Math.random;
     if (mode === 'explore') return startExplore();
     if (mode === 'progress') return showProgress();
+    if (mode === 'stats') return showStats();
     if (mode === 'profile') return showProfile();
     if (mode === 'nameall') return startNameAll();
+    if (mode === 'puzzle') return startPuzzle();
+    if (mode === 'custom' && !preset) return showCustom();
     if (mode === 'passport') return showPassport();
     if (mode === 'tour' && !preset) return showTour();
     try { await MapView.load(); } catch (e) { /* map-free modes still work */ }
@@ -1414,7 +1465,8 @@
     game = {
       mode, questions, i: 0, score: 0, streak: 0, bestStreak: 0, correct: 0, answered: false, mistakes: [],
       start: Date.now(), practice: !!preset && !tour, tour, timed, endless: !preset && !!m.endless,
-      difficulty: mode === 'daily' ? 'normal' : tour ? (TOUR_STAGES[tour.i].hard ? 'hard' : 'normal') : settings.difficulty,
+      custom: preset && preset.custom ? preset.custom : null,
+      difficulty: preset && preset.difficulty ? preset.difficulty : mode === 'daily' ? 'normal' : tour ? (TOUR_STAGES[tour.i].hard ? 'hard' : 'normal') : settings.difficulty,
       daily: mode === 'daily' && !preset && !store.get('daily:' + dayKey())
     };
     if (mode === 'hilo') {
@@ -1480,6 +1532,8 @@
     els.options.innerHTML = '';
     els.custom.innerHTML = ''; els.custom.hidden = true;
     els.typeForm.hidden = true;
+    els.typeInput.removeAttribute('list');
+    els.hintText.classList.remove('plain');
     els.flagFrame.hidden = true;
     els.text.textContent = '';
     els.hintBtn.textContent = 'Hint'; els.skipBtn.textContent = 'I don’t know';
@@ -1537,6 +1591,7 @@
         MapView.onPoint = answerFeature;
         break;
       case 'hilo': renderHilo(q); break;
+      case 'hotcold': renderHotCold(q); typed('Type a country — or click one on the map'); els.typeInput.setAttribute('list', 'hcList'); els.hintBtn.textContent = 'Hint'; els.skipBtn.textContent = 'Give up'; MapView.onClick = cc => hotColdGuess(q, cc, cc.n); break;
       case 'mystery': renderMystery(q); typed('Guess the country…'); els.hintBtn.textContent = 'Next clue'; els.skipBtn.textContent = 'Give up'; break;
       case 'chain':
         renderChainStart(q);
@@ -1867,6 +1922,80 @@
     } else els.hintText.textContent = `Not ${guessed ? guessed.n : v} — here’s another clue.`;
   }
 
+  // ---------- hot & cold ----------
+  const HC_TRIES = 6;
+  const hcPoint = c => c.ll ? [c.ll[1], c.ll[0]] : d3.geoCentroid({ type: 'FeatureCollection', features: c.feats });
+  const HC_HEAT = [[300, 'Burning hot', 6], [1000, 'Hot', 5], [2000, 'Warm', 4], [4000, 'Mild', 3], [7500, 'Cool', 2], [Infinity, 'Freezing', 1]];
+  const hcHeat = km => HC_HEAT.find(h => km <= h[0]);
+  function hcBearing([lo1, la1], [lo2, la2]) {
+    const y = Math.sin(toRad(lo2 - lo1)) * Math.cos(toRad(la2));
+    const x = Math.cos(toRad(la1)) * Math.sin(toRad(la2)) - Math.sin(toRad(la1)) * Math.cos(toRad(la2)) * Math.cos(toRad(lo2 - lo1));
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  const HC_DIRS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  function renderHotCold(q) {
+    q.guesses = q.guesses || []; q.hintLines = q.hintLines || [];
+    els.eyebrow.textContent = `Find the secret country${settings.region === 'All' ? '' : ` in ${settings.region}`}`;
+    els.text.textContent = '';
+    els.hintText.classList.add('plain');
+    if (!$('#hcList')) document.body.insertAdjacentHTML('beforeend', `<datalist id="hcList">${COUNTRIES.map(c => `<option value="${esc(c.n)}">`).join('')}</datalist>`);
+    drawHotCold(q);
+  }
+  function drawHotCold(q) {
+    const rows = q.guesses.map(g => {
+      const h = hcHeat(g.km);
+      const arrow = g.km === 0 ? '<span class="hc-arrow done">✓</span>'
+        : `<span class="hc-arrow" style="--b:${g.bearing.toFixed(0)}deg" title="Go ${HC_DIRS[Math.round(g.bearing / 45) % 8]}"><svg viewBox="0 0 24 24"><path d="M12 3l6 9h-4v9h-4v-9H6z"/></svg></span>`;
+      return `<li class="hc-row heat-${g.km === 0 ? 'win' : h[2]}"><img src="${flagUrl(g.c)}" alt=""><b>${esc(g.c.n)}</b>
+        <span class="hc-km">${g.km === 0 ? 'Found!' : `${g.km.toLocaleString('en-US')} km`}</span>${arrow}<span class="hc-heat">${g.km === 0 ? '🎯' : h[1]}</span></li>`;
+    });
+    for (let i = q.guesses.length; i < HC_TRIES; i++) rows.push(`<li class="hc-row empty"><span>${i + 1}</span></li>`);
+    els.custom.hidden = false;
+    els.custom.innerHTML = `<ol class="hc-list">${rows.join('')}</ol>`;
+    els.hintText.innerHTML = q.hintLines.join('<br>');
+  }
+  function hotColdGuess(q, guessed, raw) {
+    if (!game || game.answered || current() !== q) return;
+    if (!guessed) { els.hintText.textContent = `“${raw}” isn’t a country I know — try another.`; shakeInput(); return; }
+    els.typeInput.value = '';
+    els.typeInput.classList.remove('wrong');
+    if (q.guesses.some(g => g.c === guessed)) { els.hintText.textContent = `You already tried ${guessed.n}.`; shakeInput(); return; }
+    const a = hcPoint(guessed), b = hcPoint(q.c);
+    const km = guessed === q.c ? 0 : Math.max(10, Math.round(haversine(a, b) / 10) * 10);
+    q.guesses.push({ c: guessed, km, bearing: hcBearing(a, b) });
+    if (guessed !== q.c) MapView.mark(guessed, 'hc-' + hcHeat(km)[2]);
+    drawHotCold(q);
+    if (guessed === q.c) return hotColdEnd(q, true);
+    if (q.guesses.length >= HC_TRIES) { els.typeInput.disabled = true; return hotColdEnd(q, false); }
+    const best = Math.min(...q.guesses.map(g => g.km));
+    els.hintText.innerHTML = `${q.guesses.length === 1 ? '' : km <= best && q.guesses.length > 1 ? '<b>Warmer!</b> ' : '<b>Colder.</b> '}Head <b>${HC_DIRS[Math.round(q.guesses[q.guesses.length - 1].bearing / 45) % 8]}</b>. ${HC_TRIES - q.guesses.length} ${HC_TRIES - q.guesses.length === 1 ? 'guess' : 'guesses'} left.${q.hintLines.length ? '<br>' + q.hintLines.join('<br>') : ''}`;
+    if (!COARSE) els.typeInput.focus();
+  }
+  function hotColdHint(q) {
+    const c = q.c, steps = [
+      `It’s in <b>${esc(c.r)}</b>.`,
+      `It starts with <b>“${esc(c.n[0])}”</b>.`,
+      c.c ? `Its capital is <b>${esc(c.c)}</b>.` : `It has ${c.nb.length} neighbours.`
+    ];
+    if (q.hintLines.length >= steps.length) { toast('No more hints for this one.'); return; }
+    q.hintLines.push(steps[q.hintLines.length]);
+    game.hints = q.hintLines.length;
+    els.hintText.innerHTML = q.hintLines.join('<br>');
+    if (!COARSE) els.typeInput.focus();
+  }
+  function hotColdEnd(q, ok) {
+    const n = q.guesses.length;
+    if (ok) q.basePts = Math.max(10, [100, 90, 80, 65, 50, 35][n - 1] - q.hintLines.length * 15);
+    els.typeInput.disabled = true;
+    els.typeInput.classList.add(ok ? 'correct' : 'wrong');
+    MapView.mark(q.c, ok ? 'correct' : 'target');
+    const shown = [...q.guesses.map(g => g.c), q.c].filter(onMap);
+    if (shown.length) MapView.zoomToBounds(MapView.unionBounds(shown), 5, 0.8);
+    if (ok && n === 1) Events.inc('hotcold1');
+    resolve(ok, q.guesses.length ? q.guesses[q.guesses.length - 1].c.n : '', q.c.n,
+      ok ? `Found in ${n === 1 ? 'one guess — amazing!' : `${n} guesses.`}` : `It was ${q.c.n}${q.c.c ? `, capital ${q.c.c}` : ''}.`);
+  }
+
   // ---------- border chain ----------
   function renderChainStart(q) {
     q.chain = [q.c]; q.wrong = 0;
@@ -2014,6 +2143,7 @@
     const q = current(), v = els.typeInput.value.trim();
     if (!v) return;
     if (q.type === 'mystery') return mysteryGuess(q, v);
+    if (q.type === 'hotcold') return hotColdGuess(q, findCountry(v, COUNTRIES), v);
     if (q.type === 'langGuess') {
       const guess = v.replace(/\s+(language|taal)$/i, '');
       const ok = matchesAny(guess, [q.c.n, ...q.c.alt]);
@@ -2039,6 +2169,7 @@
     const q = current();
     if (q.type === 'mystery') { if (!mysteryNextClue(q)) toast('That was the last clue!'); if (!COARSE) els.typeInput.focus(); return; }
     if (q.type === 'chain') return chainHint(q);
+    if (q.type === 'hotcold') return hotColdHint(q);
     if (q.type === 'langGuess') {
       const c = q.c;
       const local = c.where.filter(x => isActive(x) && (settings.region === 'All' || x.r === settings.region));
@@ -2064,6 +2195,7 @@
     if (!game || game.answered) return;
     const q = current();
     if (q.type === 'chain') return chainGiveUp(q);
+    if (q.type === 'hotcold') { els.typeInput.disabled = true; hotColdEnd(q, false); return; }
     els.typeInput.disabled = true;
     if (q.type === 'mystery') { resolve(false, '', q.c.n); q.shown = q.clues.length; drawClues(q); return; }
     resolve(false, '', q.type === 'typeCapital' ? q.c.c : q.c.n);
@@ -2151,6 +2283,7 @@
   function resolve(ok, given, expected, extra = '') {
     const q = current();
     if (q.type === 'outline') finishOutline(q, ok);
+    Stats.answer(game.tour ? 'tour' : game.mode, ok);
     game.answered = true;
     stopQTimer();
     if (!TYPES[q.type].noRecord) Progress.record(q.c, ok);
@@ -2228,6 +2361,7 @@
     const n = g.timed || g.endless ? answered : g.questions.length;
     const acc = n ? Math.round(g.correct / n * 100) : 0;
     const secs = Math.round((Date.now() - g.start) / 1000);
+    Stats.game(g.tour ? 'tour' : g.mode, secs);
     const badges = [];
 
     let isBest = false;
@@ -2282,7 +2416,7 @@
     const title = g.tour ? ['Not quite there yet.', 'Stage cleared!', 'Great travelling!', 'Perfect stop!'][tourStars] : g.endless ? (g.correct >= 20 ? 'Incredible run.' : g.correct >= 10 ? 'Great instincts.' : g.correct >= 5 ? 'Nice streak.' : 'Better luck next time.')
       : g.timed ? (g.correct >= 25 ? 'Lightning fast.' : g.correct >= 15 ? 'Quick thinking.' : g.correct >= 8 ? 'Good pace.' : 'Warm-up done.')
         : acc === 100 ? 'Flawless.' : acc >= 80 ? 'Excellent work.' : acc >= 60 ? 'Solid run.' : acc >= 40 ? 'Getting there.' : 'Keep practising.';
-    $('#rMode').textContent = g.tour
+    $('#rMode').textContent = g.custom ? `Custom Quiz · ${g.custom.name || customSummary(g.custom)}` : g.tour
       ? `World Tour · ${TOUR_REGIONS[g.tour.r]} · Stage ${g.tour.i + 1}: ${TOUR_STAGES[g.tour.i].name}`
       : `${MODES[g.mode].title}${MODES[g.mode].allRegions || g.mode === 'daily' || g.mode === 'tour' ? '' : ' · ' + regionLabel(settings.region)}${g.practice ? ' · practice' : ''}`;
     $('#rTitle').textContent = title;
@@ -2295,7 +2429,8 @@
 
     setResultButtons(g.tour
       ? { again: ['Retry stage', () => startTourStage(g.tour.r, g.tour.i)], home: ['World Tour map', showTour], next: nextStage && Tour.stageOpen(...nextStage) ? () => startTourStage(...nextStage) : null }
-      : { again: ['Play again', () => startGame(g.mode)] });
+      : g.custom ? { again: ['Play again', () => runCustom(g.custom)], home: ['Edit quiz', () => showCustom(g.custom)] }
+        : { again: ['Play again', () => startGame(g.mode)] });
     $('#mistakesBtn').hidden = !g.mistakes.length || g.endless;
     $('#mistakesBtn').onclick = () => startGame(g.mode, {
       questions: g.mistakes.map(({ q }) => ({ ...q, correctLabel: undefined, drawn: false, answered: undefined }))
@@ -2337,6 +2472,443 @@
         return `<li><img src="${flagUrl(c)}" alt="" loading="lazy"><div><b>${esc(c.n)}</b><span>${[ans, you, `capital ${esc(c.c)}`].filter(Boolean).join(' · ')}</span></div></li>`;
       }).join('')
       : `<li class="perfect">${emptyText}</li>`;
+  }
+
+  // =====================================================================
+  // Stats page
+  // =====================================================================
+  // Every day you played: from the stats log, plus Daily Challenge days from before it existed
+  function statDays() {
+    const days = new Set(Object.keys(Stats.data.days).filter(k => Stats.data.days[k].q || Stats.data.days[k].g));
+    try { Object.keys(localStorage).forEach(k => { const m = k.match(/^wayfinder:daily:(\d{4}-\d\d-\d\d)$/); if (m) days.add(m[1]); }); } catch (e) { /* ignore */ }
+    return days;
+  }
+  const fmtHours = s => s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round(s % 3600 / 60)}m` : s >= 60 ? `${Math.round(s / 60)}m` : `${s}s`;
+  const shortDay = k => new Date(k + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  function showStats() {
+    stopTimers();
+    game = null;
+    const D = Stats.data, days = statDays(), T = Progress.totals;
+    const acc = T.answered ? Math.round(T.correct / T.answered * 100) : 0;
+    const secs = Object.values(D.days).reduce((a, d) => a + d.s, 0);
+    const best = Object.entries(D.days).sort((a, b) => b[1].q - a[1].q)[0];
+    const ds = dailyStreak();
+    $('#stSince').textContent = D.since ? `Detailed stats since ${fmtDay(D.since)}. Totals include everything you’ve ever played.` : 'Detailed stats start with your next game. Totals include everything you’ve ever played.';
+    $('#stTiles').innerHTML = [
+      [T.answered.toLocaleString('en-US'), 'questions answered'], [`${acc}%`, 'right overall'], [days.size, days.size === 1 ? 'day played' : 'days played'],
+      [T.games.toLocaleString('en-US'), 'games'], [fmtHours(secs), 'time played'], [ds.best || ds.count || 0, 'best daily streak']
+    ].map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#stBest').innerHTML = best && best[1].q ? `Your biggest day: <b>${shortDay(best[0])}</b> with ${best[1].q} questions.` : '';
+    renderStCalendar(days);
+    renderStModes();
+    renderStRegions();
+    showScreen('stats');
+    renderStTrend();   // after the screen is visible, so it can size itself to the real width
+  }
+
+  // --- calendar heatmap (one hue, light → dark) ---
+  function renderStCalendar(days) {
+    const WEEKS = 20, today = new Date(); today.setHours(12, 0, 0, 0);
+    const start = new Date(today); start.setDate(start.getDate() - ((today.getDay() + 6) % 7) - (WEEKS - 1) * 7);   // a Monday
+    const cells = [], months = [];
+    let lastMonth = -1;
+    for (let w = 0; w < WEEKS; w++) {
+      for (let d = 0; d < 7; d++) {
+        const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + d);
+        if (dt > today) continue;
+        const k = dayKey(dt), rec = Stats.data.days[k], q = rec ? rec.q : 0;
+        const lvl = q >= 60 ? 4 : q >= 25 ? 3 : q >= 10 ? 2 : q > 0 || days.has(k) ? 1 : 0;
+        const tip = `${shortDay(k)}: ${q ? `${q} questions · ${Math.round(rec.ok / q * 100)}% right` : days.has(k) ? 'played' : 'no games'}`;
+        cells.push(`<rect class="cal-c l${lvl}" x="${w * 15}" y="${18 + d * 15}" width="12" height="12" rx="3" data-tip="${esc(tip)}"><title>${esc(tip)}</title></rect>`);
+        if (d === 0 && dt.getMonth() !== lastMonth) { lastMonth = dt.getMonth(); months.push(`<text x="${w * 15}" y="10">${dt.toLocaleDateString('en-GB', { month: 'short' })}</text>`); }
+      }
+    }
+    $('#stCal').innerHTML = `<svg viewBox="-26 0 ${WEEKS * 15 + 26} ${18 + 7 * 15}" width="${(WEEKS * 15 + 26) * 1.6}" role="img" aria-label="Calendar of the days you played over the last ${WEEKS} weeks">
+      <g class="cal-days"><text x="-6" y="${18 + 9}">Mon</text><text x="-6" y="${18 + 2 * 15 + 9}">Wed</text><text x="-6" y="${18 + 4 * 15 + 9}">Fri</text></g>
+      <g class="cal-months">${months.join('')}</g>${cells.join('')}</svg>`;
+    const recent = Object.keys(Stats.data.days).sort().reverse().slice(0, 14);
+    $('#stCalTable').innerHTML = recent.length ? `<table class="st-table"><thead><tr><th>Day</th><th>Questions</th><th>Right</th><th>Games</th><th>Time</th></tr></thead><tbody>${recent.map(k => {
+      const r = Stats.data.days[k]; return `<tr><td>${shortDay(k)}</td><td>${r.q}</td><td>${r.q ? Math.round(r.ok / r.q * 100) + '%' : '—'}</td><td>${r.g}</td><td>${fmtHours(r.s)}</td></tr>`;
+    }).join('')}</tbody></table>` : '<p class="muted">Nothing recorded yet.</p>';
+  }
+
+  // --- accuracy over time: line, last 30 days with play ---
+  function renderStTrend() {
+    const pts = Object.keys(Stats.data.days).sort().filter(k => Stats.data.days[k].q >= 3).slice(-30)
+      .map(k => ({ k, v: Math.round(Stats.data.days[k].ok / Stats.data.days[k].q * 100), q: Stats.data.days[k].q }));
+    const box = $('#stTrend');
+    if (pts.length < 2) { box.innerHTML = `<p class="muted st-empty">Play on ${pts.length ? 'one more day' : 'a couple of different days'} to see how your accuracy changes over time.</p>`; return; }
+    const W = Math.max(280, Math.round(box.getBoundingClientRect().width)), H = 200, L = 38, R = 12, Tp = 12, B = 26;
+    const x = i => L + (W - L - R) * (pts.length === 1 ? .5 : i / (pts.length - 1)), y = v => Tp + (H - Tp - B) * (1 - v / 100);
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+    const avg = Math.round(pts.reduce((a, p) => a + p.v, 0) / pts.length);
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Accuracy per day, average ${avg}%">
+      ${[0, 50, 100].map(v => `<line class="st-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="st-axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}
+      <text class="st-axis" x="${L}" y="${H - 6}">${shortDay(pts[0].k)}</text><text class="st-axis" x="${W - R}" y="${H - 6}" text-anchor="end">${shortDay(pts[pts.length - 1].k)}</text>
+      <path class="st-line" d="${line}"/>
+      ${pts.map((p, i) => `<circle class="st-dot" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4"/>`).join('')}
+      <line class="st-cross" id="stCross" y1="${Tp}" y2="${H - B}" hidden/><circle class="st-dot hover" id="stHot" r="6" hidden/>
+      <rect class="st-hit" x="${L}" y="0" width="${W - L - R}" height="${H}"/></svg>`;
+    $('#stAvg').textContent = `Average ${avg}% over ${pts.length} days`;
+    const svg = $('svg', box), hit = $('.st-hit', svg);
+    const move = e => {
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const sx = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+      let i = Math.round((sx - L) / (W - L - R) * (pts.length - 1)); i = Math.max(0, Math.min(pts.length - 1, i));
+      const p = pts[i], cx = x(i), cy = y(p.v);
+      $('#stCross').setAttribute('x1', cx); $('#stCross').setAttribute('x2', cx); $('#stCross').removeAttribute('hidden');
+      $('#stHot').setAttribute('cx', cx); $('#stHot').setAttribute('cy', cy); $('#stHot').removeAttribute('hidden');
+      stTip(e, `<b>${shortDay(p.k)}</b><br>${p.v}% right · ${p.q} questions`);
+    };
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
+    hit.addEventListener('pointerleave', () => { $('#stCross').setAttribute('hidden', ''); $('#stHot').setAttribute('hidden', ''); stTip(null); });
+  }
+
+  // --- modes & regions: single-series bars ---
+  function stBars(rows, max, fmtVal) {
+    return rows.map(r => `<div class="st-bar" data-tip="${esc(r.tip)}"><span class="st-bar-name">${r.icon ? `<svg viewBox="0 0 24 24">${r.icon}</svg>` : ''}${esc(r.name)}</span>
+      <span class="st-bar-track"><i style="width:${Math.max(2, r.v / max * 100)}%"></i></span><span class="st-bar-val">${fmtVal(r)}</span></div>`).join('');
+  }
+  function renderStModes() {
+    const rows = Object.entries(Stats.data.modes).filter(([m, d]) => MODES[m] && (d.g || d.q)).map(([m, d]) => ({
+      name: MODES[m].title, icon: ICONS[m], v: d.g || 0, acc: d.q ? Math.round(d.ok / d.q * 100) : null, d,
+      tip: `${MODES[m].title}: ${d.g} ${d.g === 1 ? 'game' : 'games'}${d.q ? ` · ${d.q} answers · ${Math.round(d.ok / d.q * 100)}% right` : ''}${d.s ? ` · ${fmtHours(d.s)}` : ''}`
+    })).sort((a, b) => b.v - a.v || b.d.q - a.d.q);
+    $('#stModes').innerHTML = rows.length ? stBars(rows.slice(0, 10), Math.max(1, ...rows.map(r => r.v)), r => `${r.v} ${r.v === 1 ? 'game' : 'games'}${r.acc != null ? ` · ${r.acc}%` : ''}`)
+      + (rows.length > 10 ? `<p class="muted st-more">+ ${rows.length - 10} more modes</p>` : '')
+      : '<p class="muted st-empty">Finish a game and your modes show up here.</p>';
+  }
+  function renderStRegions() {
+    const rows = TOUR_REGIONS.map(r => {
+      let seen = 0, ok = 0;
+      ACTIVE.filter(c => c.r === r).forEach(c => { const p = Progress.data[c.a2]; if (p) { seen += p.s || 0; ok += p.c || 0; } });
+      return { name: r, v: seen ? Math.round(ok / seen * 100) : 0, seen, tip: seen ? `${r}: ${Math.round(ok / seen * 100)}% right over ${seen} answers` : `${r}: not played yet` };
+    }).sort((a, b) => (b.seen ? 1 : 0) - (a.seen ? 1 : 0) || b.v - a.v);
+    $('#stRegions').innerHTML = rows.some(r => r.seen) ? stBars(rows, 100, r => r.seen ? `${r.v}%` : '—') : '<p class="muted st-empty">Answer a few country questions and your regions show up here.</p>';
+  }
+
+  // --- shared tooltip (hover on desktop, tap on phones) ---
+  function stTip(e, html) {
+    const t = $('#stTipBox');
+    if (!e) { t.hidden = true; return; }
+    t.innerHTML = html; t.hidden = false;
+    const w = t.offsetWidth, h = t.offsetHeight;
+    t.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2)) + 'px';
+    t.style.top = Math.max(8, e.clientY - h - 14) + 'px';
+  }
+  $('#stats').addEventListener('pointerover', e => { const el = e.target.closest('[data-tip]'); if (el) stTip(e, esc(el.dataset.tip)); });
+  $('#stats').addEventListener('pointermove', e => { const el = e.target.closest('[data-tip]'); if (el) stTip(e, esc(el.dataset.tip)); });
+  $('#stats').addEventListener('pointerout', e => { if (e.target.closest('[data-tip]')) stTip(null); });
+  $('#stBack').onclick = goHome;
+
+  // =====================================================================
+  // Custom Quiz — build your own
+  // =====================================================================
+  const CQ_TYPES = [['capital', 'Capitals'], ['country', 'Capital → country'], ['flag', 'Flags'], ['typeCapital', 'Type the capital'], ['typeCountry', 'Type the country'],
+    ['locate', 'Find on map'], ['identify', 'Name the shape on the map'], ['neighbour', 'Neighbours'], ['capitalClick', 'Click the capital'], ['outline', 'Country outlines'],
+    ['flagZoom', 'Flag zoom'], ['currency', 'Currencies'], ['language', 'Languages']];
+  const CQ_FILTERS = [
+    ['all', 'All countries', () => true],
+    ['unmastered', 'Not mastered yet', c => Progress.level(c) < 3],
+    ['weak', 'My weak spots', c => { const p = Progress.data[c.a2]; return !!(p && p.s && (p.c / p.s < 0.7 || p.b === 0)); }],
+    ['new', 'Never practised', c => { const p = Progress.data[c.a2]; return !p || !p.s; }],
+    ['stamped', 'Countries in my passport', c => stamped(c)]
+  ];
+  const CQ_DEFAULT = { name: '', types: ['capital', 'flag', 'locate'], regions: [], filter: 'all', length: 20, difficulty: 'normal' };
+  let cq = null;
+  const cqPool = conf => {
+    const f = (CQ_FILTERS.find(x => x[0] === conf.filter) || CQ_FILTERS[0])[2];
+    return ACTIVE.filter(c => (!conf.regions.length || conf.regions.includes(c.r)) && f(c) && conf.types.some(t => TYPES[t].ok(c)));
+  };
+  function customSummary(conf) {
+    const types = conf.types.map(t => (CQ_TYPES.find(x => x[0] === t) || [, t])[1]);
+    const where = conf.regions.length ? conf.regions.join(' & ') : 'World';
+    return `${types.length > 2 ? `${types.length} question types` : types.join(' & ')} · ${where}`;
+  }
+  function showCustom(conf) {
+    stopTimers();
+    game = null;
+    cq = JSON.parse(JSON.stringify(conf || settings.customLast || CQ_DEFAULT));
+    renderCustom();
+    showScreen('customQuiz');
+  }
+  function renderCustom() {
+    const chip = (group, val, label, on, extra = '') => `<button class="chip ${on ? 'on' : ''}" data-cq="${group}" data-val="${val}">${label}${extra}</button>`;
+    $('#cqTypes').innerHTML = CQ_TYPES.map(([t, l]) => chip('types', t, l, cq.types.includes(t))).join('');
+    $('#cqRegions').innerHTML = chip('regions', '', 'Whole world', !cq.regions.length) + TOUR_REGIONS.map(r => chip('regions', r, r, cq.regions.includes(r))).join('');
+    const base = ACTIVE.filter(c => !cq.regions.length || cq.regions.includes(c.r));
+    $('#cqFilter').innerHTML = CQ_FILTERS.map(([id, l, f]) => chip('filter', id, l, cq.filter === id, ` <small>${base.filter(f).length}</small>`)).join('');
+    $('#cqLength').innerHTML = [10, 20, 30, 'all'].map(n => chip('length', n, n === 'all' ? 'All of them' : `${n} questions`, String(cq.length) === String(n))).join('');
+    $('#cqDiff').innerHTML = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']].map(([d, l]) => chip('difficulty', d, l, cq.difficulty === d)).join('');
+    const pool = cq.types.length ? cqPool(cq) : [];
+    const n = cq.length === 'all' ? pool.length : Math.min(cq.length, pool.length);
+    $('#cqSummary').innerHTML = !cq.types.length ? 'Pick at least one question type.'
+      : pool.length ? `<b>${pool.length}</b> ${pool.length === 1 ? 'country matches' : 'countries match'} · <b>${n}</b> ${n === 1 ? 'question' : 'questions'}`
+        : 'No countries match these choices — try fewer filters.';
+    $('#cqStart').disabled = !n;
+    $('#cqName').value = cq.name || '';
+    const saved = store.get('customQuizzes', []);
+    $('#cqSavedPanel').hidden = !saved.length;
+    $('#cqSaved').innerHTML = saved.map((q, i) => `<div class="cq-saved"><div><b>${esc(q.name)}</b><small>${esc(customSummary(q))} · ${q.length === 'all' ? 'all' : q.length} questions</small></div>
+      <button class="btn small primary" data-cq-play="${i}">Play</button><button class="btn small ghost" data-cq-edit="${i}">Edit</button><button class="btn small ghost cq-del" data-cq-del="${i}" aria-label="Delete ${esc(q.name)}">✕</button></div>`).join('');
+  }
+  $('#customQuiz').addEventListener('click', e => {
+    const c = e.target.closest('[data-cq]');
+    if (c) {
+      const { cq: grp, val } = c.dataset;
+      if (grp === 'types') cq.types = cq.types.includes(val) ? cq.types.filter(t => t !== val) : [...cq.types, val];
+      else if (grp === 'regions') cq.regions = !val ? [] : cq.regions.includes(val) ? cq.regions.filter(r => r !== val) : [...cq.regions, val];
+      else if (grp === 'length') cq.length = val === 'all' ? 'all' : Number(val);
+      else cq[grp] = val;
+      renderCustom(); return;
+    }
+    const saved = store.get('customQuizzes', []);
+    const play = e.target.closest('[data-cq-play]'), edit = e.target.closest('[data-cq-edit]'), del = e.target.closest('[data-cq-del]');
+    if (play) runCustom(saved[+play.dataset.cqPlay]);
+    if (edit) { cq = JSON.parse(JSON.stringify(saved[+edit.dataset.cqEdit])); renderCustom(); window.scrollTo({ top: $('#cqTypes').offsetTop - 80, behavior: 'smooth' }); }
+    if (del && confirm(`Delete “${saved[+del.dataset.cqDel].name}”?`)) { saved.splice(+del.dataset.cqDel, 1); store.set('customQuizzes', saved); renderCustom(); }
+  });
+  $('#cqName').addEventListener('input', e => { cq.name = e.target.value.slice(0, 40); });
+  $('#cqSave').onclick = () => {
+    const name = ($('#cqName').value || '').trim();
+    if (!name) { toast('Give your quiz a name first.'); $('#cqName').focus(); return; }
+    if (!cq.types.length) { toast('Pick at least one question type.'); return; }
+    const saved = store.get('customQuizzes', []), conf = { ...cq, name };
+    const i = saved.findIndex(q => q.name.toLowerCase() === name.toLowerCase());
+    if (i >= 0) saved[i] = conf; else saved.unshift(conf);
+    store.set('customQuizzes', saved.slice(0, 12));
+    cq = conf;
+    toast(i >= 0 ? `Updated “${name}”.` : `Saved “${name}”.`);
+    renderCustom();
+  };
+  $('#cqStart').onclick = () => runCustom(cq);
+  $('#cqBack').onclick = goHome;
+  function runCustom(conf) {
+    const pool = shuffle(cqPool(conf));
+    const n = conf.length === 'all' ? pool.length : Math.min(conf.length, pool.length);
+    const questions = [];
+    for (const c of pool) {
+      if (questions.length >= n) break;
+      const ok = conf.types.filter(t => TYPES[t].ok(c));
+      if (ok.length) questions.push({ c, type: pick(ok) });
+    }
+    if (!questions.length) { toast('No questions match this quiz.'); return; }
+    settings.customLast = { ...conf }; saveSettings();
+    startGame('custom', { questions, custom: { ...conf }, difficulty: conf.difficulty });
+  }
+
+  // =====================================================================
+  // Map Puzzle — rebuild a continent piece by piece
+  // =====================================================================
+  const PZ_VIEW = {   // lon from, lon to, lat from, lat to
+    Europe: [-25, 45, 34, 71], Africa: [-26, 58, -36, 38], Asia: [25, 150, -12, 56],
+    'North America': [-170, -52, 5, 72], 'South America': [-82, -34, -56, 13], Oceania: [110, 200, -48, 16]
+  };
+  const PZ_W = 1000;
+  let pz = null;
+  const pzSvg = () => $('#pzSvg');
+  const pzUnits = px => px * PZ_W / Math.max(1, pzSvg().getBoundingClientRect().width);   // screen px → map units
+
+  async function startPuzzle() {
+    try { await MapView.load(); } catch (e) { toast('The map could not load.'); return; }
+    stopTimers();
+    const o = settings.puzzleOpts, region = TOUR_REGIONS.includes(o.region) ? o.region : 'Europe';
+    const [l0, l1, b0, b1] = PZ_VIEW[region];
+    const proj = d3.geoNaturalEarth1().rotate([-(l0 + l1) / 2, 0]);
+    const box = { type: 'MultiPoint', coordinates: [] };
+    for (let i = 0; i <= 12; i++) {
+      const lo = l0 + (l1 - l0) * i / 12, la = b0 + (b1 - b0) * i / 12;
+      box.coordinates.push([lo, b0], [lo, b1], [l0, la], [l1, la]);
+    }
+    proj.fitWidth(PZ_W, box);
+    const H = Math.ceil(d3.geoPath(proj).bounds(box)[1][1]);
+    proj.clipExtent([[0, 0], [PZ_W, H]]);
+    const path = d3.geoPath(proj);
+
+    const inRegion = ACTIVE.filter(c => c.r === region && (c.feats.length || POINTS[c.a2]));
+    const pieces = (o.size === 15 && inRegion.length > 15 ? shuffle(inRegion).slice(0, 15) : shuffle(inRegion)).map(c => {
+      let d, bx;
+      if (c.feats.length) { const geo = { type: 'FeatureCollection', features: c.feats }; d = path(geo); bx = path.bounds(geo); }
+      else { const [x, y] = proj(POINTS[c.a2]); d = `M${x - 3},${y}a3,3 0 1,0 6,0a3,3 0 1,0 -6,0`; bx = [[x - 3, y - 3], [x + 3, y + 3]]; }
+      const w = bx[1][0] - bx[0][0], h = bx[1][1] - bx[0][1];
+      return { c, d: d || '', cx: (bx[0][0] + bx[1][0]) / 2, cy: (bx[0][1] + bx[1][1]) / 2, w, h, tiny: Math.max(w, h) < 12, miss: 0, hinted: false };
+    }).filter(p => p.d && p.w > 0);
+    if (!pieces.length) { toast('No countries to place in this selection.'); return; }
+    const pieceSet = new Set(pieces.map(p => p.c));
+    const regionFeats = new Set(inRegion.flatMap(c => c.feats));
+
+    const svg = pzSvg();
+    svg.setAttribute('viewBox', `0 0 ${PZ_W} ${H}`);
+    svg.style.setProperty('--pz-ratio', (PZ_W / H).toFixed(3));
+    svg.innerHTML = `<rect class="pz-sea" width="${PZ_W}" height="${H}"/>
+      <path class="pz-ctx" d="${MapView.allFeats.filter(f => !regionFeats.has(f)).map(f => path(f) || '').join('')}"/>
+      <g class="pz-slots ${o.borders ? '' : 'no-borders'}">${inRegion.map(c => {
+        const d = c.feats.length ? path({ type: 'FeatureCollection', features: c.feats }) : '';
+        return d ? `<path class="pz-slot ${pieceSet.has(c) ? '' : 'given'}" data-a2="${c.a2}" d="${d}"/>` : '';
+      }).join('')}</g>
+      <g class="pz-rings"></g><g class="pz-drag" id="pzDrag" hidden></g>`;
+    $('#pzMapWrap').dataset.style = activeStyle()[0];
+
+    game = null;
+    pz = { region, size: o.size, proj, path, H, queue: pieces.slice(), total: pieces.length, placed: 0, misses: 0, hints: 0, firstTry: 0,
+      start: Date.now(), armed: false, drag: null, done: false, inRegion, missedList: [] };
+    $('#pzRegion').textContent = `Map Puzzle · ${region}`;
+    pzMsg('Drag the shape onto the map — or tap it, then tap where it goes.');
+    showScreen('puzzle');
+    Progress.totals.games++; Progress.save();
+    pzNext();
+    clockTimer = setInterval(pzTick, 500);
+    pzTick();
+  }
+  function pzTick() {
+    if (!pz || pz.done) return;
+    $('#pzTime').textContent = fmtTime(Math.floor((Date.now() - pz.start) / 1000));
+  }
+  function pzMsg(text, cls = '') { const m = $('#pzMsg'); m.textContent = text; m.className = 'pz-msg ' + cls; }
+  const pzCur = () => pz && pz.queue[0];
+  function pzNext() {
+    const p = pzCur();
+    $('#pzCount').textContent = `${pz.placed} / ${pz.total}`;
+    $('#pzMiss').textContent = `${pz.misses} ${pz.misses === 1 ? 'miss' : 'misses'}`;
+    $('#pzBar').style.width = `${pz.placed / pz.total * 100}%`;
+    if (!p) return pzFinish();
+    pz.armed = false;
+    $('#pzPiece').classList.remove('armed');
+    $('#pzName').textContent = p.c.n;
+    $('#pzFlag').src = flagUrl(p.c);
+    const pad = Math.max(p.w, p.h) * .12 + 2, side = Math.max(p.w, p.h, 30) + pad * 2;
+    $('#pzThumb').setAttribute('viewBox', `${p.cx - side / 2} ${p.cy - side / 2} ${side} ${side}`);
+    $('#pzThumb').innerHTML = `<path d="${p.d}"/>${p.tiny ? `<circle cx="${p.cx}" cy="${p.cy}" r="${side * .3}" class="pz-tiny"/>` : ''}`;
+    $('#pzSkip').disabled = pz.queue.length < 2;
+  }
+  function pzShowDrag(dx, dy) {
+    const p = pzCur(), g = $('#pzDrag');
+    if (g.hasAttribute('hidden') || g.dataset.a2 !== p.c.a2) {
+      g.dataset.a2 = p.c.a2;
+      g.innerHTML = `<path d="${p.d}"/>${p.tiny ? `<circle cx="${p.cx}" cy="${p.cy}" r="${pzUnits(16)}" class="pz-tiny"/>` : ''}`;
+      g.removeAttribute('hidden');
+    }
+    g.setAttribute('transform', `translate(${dx.toFixed(1)},${dy.toFixed(1)})`);
+  }
+  function pzToSvg(x, y) {
+    const svg = pzSvg(), pt = svg.createSVGPoint();
+    pt.x = x; pt.y = y;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function pzOffset(e) {
+    const p = pzCur(), q = pzToSvg(e.clientX, e.clientY);
+    const lift = e.pointerType === 'touch' ? pzUnits(46) : 0;   // keep the piece above your finger
+    return [q.x - p.cx, q.y - lift - p.cy];
+  }
+  function pzDrop(dx, dy) {
+    const p = pzCur(); if (!p) return;
+    const tol = Math.max(Math.min(.28 * Math.min(p.w, p.h), 70), pzUnits(24));
+    if (Math.hypot(dx, dy) <= tol) return pzPlace(p);
+    // Missed: say whose spot it was, if any
+    p.miss++; pz.misses++;
+    const ll = pz.proj.invert([p.cx + dx, p.cy + dy]);
+    const there = ll && pz.inRegion.find(c => c !== p.c && c.feats.some(f => d3.geoContains(f, ll)));
+    pzMsg(there ? `That’s where ${there.n} goes. Try again!` : 'Not quite — try again!', 'bad');
+    Sound.play('wrong');
+    const g = $('#pzDrag'); g.classList.add('bounce');
+    setTimeout(() => { g.classList.remove('bounce'); g.setAttribute('hidden', ''); }, 260);
+    $('#pzPiece').classList.remove('shake'); void $('#pzPiece').offsetWidth; $('#pzPiece').classList.add('shake');
+    if (p.miss >= 3 && !p.hinted) pzHint(true);
+    $('#pzMiss').textContent = `${pz.misses} ${pz.misses === 1 ? 'miss' : 'misses'}`;
+  }
+  function pzPlace(p) {
+    $('#pzDrag').setAttribute('hidden', '');
+    const slot = $(`.pz-slot[data-a2="${p.c.a2}"]`, pzSvg());
+    if (slot) { slot.classList.remove('hint'); slot.classList.add('done', 'pop'); }
+    if (p.tiny || !slot) $('.pz-rings', pzSvg()).insertAdjacentHTML('beforeend', `<circle class="pz-ring" cx="${p.cx}" cy="${p.cy}" r="${pzUnits(9)}"/>`);
+    const first = p.miss === 0 && !p.hinted;
+    if (first) pz.firstTry++; else pz.missedList.push(p.c);
+    Progress.record(p.c, first);
+    Stats.answer('puzzle', first);
+    Sound.play(first ? 'right' : 'soft');
+    pzMsg(first ? `✓ ${p.c.n}` : `✓ ${p.c.n} — got there!`, 'good');
+    pz.placed++;
+    pz.queue.shift();
+    pzNext();
+  }
+  function pzHint(auto) {
+    const p = pzCur(); if (!p) return;
+    if (!p.hinted) { p.hinted = true; pz.hints++; }
+    const slot = $(`.pz-slot[data-a2="${p.c.a2}"]`, pzSvg());
+    if (slot) { slot.classList.remove('hint'); void slot.getBBox(); slot.classList.add('hint'); }
+    const rings = $('.pz-rings', pzSvg());
+    if (p.tiny || !slot) {
+      rings.insertAdjacentHTML('beforeend', `<circle class="pz-ring hint" cx="${p.cx}" cy="${p.cy}" r="${pzUnits(22)}"/>`);
+      setTimeout(() => { const r = $('.pz-ring.hint', rings); if (r) r.remove(); }, 2600);
+    }
+    pzMsg(auto ? `Here’s a hint: ${p.c.n} goes in the glowing spot.` : `${p.c.n} goes in the glowing spot.`);
+  }
+
+  // Dragging (mouse, touch and pen all use pointer events)
+  $('#pzPiece').addEventListener('pointerdown', e => {
+    if (!pzCur() || pz.done) return;
+    e.preventDefault();
+    $('#pzPiece').setPointerCapture(e.pointerId);
+    pz.drag = { x: e.clientX, y: e.clientY, moved: false };
+  });
+  $('#pzPiece').addEventListener('pointermove', e => {
+    if (!pz || !pz.drag) return;
+    if (!pz.drag.moved && Math.hypot(e.clientX - pz.drag.x, e.clientY - pz.drag.y) > 6) { pz.drag.moved = true; pz.armed = false; $('#pzPiece').classList.add('dragging'); }
+    if (pz.drag.moved) pzShowDrag(...pzOffset(e));
+  });
+  const pzEnd = e => {
+    if (!pz || !pz.drag) return;
+    const moved = pz.drag.moved; pz.drag = null;
+    $('#pzPiece').classList.remove('dragging');
+    if (moved) { pzDrop(...pzOffset(e)); return; }
+    pz.armed = !pz.armed;   // a tap: pick it up, then tap the map
+    $('#pzPiece').classList.toggle('armed', pz.armed);
+    if (pz.armed) pzMsg(`Now tap where ${pzCur().c.n} goes.`);
+  };
+  $('#pzPiece').addEventListener('pointerup', pzEnd);
+  $('#pzPiece').addEventListener('pointercancel', () => { if (pz) { pz.drag = null; $('#pzDrag').setAttribute('hidden', ''); } });
+  $('#pzPiece').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && pz) { e.preventDefault(); pz.armed = true; $('#pzPiece').classList.add('armed'); pzMsg(`Now click where ${pzCur().c.n} goes.`); } });
+  $('#pzSvg').addEventListener('click', e => {
+    if (!pz || !pz.armed || pz.done) return;
+    const p = pzCur(), q = pzToSvg(e.clientX, e.clientY), dx = q.x - p.cx, dy = q.y - p.cy;
+    pz.armed = false; $('#pzPiece').classList.remove('armed');
+    pzShowDrag(dx, dy);
+    pzDrop(dx, dy);
+  });
+  $('#pzHint').onclick = () => pzHint(false);
+  $('#pzSkip').onclick = () => { if (pz && pz.queue.length > 1) { pz.queue.push(pz.queue.shift()); pzMsg('Skipped — it’ll come back later.'); pzNext(); } };
+  $('#pzQuit').onclick = goHome;
+
+  function pzFinish() {
+    if (pz.done) return;
+    pz.done = true;
+    stopTimers();
+    const secs = Math.round((Date.now() - pz.start) / 1000), acc = Math.round(pz.firstTry / pz.total * 100);
+    const key = `best:puzzle:${pz.region}:${pz.size}`, best = store.get(key, null);
+    const isBest = !best || secs < best.secs;
+    if (isBest) store.set(key, { secs, acc });
+    Events.addMode('puzzle');
+    if (acc === 100 && pz.size === 'all') Events.set('puzzlePerfect', true);
+    Stats.game('puzzle', secs);
+    Confetti.burst(); Sound.play('done');
+    const g = pz;
+    setTimeout(() => {
+      if (pz !== g) return;
+      $('#rMode').textContent = `Map Puzzle · ${g.region}${g.size === 15 ? ' · 15 pieces' : ''}`;
+      $('#rTitle').textContent = acc === 100 ? 'Flawless map!' : acc >= 80 ? 'Expert cartographer.' : acc >= 50 ? 'Map complete!' : 'You rebuilt it!';
+      $('#rBadges').innerHTML = isBest && best ? '<span class="r-badge">New best time</span>' : '';
+      $('#rStats').innerHTML = [[fmtDur(secs), 'time'], [`${acc}%`, 'first try'], [g.misses, g.misses === 1 ? 'miss' : 'misses'], [g.hints, g.hints === 1 ? 'hint' : 'hints']]
+        .map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+      const missed = g.missedList;
+      renderMistakes(missed.map(c => ({ c })), 'Every piece on the first try!');
+      setResultButtons({ again: ['Play again', () => startPuzzle()] });
+      $('#mistakesBtn').hidden = !missed.length;
+      $('#mistakesBtn').onclick = () => startGame('locate', { questions: shuffle(missed).map(c => ({ c, type: 'locate' })) });
+      showScreen('results');
+      XP.add(20 + g.firstTry * 2);
+      Achievements.check();
+      Unlocks.check();
+    }, 900);
   }
 
   // =====================================================================
@@ -2395,6 +2967,7 @@
       return;
     }
     game.found.add(c);
+    Stats.answer('nameall', true);
     MapView.mark(c, 'correct');
     Progress.record(c, true);
     Sound.play('soft');
@@ -2459,6 +3032,7 @@
       if (got === total) Events.set('nameAll', true);
     }
     Events.addMode('nameall');
+    Stats.game('nameall', g.secs);
     $('#rMode').textContent = `Name Them All · ${regionLabel(settings.region)}`;
     $('#rTitle').textContent = acc === 100 ? 'Every single one.' : acc >= 75 ? 'Seriously impressive.' : acc >= 50 ? 'More than half!' : acc >= 25 ? 'Good start.' : 'Keep exploring.';
     $('#rBadges').innerHTML = isBest && best ? '<span class="r-badge">New personal best</span>' : '';

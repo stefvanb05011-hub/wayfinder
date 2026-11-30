@@ -3,6 +3,14 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.4.0', date: '2026-11-30', title: 'Puzzles, deduction & your stats', items: [
+    ['Map Puzzle: rebuild a continent by dragging each country into place — or tap the piece, then tap the map.', 'mode:puzzle'],
+    ['Map Puzzle options: pick a region, play all countries or a quick 15, and hide the borders for a real challenge.', 'mode:puzzle'],
+    ['Hot & Cold: find the secret country in 6 guesses. Each guess shows how far away you are and which way to go.', 'mode:hotcold'],
+    ['Custom Quiz: build your own quiz from question types, regions and countries — like only your weak spots — and save it.', 'mode:custom'],
+    ['Your Stats: a calendar of the days you played, accuracy over time, and your top modes and regions.', 'mode:stats'],
+    ['Two new achievements: Lucky shot and Master cartographer.', 'profile:ach']
+  ] },
   { v: '2.3.0', date: '2026-11-30', title: 'Release notes', items: [
     ['This list! Every update now explains what changed and where to find it, with a “Show me” button.', 'settings:news'],
     ['After an update, a message tells you which version you got, and a dot on the settings button points you here.', null]
