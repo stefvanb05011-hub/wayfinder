@@ -1,0 +1,52 @@
+/* Wayfinder release notes, newest first. Shown in Settings → What's new.
+   Each item: [what changed, where it is]. "Where" is one of:
+   mode:<id> (a mode card on the home screen), home:daily, tour, passport,
+   profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
+window.GEO_RELEASES = [
+  { v: '2.3.0', date: '2026-11-30', title: 'Release notes', items: [
+    ['This list! Every update now explains what changed and where to find it, with a “Show me” button.', 'settings:news'],
+    ['After an update, a message tells you which version you got, and a dot on the settings button points you here.', null]
+  ] },
+  { v: '2.2.0', date: '2026-11-30', title: 'Shapes, stats & your collection', items: [
+    ['Country Outlines now draw themselves bit by bit. Guess early for more points (100 down to 40).', 'mode:outline'],
+    ['Country Outlines: Twist mode turns or mirrors the shapes, and you can type your answer instead of picking.', 'mode:outline'],
+    ['After each outline you see a mini globe showing where the country is.', 'mode:outline'],
+    ['Higher or Lower has new things to compare: further north, neighbours, languages, how crowded, or Mixed.', 'mode:hilo'],
+    ['Higher or Lower: play with 1 life or 3 lives.', 'mode:hilo'],
+    ['Your collection: 40 things to unlock — avatars, app colours, confetti, passport covers and stamp designs.', 'profile:collection'],
+    ['Six new map styles, one for finishing each World Tour region.', 'profile:collection'],
+    ['Use the flag of any country in your passport as your avatar.', 'profile:collection']
+  ] },
+  { v: '2.1.0', date: '2026-11-30', title: 'Safety net', items: [
+    ['Your progress is backed up automatically before every update. You can restore it any time.', 'settings:backup']
+  ] },
+  { v: '2.0.0', date: '2026-11-27', title: 'World Tour', items: [
+    ['World Tour: travel through 6 regions with 5 stages each and earn up to 90 stars.', 'tour'],
+    ['Passport: get a stamp for every country you master.', 'passport'],
+    ['Map styles that unlock as you level up.', 'settings:styles'],
+    ['Landmark Hunt: click where famous places are on the map.', 'mode:landmarks'],
+    ['Odd One Out: spot the country that doesn’t belong.', 'mode:oddOne'],
+    ['Which Is Closer?: compare distances between capitals.', 'mode:closer'],
+    ['Flag Zoom: name the flag from a zoomed-in close-up.', 'mode:flagZoom']
+  ] },
+  { v: '1.2.1', date: '2026-11-26', title: 'Smoother updates', items: [
+    ['Updates now arrive the first time you reopen the app.', null]
+  ] },
+  { v: '1.2.0', date: '2026-11-25', title: 'Language Detective', items: [
+    ['Language Detective: read a sentence in its own writing system and type which language it is.', 'mode:langDetective']
+  ] },
+  { v: '1.1.0', date: '2026-11-25', title: 'Install anywhere', items: [
+    ['Install Wayfinder as an app on iPhone, iPad, Android, Windows and Mac.', 'settings:install']
+  ] },
+  { v: '1.0.0', date: '2026-11-20', title: 'First release', items: [
+    ['Classic quizzes: capitals, flags and typing modes.', 'mode:capitals'],
+    ['Map modes: find countries, name shapes, neighbours, click capitals and Name Them All.', 'mode:locate'],
+    ['Daily Challenge with a day streak.', 'home:daily'],
+    ['Puzzles: Border Chain, Mystery Country, Higher or Lower and Flag Builder.', 'mode:chain'],
+    ['Speed Run and Smart Practice.', 'mode:smart'],
+    ['More topics: currencies, languages, US states, and rivers, mountains & seas.', 'mode:features'],
+    ['Learn and study: Explore, Study Cards and Your Progress.', 'mode:explore'],
+    ['Levels, XP, titles and achievements.', 'profile:ach'],
+    ['Choose which countries count: the 193 UN members or all 197.', 'settings:countries']
+  ] }
+];

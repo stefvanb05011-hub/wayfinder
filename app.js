@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.2.0';
+  const APP_VERSION = '2.3.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -2809,6 +2809,51 @@
   // =====================================================================
   // Settings page
   // =====================================================================
+  // ---------- What's new (release notes) ----------
+  const RELEASES = window.GEO_RELEASES || [];
+  const groupLabel = g => (GROUPS.find(x => x[0] === g) || [, ''])[1];
+  function whereText(spec) {
+    if (!spec) return '';
+    const [k, arg] = spec.split(':');
+    if (k === 'mode') { const m = MODES[arg]; return m ? `Home → ${groupLabel(m.group)} → ${m.title}` : ''; }
+    return ({ 'home:daily': 'Home → Daily Challenge (top of the page)', tour: 'Home → World Tour (top of the page)', passport: 'Home → Study & stats → Passport',
+      'profile:collection': 'Tap your level (top right) → Your collection', 'profile:ach': 'Tap your level (top right) → Achievements',
+      'settings:news': 'Settings → What’s new', 'settings:countries': 'Settings → Which countries count', 'settings:styles': 'Settings → Map style',
+      'settings:backup': 'Settings → Your progress', 'settings:install': 'Settings → Install as an app' })[spec] || '';
+  }
+  const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  function renderNews() {
+    $('#newsVersion').innerHTML = `You’re on <b>version ${APP_VERSION}</b>. Here’s what changed in each update and where to find it.`;
+    $('#newsList').innerHTML = RELEASES.map((r, i) => `
+      <details class="news-rel" ${i === 0 ? 'open' : ''}>
+        <summary><span class="news-v">v${r.v}</span><b>${esc(r.title)}</b><small>${fmtDay(r.date)}</small></summary>
+        <ul>${r.items.map(([text, spec]) => `<li><span>${esc(text)}${spec ? `<small class="news-where">${esc(whereText(spec))}</small>` : ''}</span>
+          ${spec && spec !== 'settings:news' ? `<button class="btn small" data-goto="${spec}">Show me</button>` : ''}</li>`).join('')}</ul>
+      </details>`).join('');
+    store.set('seenVersion', APP_VERSION);
+    $('#settingsBtn').classList.remove('has-news');
+  }
+  function spotlight(el) {
+    if (!el) return;
+    setTimeout(() => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $$('.spotlight').forEach(x => x.classList.remove('spotlight'));
+      void el.offsetWidth; el.classList.add('spotlight');
+      setTimeout(() => el.classList.remove('spotlight'), 2400);
+    }, 120);
+  }
+  function goTo(spec) {
+    const [k, arg] = spec.split(':');
+    if (k === 'mode' || k === 'home') {
+      goHome();
+      spotlight(arg === 'daily' ? $('#dailyCard [data-mode="daily"]') : $(`#modeGroups [data-mode="${arg}"]`));
+    } else if (k === 'tour') { goHome(); spotlight($('#dailyCard [data-mode="tour"]')); }
+    else if (k === 'passport') { goHome(); spotlight($('#modeGroups [data-mode="passport"]')); }
+    else if (k === 'profile') { startGame('profile'); spotlight(arg === 'collection' ? $('#colTitle') : $('#achTitle')); }
+    else if (k === 'settings') spotlight($('#set-' + arg));
+  }
+  $('#newsList').addEventListener('click', e => { const b = e.target.closest('[data-goto]'); if (b) goTo(b.dataset.goto); });
+
   function showSettings() {
     stopTimers();
     rng = Math.random;
@@ -2819,6 +2864,7 @@
   }
   function renderSettings() {
     renderAutoBackup();
+    renderNews();
     $('#setCountries').innerHTML = OPTIONAL.map(([a2, name, note]) => `
       <label class="toggle"><input type="checkbox" data-excl="${a2}" ${settings.excluded.includes(a2) ? '' : 'checked'}>
         <img src="flags/${a2}.svg" alt=""><span><b>${name}</b><small>${note}</small></span></label>`).join('');
@@ -3005,6 +3051,14 @@
   renderXpPill();
   { const firstTime = !store.get('unlocksSeen', null); Unlocks.check();
     if (firstTime && XP.total > 0) setTimeout(() => toast('New: avatars, app colours, confetti and more to unlock — see Your collection under Achievements.'), 3000); }
+  { const seen = store.get('seenVersion', null);
+    if (seen !== APP_VERSION) {
+      const returning = seen || XP.total > 0;
+      if (returning) {
+        $('#settingsBtn').classList.add('has-news');
+        setTimeout(() => toast(`Wayfinder updated to v${APP_VERSION} — see what’s new in Settings.`), 1800);
+      } else store.set('seenVersion', APP_VERSION);   // brand-new player: nothing to catch up on
+    } }
   renderHome();
   setTimeout(() => MapView.load().catch(() => {}), 30);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

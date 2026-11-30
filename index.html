@@ -209,7 +209,13 @@
         <p class="eyebrow">Settings</p>
         <h2 class="r-title">Make it yours</h2>
 
-        <div class="panel">
+        <div class="panel" id="set-news">
+          <h3 class="panel-title">What’s new</h3>
+          <p class="muted" id="newsVersion"></p>
+          <div class="news" id="newsList"></div>
+        </div>
+
+        <div class="panel" id="set-countries">
           <h3 class="panel-title">Which countries count</h3>
           <p class="muted">There’s no single official list of countries. Untick any of these to leave them out of every mode.</p>
           <div class="toggles" id="setCountries"></div>
@@ -220,7 +226,7 @@
           <p class="set-count" id="setCount"></p>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="set-styles">
           <h3 class="panel-title">Map style</h3>
           <p class="muted">Level up to unlock new looks for every map in the game.</p>
           <div class="style-grid" id="setStyles"></div>
@@ -235,7 +241,7 @@
           <div class="set-row"><span>Sound</span><div class="chips" id="setSound"></div></div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="set-backup">
           <h3 class="panel-title">Your progress</h3>
           <p class="muted">Progress is saved in this browser. Make a backup file to keep it safe or move it to the installed app.</p>
           <div class="r-actions">
@@ -250,7 +256,7 @@
           </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="set-install">
           <h3 class="panel-title">Install as an app</h3>
           <p class="muted" id="installStatus"></p>
           <div class="install-web" id="installWeb" hidden>
@@ -296,6 +302,7 @@
   <script src="facts.js"></script>
   <script src="extras-data.js"></script>
   <script src="languages.js"></script>
+  <script src="releases.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
