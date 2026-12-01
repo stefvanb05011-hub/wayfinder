@@ -3,6 +3,14 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.5.0', date: '2026-12-01', title: 'Connections, ranking, A to Z & your travels', items: [
+    ['Country Connections: sort 16 countries into 4 hidden groups of 4 — like “uses the euro” or “borders Russia”. You get 4 mistakes.', 'mode:connections'],
+    ['Rank It: drag 5 countries into the right order by people, size, north to south, east to west or how crowded they are.', 'mode:rank'],
+    ['Alphabet Challenge: name a country for every letter from A to Z against the clock. Tap a letter for a hint.', 'mode:alphabet'],
+    ['My Travels: tap the countries you’ve really been to and the ones on your wishlist, and collect a travel stamp for each.', 'mode:travels'],
+    ['Partly right in Connections or Rank It now still earns some points.', null],
+    ['Three new achievements: Connected, A to Z and Globetrotter.', 'profile:ach']
+  ] },
   { v: '2.4.0', date: '2026-11-30', title: 'Puzzles, deduction & your stats', items: [
     ['Map Puzzle: rebuild a continent by dragging each country into place — or tap the piece, then tap the map.', 'mode:puzzle'],
     ['Map Puzzle options: pick a region, play all countries or a quick 15, and hide the borders for a real challenge.', 'mode:puzzle'],

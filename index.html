@@ -125,6 +125,45 @@
     </section>
 
     <!-- PROGRESS -->
+    <!-- ALPHABET CHALLENGE -->
+    <section id="alphabet" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Alphabet Challenge</p><h2 class="r-title"><span id="abCount">0</span><small class="ab-of"> / <span id="abTotal">0</span> letters</small></h2></div>
+        <div class="ab-side"><span class="ab-time" id="abTime">0:00</span><button class="btn ghost small" id="abQuit">Quit</button></div>
+      </div>
+      <div class="panel ab-panel">
+        <input class="search" id="abInput" placeholder="Type any country…" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <p class="name-msg" id="abMsg"></p>
+        <div class="ab-grid" id="abGrid"></div>
+        <div class="ab-actions"><button class="btn" id="abGiveUp">Give up</button><button class="btn primary" id="abResults" hidden>See results →</button></div>
+      </div>
+    </section>
+
+    <!-- MY TRAVELS -->
+    <section id="travels" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">My Travels</p><h2 class="r-title">Where you’ve been</h2></div>
+        <button class="btn ghost small" id="tvBack">Back</button>
+      </div>
+      <div class="tv-top">
+        <div class="stat tv-big"><b id="tvCount">0</b><small>countries visited · <span id="tvPct">0%</span> of the world</small></div>
+        <div class="stat"><b id="tvWishCount">0</b><small>on your wishlist</small></div>
+      </div>
+      <div class="tv-tools">
+        <div class="tv-seg" id="tvBrush" role="group" aria-label="What a tap does">
+          <button data-brush="v" class="on">✓ Been there</button><button data-brush="w">★ Wishlist</button><button data-brush="clear">Clear</button>
+        </div>
+        <input class="search" id="tvSearch" list="tvList" placeholder="Find a country…" autocomplete="off">
+      </div>
+      <p class="muted tv-msg" id="tvMsg">Tap the countries you’ve been to. Tiny ones are easier to find with the search box.</p>
+      <div class="map-slot" id="tvMapSlot"></div>
+      <div class="st-two">
+        <div class="panel"><h3 class="panel-title">By continent</h3><div id="tvRegions"></div></div>
+        <div class="panel"><h3 class="panel-title">Wishlist</h3><div class="tv-wishlist" id="tvWishList"></div></div>
+      </div>
+      <div class="panel"><h3 class="panel-title">Your travel stamps</h3><div class="stamps tv-stamps" id="tvStamps"></div></div>
+    </section>
+
     <!-- STATS -->
     <section id="stats" class="screen">
       <div class="cq-head">

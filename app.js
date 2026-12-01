@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.4.0';
+  const APP_VERSION = '2.5.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -536,6 +536,9 @@
     ['name100', 'Name dropper', 'Name 100+ countries in Name Them All (World)', x => x.e.nameBest >= 100],
     ['hotcold1', 'Lucky shot', 'Find the Hot & Cold country on your very first guess', x => (x.e.hotcold1 || 0) >= 1],
     ['puzzlePerfect', 'Master cartographer', 'Finish a full Map Puzzle with every piece right first time', x => !!x.e.puzzlePerfect],
+    ['cnPerfect', 'Connected', 'Solve a Country Connections puzzle without a single mistake', x => (x.e.cnPerfect || 0) >= 1],
+    ['alphabet', 'A to Z', 'Finish the Alphabet Challenge', x => !!x.e.alphabetDone],
+    ['travel10', 'Globetrotter', 'Mark 10 countries you’ve visited in My Travels', x => (x.e.travelVisited || 0) >= 10],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -649,7 +652,7 @@
       const hover = sel => sel
         .on('mousemove', (e, d) => this.tip(e, d.country || d))
         .on('mouseleave', () => this.tip(null));
-      const click = c => { if (c && isActive(c) && this.onClick) this.onClick(c); };
+      const click = c => { if (c && (isActive(c) || this.anyCountry) && this.onClick) this.onClick(c); };
 
       this.g.append('g').selectAll('path').data(feats).join('path')
         .attr('class', f => 'country' + (f.country ? '' : ' unknown'))
@@ -738,7 +741,7 @@
     pulse(c) { this.nodes(c).forEach(el => { el.classList.remove('pulse'); void el.getBBox(); el.classList.add('pulse'); }); },
     clearMarks() {
       if (!this.g) return;
-      this.g.selectAll('.target,.selected,.correct,.wrong,.pulse,.hint,.hc-1,.hc-2,.hc-3,.hc-4,.hc-5,.hc-6').classed('target selected correct wrong pulse hint hc-1 hc-2 hc-3 hc-4 hc-5 hc-6', false);
+      this.g.selectAll('.target,.selected,.correct,.wrong,.pulse,.hint,.hc-1,.hc-2,.hc-3,.hc-4,.hc-5,.hc-6,.tv-v,.tv-w').classed('target selected correct wrong pulse hint hc-1 hc-2 hc-3 hc-4 hc-5 hc-6 tv-v tv-w', false);
       this.clearFx();
     },
     applyExcluded() {
@@ -843,8 +846,9 @@
       this.zoomToBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], 20, 0.98);
     },
     // Put the map in a slot and wipe any colouring from a previous screen
-    prepare(slot, { names = false, tipText = null, onClick = null } = {}) {
+    prepare(slot, { names = false, tipText = null, onClick = null, anyCountry = false } = {}) {
       this.moveTo(slot);
+      this.anyCountry = anyCountry;
       this.clearMarks(); this.clearMastery(); this.hideCaps();
       this.showNames = names; this.tipText = tipText; this.onClick = onClick;
       this.onPoint = null; this.onCapital = null;
@@ -881,7 +885,9 @@
     oddOne: { ok: () => true, custom: true, noRecord: true },
     closer: { ok: c => !!c.cap, map: true, custom: true, noRecord: true },
     flagZoom: { ok: () => true },
-    hotcold: { ok: c => !!(c.ll || c.feats.length), typed: true, map: true, timer: false }
+    hotcold: { ok: c => !!(c.ll || c.feats.length), typed: true, map: true, timer: false },
+    connections: { ok: () => true, custom: true, noRecord: true, timer: false },
+    rank: { ok: () => true, custom: true, noRecord: true, timer: false }
   };
 
   const MODES = {
@@ -898,6 +904,9 @@
     puzzle: { group: 'map', title: 'Map Puzzle', tag: 'Jigsaw', blurb: 'A blank continent. Drag every country into its place — fewer misses, faster time.' },
     nameall: { group: 'map', title: 'Name Them All', tag: 'Sporcle-style', blurb: 'Type every country you can before time runs out. Each one fills in on the map.' },
     chain: { group: 'play', type: 'chain', title: 'Border Chain', tag: 'Puzzle', short: true, blurb: 'Get from one country to another by naming neighbours. Fewest steps wins. 5 routes.' },
+    connections: { group: 'play', type: 'connections', title: 'Country Connections', tag: 'Groups', allRegions: true, blurb: '16 countries, 4 hidden groups of 4. Find what links them before you run out of mistakes.' },
+    rank: { group: 'play', type: 'rank', title: 'Rank It', tag: 'Order', short: true, blurb: 'Put 5 countries in the right order — by people, size, north to south and more.' },
+    alphabet: { group: 'challenge', title: 'Alphabet Challenge', tag: 'A to Z', allRegions: true, blurb: 'Name a country for every letter from A to Z, as fast as you can.' },
     hotcold: { group: 'play', type: 'hotcold', title: 'Hot & Cold', tag: 'Deduction', short: true, blurb: 'Find the secret country in 6 guesses. Each guess tells you how far away it is — and which way to go.' },
     mystery: { group: 'play', type: 'mystery', title: 'Mystery Country', tag: 'Clues', short: true, blurb: 'Clues appear one by one. Guess early for more points. 5 countries.' },
     hilo: { group: 'play', type: 'hilo', title: 'Higher or Lower', tag: 'Endless', endless: true, blurb: 'More people, bigger, further north, more neighbours? Keep the streak going — with 1 life or 3.' },
@@ -919,6 +928,7 @@
     outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     cards: { group: 'learn', type: 'card', title: 'Study Cards', tag: 'Flashcards', blurb: 'Flip through flags and capitals. Mark what you knew — it feeds your progress.' },
     explore: { group: 'study', title: 'Explore', tag: 'Study', blurb: 'Click any country for its capital, flag, population, languages and neighbours.' },
+    travels: { group: 'study', title: 'My Travels', tag: 'Real life', blurb: 'Tap the countries you’ve actually been to — and the ones on your wishlist. See how much of the world you’ve seen.' },
     stats: { group: 'study', title: 'Your Stats', tag: 'Stats', blurb: 'A calendar of the days you played, your accuracy over time and your best modes and regions.' },
     progress: { group: 'study', title: 'Your Progress', tag: 'Stats', blurb: 'Your world mastery map, accuracy per region and your hardest countries.' },
     profile: { group: 'study', title: 'Achievements', tag: 'Badges', blurb: 'Your level, XP and every badge you can unlock.' }
@@ -938,7 +948,11 @@
     puzzle: '<path d="M5 4h5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v6h-6a2 2 0 1 0-4 0H5v-6a2 2 0 1 1 0-4z"/>',
     hotcold: '<path d="M12 3v10.5"/><circle cx="12" cy="17" r="3.5"/><path d="M9 13.6V5a3 3 0 0 1 6 0v8.6M17 6h3M17 10h3"/>',
     custom: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><path d="M4 12h12M20 12h0"/>',
+    travels: '<path d="M3 11.5l18-7-4.5 16-4.5-6.5z"/><path d="M12 14l9-9.5"/>',
     stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    connections: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M6.5 10v4"/>',
+    rank: '<path d="M4 6h10M4 12h7M4 18h4M18 4v16M15 17l3 3 3-3"/>',
+    alphabet: '<path d="M3 19l4.5-12 4.5 12M4.7 15h5.6M15 7h4a2.5 2.5 0 0 1 0 5h-4zM15 12h4.5a2.5 2.5 0 0 1 0 5H15z"/>',
     nameall: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M3.5 6l1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/>',
     chain: '<circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><circle cx="12" cy="12" r="2"/><path d="M7 15.5l3.4-2.4M13.7 10.8l3.3-2.3"/>',
     mystery: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M9 9a2 2 0 1 1 2.8 1.8c-.5.2-.8.6-.8 1.2M11 14.5h.01"/>',
@@ -1027,6 +1041,8 @@
     if (id === 'profile') return `<b>${Object.keys(Achievements.got).length}</b> of ${ACHIEVEMENTS.length} unlocked · level ${XP.info().lvl}`;
     if (id === 'cards') return 'No score — mark what you know';
     if (id === 'passport') return `<b>${ACTIVE.filter(c => Progress.data[c.a2] && Progress.data[c.a2].m).length}</b> of ${ACTIVE.length} stamps collected`;
+    if (id === 'travels') { const n = Travels.count('v'); return n ? `<b>${n}</b> ${n === 1 ? 'country' : 'countries'} visited` : 'Start your travel map'; }
+    if (id === 'alphabet') { const b = store.get('best:alphabet', null); return b ? `Best: <b>${fmtDur(b.secs)}</b>${b.hints ? ` · ${b.hints} hints` : ''}` : 'Not played yet'; }
     if (id === 'stats') { const d = statDays().size; return d ? `Played on <b>${d}</b> ${d === 1 ? 'day' : 'days'}` : 'Play a game to start'; }
     if (id === 'custom') { const n = store.get('customQuizzes', []).length; return n ? `<b>${n}</b> saved ${n === 1 ? 'quiz' : 'quizzes'}` : 'Make your first one'; }
     if (id === 'puzzle') {
@@ -1303,6 +1319,12 @@
       return weightedSample(base, lenFor(base.length), c => Progress.weight(c))
         .map(c => ({ c, type: pick(m.types.filter(t => TYPES[t].ok(c))) }));
     }
+    if (m.type === 'connections') return [makeConnections()].filter(Boolean);
+    if (m.type === 'rank') {
+      const out = [];
+      for (let i = 0; i < 40 && out.length < 5; i++) { const q = makeRank(); if (q && !out.some(o => o.key === q.key)) out.push(q); }
+      return out;
+    }
     if (m.type === 'chain') {
       const starts = shuffle(regionPool().filter(c => c.nb.some(isActive)));
       const out = [];
@@ -1450,6 +1472,8 @@
     if (mode === 'explore') return startExplore();
     if (mode === 'progress') return showProgress();
     if (mode === 'stats') return showStats();
+    if (mode === 'travels') return showTravels();
+    if (mode === 'alphabet') return startAlphabet();
     if (mode === 'profile') return showProfile();
     if (mode === 'nameall') return startNameAll();
     if (mode === 'puzzle') return startPuzzle();
@@ -1533,6 +1557,9 @@
     els.custom.innerHTML = ''; els.custom.hidden = true;
     els.typeForm.hidden = true;
     els.typeInput.removeAttribute('list');
+    els.skipBtn.classList.remove('primary');
+    els.custom.onclick = null;
+    els.typeForm.classList.remove('buttons-only', 'answered');
     els.hintText.classList.remove('plain');
     els.flagFrame.hidden = true;
     els.text.textContent = '';
@@ -1591,6 +1618,8 @@
         MapView.onPoint = answerFeature;
         break;
       case 'hilo': renderHilo(q); break;
+      case 'connections': renderConnections(q); break;
+      case 'rank': renderRank(q); break;
       case 'hotcold': renderHotCold(q); typed('Type a country — or click one on the map'); els.typeInput.setAttribute('list', 'hcList'); els.hintBtn.textContent = 'Hint'; els.skipBtn.textContent = 'Give up'; MapView.onClick = cc => hotColdGuess(q, cc, cc.n); break;
       case 'mystery': renderMystery(q); typed('Guess the country…'); els.hintBtn.textContent = 'Next clue'; els.skipBtn.textContent = 'Give up'; break;
       case 'chain':
@@ -1922,6 +1951,229 @@
     } else els.hintText.textContent = `Not ${guessed ? guessed.n : v} — here’s another clue.`;
   }
 
+  function buttonsOnly() {
+    els.typeForm.hidden = false;
+    els.typeForm.classList.add('buttons-only');
+    els.typeInput.disabled = true;
+    els.hintText.textContent = '';
+    els.hintText.classList.add('plain');
+  }
+  // ---------- Country Connections ----------
+  const CN_COLOURS = ['yellow', 'green', 'blue', 'purple'];
+  function cnCategories() {
+    const pool = ACTIVE, cats = [
+      { key: 'land', fam: 'geo', label: 'Landlocked', test: c => c.land, d: 1 },
+      { key: 'island', fam: 'geo', label: 'Island nations with no land borders', test: c => !c.land && c.nb.length === 0, d: 2 },
+      { key: 'euro', fam: 'cur', label: 'Use the euro', test: c => c.cur.includes('Euro'), d: 1 },
+      { key: 'cfa', fam: 'cur', label: 'Use a CFA franc', test: c => c.cur.some(x => /CFA franc/.test(x)), d: 3 },
+      { key: 'usd', fam: 'cur', label: 'Use the US dollar', test: c => c.cur.includes('United States dollar'), d: 3 },
+      { key: 'xcd', fam: 'cur', label: 'Use the Eastern Caribbean dollar', test: c => c.cur.includes('Eastern Caribbean dollar'), d: 4 },
+      ...['Spanish', 'French', 'Arabic', 'Portuguese', 'German', 'Russian', 'English'].map(L => ({ key: 'l' + L, fam: 'lang', label: `${L} is an official language`, test: c => c.langs.includes(L), d: L === 'English' || L === 'Russian' ? 3 : 2 })),
+      { key: 'big', fam: 'size', label: 'More than 100 million people', test: c => c.pop > 1e8, d: 2 },
+      { key: 'tiny', fam: 'size', label: 'Smaller than 1,000 km²', test: c => c.area && c.area < 1000, d: 3 },
+      { key: 'south', fam: 'geo2', label: 'Capital in the Southern Hemisphere', test: c => c.cap && c.cap[1] < 0, d: 3 },
+      { key: 'stan', fam: 'name', label: 'Name ends in “-stan”', test: c => /stan$/i.test(c.n), d: 1 },
+      { key: 'capname', fam: 'name', label: 'Capital is named after the country', test: c => c.c && norm(c.c).length > 3 && (norm(c.c).includes(norm(c.n)) || norm(c.n).includes(norm(c.c))), d: 4 }
+    ];
+    const letters = {};
+    pool.forEach(c => { const l = norm(c.n)[0]; letters[l] = (letters[l] || 0) + 1; });
+    Object.entries(letters).filter(([, n]) => n >= 6).forEach(([l]) => cats.push({ key: 's' + l, fam: 'name', label: `Name starts with “${l.toUpperCase()}”`, test: c => norm(c.n)[0] === l, d: 4 }));
+    pool.filter(h => h.nb.filter(isActive).length >= 5).forEach(h => cats.push({ key: 'b' + h.a2, fam: 'border', label: `Border ${h.n}`, test: c => h.nb.includes(c), d: 2 }));
+    return cats.filter(k => pool.filter(k.test).length >= 4);
+  }
+  function makeConnections() {
+    const cats = cnCategories();
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const chosen = [], fams = new Set();
+      for (const k of shuffle(cats)) {
+        if (chosen.length === 4) break;
+        if (fams.has(k.fam)) continue;
+        chosen.push(k); fams.add(k.fam);
+      }
+      if (chosen.length < 4) continue;
+      // every country may fit only its own group, so there is exactly one solution
+      const groups = chosen.map(k => shuffle(ACTIVE.filter(c => k.test(c) && chosen.every(o => o === k || !o.test(c)))).slice(0, 4));
+      if (!groups.every(g => g.length === 4)) continue;
+      const sets = chosen.map((k, i) => ({ k, members: groups[i] })).sort((a, b) => a.k.d - b.k.d);
+      sets.forEach((g, i) => { g.colour = CN_COLOURS[i]; });
+      return { type: 'connections', c: sets[0].members[0], sets, tiles: shuffle(groups.flat()), solved: [], mistakes: 0, sel: [], guesses: [], hintsUsed: 0 };
+    }
+    return null;
+  }
+  function renderConnections(q) {
+    els.eyebrow.textContent = 'Find the four groups of four';
+    els.text.textContent = '';
+    els.custom.hidden = false;
+    els.hintBtn.textContent = 'Hint';
+    els.skipBtn.textContent = 'Give up';
+    buttonsOnly();
+    drawConnections(q);
+  }
+  function drawConnections(q, shakeIt) {
+    const solved = q.solved.map(g => `<div class="cn-row cn-${g.colour}"><b>${esc(g.k.label)}</b><span>${g.members.map(c => esc(c.n)).join(' · ')}</span></div>`).join('');
+    const left = q.tiles.filter(c => !q.solved.some(g => g.members.includes(c)));
+    const done = q.solved.length === 4 || q.mistakes >= 4;
+    els.custom.innerHTML = `<div class="cn">${solved}
+      <div class="cn-grid ${shakeIt ? 'shake' : ''}">${left.map(c => `<button class="cn-tile ${q.sel.includes(c) ? 'on' : ''}" data-a2="${c.a2}" ${done ? 'disabled' : ''}><img src="${flagUrl(c)}" alt=""><span>${esc(c.n)}</span></button>`).join('')}</div>
+      ${done ? '' : `<div class="cn-bar"><span class="cn-lives">Mistakes left ${'<i></i>'.repeat(4 - q.mistakes)}${'<i class="lost"></i>'.repeat(q.mistakes)}</span>
+        <div class="cn-btns"><button class="btn small ghost" data-cn="shuffle">Shuffle</button><button class="btn small ghost" data-cn="clear" ${q.sel.length ? '' : 'disabled'}>Deselect</button>
+        <button class="btn small primary" data-cn="submit" ${q.sel.length === 4 ? '' : 'disabled'}>Submit</button></div></div>`}</div>`;
+    els.custom.onclick = e => {
+      if (game.answered) return;
+      const t = e.target.closest('.cn-tile'), b = e.target.closest('[data-cn]');
+      if (t) {
+        const c = BY_A2.get(t.dataset.a2);
+        q.sel = q.sel.includes(c) ? q.sel.filter(x => x !== c) : q.sel.length < 4 ? [...q.sel, c] : q.sel;
+        t.classList.toggle('on', q.sel.includes(c));   // update in place so the flags don't reload
+        const sub = $('[data-cn="submit"]', els.custom), clr = $('[data-cn="clear"]', els.custom);
+        if (sub) sub.disabled = q.sel.length !== 4;
+        if (clr) clr.disabled = !q.sel.length;
+        return;
+      }
+      if (!b) return;
+      if (b.dataset.cn === 'shuffle') { q.tiles = shuffle(q.tiles); drawConnections(q); }
+      if (b.dataset.cn === 'clear') { q.sel = []; drawConnections(q); }
+      if (b.dataset.cn === 'submit') cnSubmit(q);
+    };
+  }
+  function cnSubmit(q) {
+    if (q.sel.length !== 4) return;
+    const key = q.sel.map(c => c.a2).sort().join();
+    if (q.guesses.includes(key)) { els.hintText.textContent = 'You already tried that combination.'; return; }
+    q.guesses.push(key);
+    const hit = q.sets.find(g => !q.solved.includes(g) && q.sel.every(c => g.members.includes(c)));
+    if (hit) {
+      q.solved.push(hit); q.sel = [];
+      Sound.play('good');
+      els.hintText.textContent = q.solved.length < 4 ? `✓ ${hit.k.label}` : '';
+      if (q.solved.length === 4) { drawConnections(q); return cnEnd(q, false); }
+      drawConnections(q); return;
+    }
+    q.mistakes++;
+    const oneAway = q.sets.some(g => !q.solved.includes(g) && q.sel.filter(c => g.members.includes(c)).length === 3);
+    els.hintText.textContent = oneAway ? 'One away!' : 'Not a group.';
+    Sound.play('bad');
+    if (q.mistakes >= 4) { drawConnections(q); return cnEnd(q, true); }
+    drawConnections(q, true);
+  }
+  function cnHint(q) {
+    const g = q.sets.find(x => !q.solved.includes(x) && !x.hinted);
+    if (!g) { toast('No more hints.'); return; }
+    g.hinted = true; q.hintsUsed++;
+    els.hintText.innerHTML = `One group is: <b>${esc(g.k.label)}</b>`;
+  }
+  function cnEnd(q, failed) {
+    const found = q.solved.length;
+    q.sets.filter(g => !q.solved.includes(g)).forEach(g => q.solved.push(g));   // reveal the rest
+    q.sel = [];
+    drawConnections(q);
+    const ok = !failed && found === 4;
+    q.basePts = Math.max(20, 100 - q.mistakes * 10 - q.hintsUsed * 15);
+    q.partialPts = ok ? 0 : found * 15;
+    q.wrongHtml = `<span class="verdict">${found ? `You found ${found} of 4 groups.` : 'No groups this time.'}</span>The answers are shown above.`;
+    if (ok && q.mistakes === 0) Events.inc('cnPerfect');
+    els.typeForm.classList.add('answered');
+    resolve(ok, '', 'all four groups', ok ? `Solved with ${q.mistakes} ${q.mistakes === 1 ? 'mistake' : 'mistakes'}.` : '');
+  }
+
+  // ---------- Rank It ----------
+  const RANK_METRICS = {
+    pop: { top: 'Most people', bottom: 'Fewest people', ok: c => !!c.pop, v: c => c.pop, show: c => `~${fmtPop(c.pop)}`, gap: (a, b) => a / b >= 1.15 },
+    area: { top: 'Biggest', bottom: 'Smallest', ok: c => !!c.area, v: c => c.area, show: c => fmtArea(c.area), gap: (a, b) => a / b >= 1.15 },
+    north: { top: 'Furthest north', bottom: 'Furthest south', ok: c => !!c.cap, v: c => c.cap[1], show: c => `${c.c}: ${latTxt(c.cap[1])}`, gap: (a, b) => a - b >= 1.5, note: 'by capital city' },
+    east: { top: 'Furthest east', bottom: 'Furthest west', ok: c => !!c.cap, v: c => c.cap[0], show: c => `${c.c}: ${Math.abs(c.cap[0]).toFixed(1)}°${c.cap[0] >= 0 ? 'E' : 'W'}`, gap: (a, b) => a - b >= 2, note: 'by capital city' },
+    dens: { top: 'Most crowded', bottom: 'Least crowded', ok: c => !!(c.pop && c.area), v: c => c.pop / c.area, show: c => `~${Math.round(c.pop / c.area).toLocaleString('en-US')} per km²`, gap: (a, b) => a / b >= 1.2 }
+  };
+  function makeRank() {
+    const metric = pick(Object.keys(RANK_METRICS)), M = RANK_METRICS[metric];
+    let pool = regionPool().filter(M.ok);
+    if (metric === 'east' && settings.region === 'All') pool = pool.filter(c => c.r === pick(TOUR_REGIONS)) ;
+    if (pool.length < 5) pool = ACTIVE.filter(M.ok);
+    for (let t = 0; t < 200; t++) {
+      const five = shuffle(pool).slice(0, 5).sort((a, b) => M.v(b) - M.v(a));
+      if (five.length < 5) return null;
+      if (five.every((c, i) => i === 0 || M.gap(M.v(five[i - 1]), M.v(c)))) {
+        let order = shuffle(five);
+        if (order.every((c, i) => c === five[i])) order = order.reverse();
+        return { type: 'rank', c: five[0], metric, answer: five, order, key: metric + five.map(c => c.a2).join('') };
+      }
+    }
+    return null;
+  }
+  function renderRank(q) {
+    const M = RANK_METRICS[q.metric];
+    els.eyebrow.textContent = `Put them in order${M.note ? ` (${M.note})` : ''}`;
+    els.text.textContent = '';
+    els.custom.hidden = false;
+    els.hintBtn.textContent = 'Hint';
+    els.skipBtn.textContent = 'Check order';
+    els.skipBtn.classList.add('primary');
+    buttonsOnly();
+    drawRank(q);
+  }
+  function drawRank(q) {
+    const M = RANK_METRICS[q.metric], checked = !!q.checked;
+    els.custom.innerHTML = `<div class="rk"><p class="rk-end">▲ ${M.top}</p><ol class="rk-list">${q.order.map((c, i) => {
+      const right = checked && q.answer[i] === c;
+      return `<li class="rk-item ${checked ? (right ? 'right' : 'wrong') : ''} ${q.locked && q.locked.includes(c) ? 'locked' : ''}" data-a2="${c.a2}">
+        <span class="rk-grip" aria-hidden="true">⋮⋮</span><span class="rk-n">${i + 1}</span><img src="${flagUrl(c)}" alt=""><b>${esc(c.n)}</b>
+        ${checked ? `<span class="rk-val">${esc(M.show(c))}${right ? '' : ` <em>→ ${q.answer.indexOf(c) + 1}</em>`}</span>`
+          : `<span class="rk-move"><button class="rk-btn" data-mv="-1" aria-label="Move ${esc(c.n)} up" ${i === 0 ? 'disabled' : ''}>▲</button><button class="rk-btn" data-mv="1" aria-label="Move ${esc(c.n)} down" ${i === 4 ? 'disabled' : ''}>▼</button></span>`}</li>`;
+    }).join('')}</ol><p class="rk-end">▼ ${M.bottom}</p></div>`;
+    if (checked) return;
+    const list = $('.rk-list', els.custom);
+    list.onclick = e => {
+      const b = e.target.closest('[data-mv]'); if (!b) return;
+      const c = BY_A2.get(b.closest('.rk-item').dataset.a2), i = q.order.indexOf(c), j = i + Number(b.dataset.mv);
+      if (j < 0 || j > 4) return;
+      [q.order[i], q.order[j]] = [q.order[j], q.order[i]]; drawRank(q);
+    };
+    // drag to reorder
+    list.onpointerdown = e => {
+      const item = e.target.closest('.rk-item');
+      if (!item || e.target.closest('button')) return;
+      e.preventDefault();
+      item.setPointerCapture(e.pointerId);
+      const items = $$('.rk-item', list), rects = items.map(el => el.getBoundingClientRect()), h = rects[1].top - rects[0].top;
+      const from = items.indexOf(item), y0 = e.clientY;
+      let to = from;
+      item.classList.add('dragging');
+      const move = ev => {
+        const dy = ev.clientY - y0;
+        item.style.transform = `translateY(${dy}px)`;
+        to = Math.max(0, Math.min(4, from + Math.round(dy / h)));
+        items.forEach((el, k) => { if (el === item) return; const shift = from < to && k > from && k <= to ? -h : from > to && k < from && k >= to ? h : 0; el.style.transform = shift ? `translateY(${shift}px)` : ''; });
+      };
+      const up = () => {
+        item.removeEventListener('pointermove', move); item.removeEventListener('pointerup', up); item.removeEventListener('pointercancel', up);
+        const [c] = q.order.splice(from, 1); q.order.splice(to, 0, c); drawRank(q);
+      };
+      item.addEventListener('pointermove', move); item.addEventListener('pointerup', up); item.addEventListener('pointercancel', up);
+    };
+  }
+  function rankHint(q) {
+    q.locked = q.locked || [];
+    const wrong = q.answer.find((c, i) => q.order[i] !== c && !q.locked.includes(c));
+    if (!wrong) { toast('Everything is already in place — check it!'); return; }
+    const i = q.answer.indexOf(wrong), j = q.order.indexOf(wrong);
+    [q.order[i], q.order[j]] = [q.order[j], q.order[i]];
+    q.locked.push(wrong); game.hints = q.locked.length;
+    els.hintText.innerHTML = `<b>${esc(wrong.n)}</b> is number ${i + 1}.`;
+    drawRank(q);
+  }
+  function rankCheck(q) {
+    if (q.checked) return;
+    q.checked = true;
+    els.skipBtn.classList.remove('primary');
+    const right = q.answer.filter((c, i) => q.order[i] === c).length, ok = right === 5;
+    drawRank(q);
+    q.basePts = Math.max(20, 100 - (q.locked ? q.locked.length : 0) * 20);
+    q.partialPts = ok ? 0 : right * 12;
+    els.typeForm.classList.add('answered');
+    q.wrongHtml = `<span class="verdict">${right} of 5 in the right place.</span>The right spot is shown next to each one.`;
+    resolve(ok, '', 'the right order', ok ? 'Perfect order!' : '');
+  }
+
   // ---------- hot & cold ----------
   const HC_TRIES = 6;
   const hcPoint = c => c.ll ? [c.ll[1], c.ll[0]] : d3.geoCentroid({ type: 'FeatureCollection', features: c.feats });
@@ -2170,6 +2422,8 @@
     if (q.type === 'mystery') { if (!mysteryNextClue(q)) toast('That was the last clue!'); if (!COARSE) els.typeInput.focus(); return; }
     if (q.type === 'chain') return chainHint(q);
     if (q.type === 'hotcold') return hotColdHint(q);
+    if (q.type === 'connections') return cnHint(q);
+    if (q.type === 'rank') return rankHint(q);
     if (q.type === 'langGuess') {
       const c = q.c;
       const local = c.where.filter(x => isActive(x) && (settings.region === 'All' || x.r === settings.region));
@@ -2196,6 +2450,8 @@
     const q = current();
     if (q.type === 'chain') return chainGiveUp(q);
     if (q.type === 'hotcold') { els.typeInput.disabled = true; hotColdEnd(q, false); return; }
+    if (q.type === 'connections') return cnEnd(q, true);
+    if (q.type === 'rank') return rankCheck(q);
     els.typeInput.disabled = true;
     if (q.type === 'mystery') { resolve(false, '', q.c.n); q.shown = q.clues.length; drawClues(q); return; }
     resolve(false, '', q.type === 'typeCapital' ? q.c.c : q.c.n);
@@ -2305,7 +2561,8 @@
       game.streak = 0;
       if (game.lives != null) game.lives--;
       game.mistakes.push({ q, given, expected });
-      html = `<span class="verdict">${timedOut ? 'Time’s up!' : 'Not quite.'}</span>The answer is <b>${esc(expected)}</b>.`;
+      html = q.wrongHtml || `<span class="verdict">${timedOut ? 'Time’s up!' : 'Not quite.'}</span>The answer is <b>${esc(expected)}</b>.`;
+      if (q.partialPts > 0) { game.score += q.partialPts; html = html.replace('</span>', ` <span class="pts">+${q.partialPts}</span></span>`); }
       els.feedback.className = 'feedback bad';
       Sound.play('bad');
       XP.add(2);
@@ -2317,7 +2574,7 @@
     if (q.c.kind === 'state') html += `<span class="fact">${esc(q.c.n)} · capital ${esc(q.c.c)}</span>`;
     if (q.c.kind === 'feature') html += `<span class="fact">${FEATURE_KIND[q.c.t]}</span>`;
     if (q.c.kind === 'lang') html += langFacts(q.c);
-    if (q.type !== 'card' && q.type !== 'hilo') html += factChips(q.c);
+    if (!['card', 'hilo', 'connections', 'rank'].includes(q.type)) html += factChips(q.c);
     els.feedback.innerHTML = html;
     els.next.hidden = false;
     const last = (!game.timed && !game.endless && game.i + 1 >= game.questions.length) || (game.endless && !ok && !(game.lives > 0));
@@ -2473,6 +2730,194 @@
       }).join('')
       : `<li class="perfect">${emptyText}</li>`;
   }
+
+  // =====================================================================
+  // Alphabet Challenge — a country for every letter
+  // =====================================================================
+  const AB_LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
+  const abLetter = c => norm(c.n)[0];
+  let ab = null;
+  function startAlphabet() {
+    stopTimers();
+    game = null;
+    const byLetter = {};
+    ACTIVE.forEach(c => { (byLetter[abLetter(c)] = byLetter[abLetter(c)] || []).push(c); });
+    const open = AB_LETTERS.filter(l => byLetter[l]);
+    ab = { byLetter, open, found: {}, hints: 0, penalty: 0, start: Date.now(), over: false, hinted: {} };
+    $('#abTotal').textContent = open.length;
+    $('#abInput').value = ''; $('#abInput').disabled = false;
+    abMsg('Type any country — it fills the letter it starts with. Stuck? Tap a letter for a hint (+10 seconds).');
+    $('#abGiveUp').hidden = false; $('#abResults').hidden = true;
+    renderAlphabet();
+    showScreen('alphabet');
+    Progress.totals.games++; Progress.save();
+    clockTimer = setInterval(abTick, 500); abTick();
+    if (!COARSE) setTimeout(() => $('#abInput').focus(), 60);
+  }
+  const abSecs = () => Math.floor((Date.now() - ab.start) / 1000) + ab.penalty;
+  function abTick() { if (ab && !ab.over) $('#abTime').textContent = fmtTime(abSecs()); }
+  function abMsg(t, cls = '') { const m = $('#abMsg'); m.textContent = t; m.className = 'name-msg ' + cls; }
+  function renderAlphabet() {
+    $('#abCount').textContent = Object.keys(ab.found).length;
+    $('#abGrid').innerHTML = AB_LETTERS.map(l => {
+      if (!ab.byLetter[l]) return `<div class="ab-cell none" title="No country starts with ${l.toUpperCase()}"><b>${l.toUpperCase()}</b><span>—</span></div>`;
+      const c = ab.found[l], missed = ab.over && !c;
+      const show = c || (missed ? ab.byLetter[l][0] : null);
+      return `<button class="ab-cell ${c ? 'done' : ''} ${missed ? 'missed' : ''} ${ab.hinted[l] && !c ? 'hinted' : ''}" data-l="${l}" ${ab.over || c ? 'disabled' : ''}>
+        <b>${l.toUpperCase()}</b>${show ? `<img src="${flagUrl(show)}" alt=""><span>${esc(show.n)}</span>` : `<span>${ab.hinted[l] ? esc(ab.hinted[l]) : '?'}</span>`}</button>`;
+    }).join('');
+  }
+  function abTry(c) {
+    const input = $('#abInput');
+    input.value = '';
+    if (!isActive(c)) { abMsg(`${c.n} isn’t in your country list.`, 'bad'); return; }
+    const l = abLetter(c);
+    if (ab.found[l] === c) { abMsg(`Already got ${c.n}.`, 'bad'); return; }
+    if (ab.found[l]) { abMsg(`${l.toUpperCase()} is already done with ${ab.found[l].n}.`, 'bad'); input.classList.remove('wrong'); void input.offsetWidth; input.classList.add('wrong'); return; }
+    ab.found[l] = c;
+    Stats.answer('alphabet', true);
+    Progress.record(c, true);
+    Sound.play('soft');
+    abMsg(`✓ ${c.n} for ${l.toUpperCase()}`, 'good');
+    renderAlphabet();
+    if (Object.keys(ab.found).length === ab.open.length) abEnd(true);
+  }
+  $('#abInput').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !ab || ab.over) return;
+    const v = e.target.value; if (!norm(v)) return;
+    const c = findCountry(v, COUNTRIES);
+    if (c) return abTry(c);
+    abMsg(`“${v}” isn’t a country we know.`, 'bad');
+    e.target.classList.remove('wrong'); void e.target.offsetWidth; e.target.classList.add('wrong');
+  });
+  $('#abInput').addEventListener('input', e => {
+    if (!ab || ab.over) return;
+    e.target.classList.remove('wrong');
+    const t = norm(e.target.value), c = NAME_INDEX.get(t);
+    if (!c || ab.found[abLetter(c)]) return;
+    for (const [k, other] of NAME_INDEX) {   // wait for Enter if a longer name could still follow (niger → nigeria)
+      if (k.length > t.length && k.startsWith(t) && (other !== c || t.length <= 3) && !ab.found[abLetter(other)] && isActive(other)) { abMsg(`Press Enter for ${c.n}, or keep typing.`); return; }
+    }
+    abTry(c);
+  });
+  $('#abGrid').addEventListener('click', e => {
+    const b = e.target.closest('.ab-cell[data-l]');
+    if (!b || !ab || ab.over || ab.found[b.dataset.l]) return;
+    const l = b.dataset.l, opts = ab.byLetter[l];
+    const target = opts.slice().sort((x, y) => x.n.length - y.n.length)[0];
+    const shown = ab.hinted[l] ? ab.hinted[l].replace(/…$/, '').length + 1 : 2;
+    if (shown > target.n.length - 1) { abMsg(`Last hint for ${l.toUpperCase()}: ${target.n.slice(0, -1)}…`); return; }
+    ab.hinted[l] = target.n.slice(0, shown) + '…';
+    ab.hints++; ab.penalty += 10;
+    abMsg(`${l.toUpperCase()}: ${opts.length} ${opts.length === 1 ? 'country starts' : 'countries start'} with it. Try “${ab.hinted[l]}” (+10s)`);
+    renderAlphabet(); abTick();
+    if (!COARSE) $('#abInput').focus();
+  });
+  $('#abGiveUp').onclick = () => abEnd(false);
+  $('#abQuit').onclick = goHome;
+  function abEnd(won) {
+    if (!ab || ab.over) return;
+    ab.over = true;
+    stopTimers();
+    $('#abInput').disabled = true;
+    const secs = abSecs(), got = Object.keys(ab.found).length;
+    renderAlphabet();
+    Stats.game('alphabet', secs);
+    Events.addMode('alphabet');
+    let isBest = false;
+    if (won) {
+      Events.set('alphabetDone', true);
+      const best = store.get('best:alphabet', null);
+      isBest = !best || secs < best.secs;
+      if (isBest) store.set('best:alphabet', { secs, hints: ab.hints });
+      Confetti.burst(); Sound.play('done');
+      abMsg(`Done in ${fmtDur(secs)}${ab.hints ? ` (including ${ab.hints * 10}s of hints)` : ''}!${isBest ? ' New best time!' : ''}`, 'good');
+    } else abMsg(`You got ${got} of ${ab.open.length}. The red ones show a country you could have used.`, 'bad');
+    $('#abGiveUp').hidden = true;
+    $('#abResults').hidden = false;
+    $('#abResults').onclick = () => {
+      $('#rMode').textContent = 'Alphabet Challenge';
+      $('#rTitle').textContent = won ? (ab.hints ? 'A to Z — done!' : 'A to Z, no hints!') : 'Nice try!';
+      $('#rBadges').innerHTML = isBest ? '<span class="r-badge">New best time</span>' : '';
+      $('#rStats').innerHTML = [[`${got}/${ab.open.length}`, 'letters'], [fmtDur(secs), 'time'], [ab.hints, ab.hints === 1 ? 'hint' : 'hints'], [ab.penalty ? `+${ab.penalty}s` : '0s', 'hint time']]
+        .map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+      const missed = ab.open.filter(l => !ab.found[l]).map(l => ({ c: ab.byLetter[l][0] }));
+      renderMistakes(missed, 'Every letter filled!');
+      setResultButtons({ again: ['Play again', startAlphabet] });
+      $('#mistakesBtn').hidden = true;
+      showScreen('results');
+    };
+    XP.add(10 + got * 2);
+    Achievements.check(); Unlocks.check();
+  }
+
+  // =====================================================================
+  // My Travels — the countries you've really been to
+  // =====================================================================
+  const Travels = {
+    data: store.get('travels', {}),
+    save() { store.set('travels', this.data); Events.max('travelVisited', this.count('v')); },
+    count(s) { return Object.values(this.data).filter(x => x.s === s).length; },
+    get(c) { return this.data[c.a2] ? this.data[c.a2].s : null; }
+  };
+  let tvBrush = 'v';
+  async function showTravels() {
+    stopTimers(); game = null;
+    showScreen('travels');
+    if (!$('#tvList')) document.body.insertAdjacentHTML('beforeend', `<datalist id="tvList">${COUNTRIES.map(c => `<option value="${esc(c.n)}">`).join('')}</datalist>`);
+    renderTravels();
+    try { await MapView.load(); } catch (e) { return; }
+    MapView.prepare($('#tvMapSlot'), { names: true, onClick: tvTap, anyCountry: true });
+    COUNTRIES.forEach(c => { const st = Travels.get(c); if (st) MapView.mark(c, 'tv-' + st); });
+    MapView.resetView('All');
+  }
+  function tvTap(c) {
+    const cur = Travels.get(c);
+    MapView.unmark(c, 'tv-v'); MapView.unmark(c, 'tv-w');
+    let msg;
+    if (tvBrush === 'clear' || cur === tvBrush) { delete Travels.data[c.a2]; msg = `Removed ${c.n}.`; }
+    else {
+      Travels.data[c.a2] = { s: tvBrush, d: cur === 'v' && tvBrush === 'v' ? Travels.data[c.a2].d : dayKey() };
+      MapView.mark(c, 'tv-' + tvBrush);
+      msg = tvBrush === 'v' ? `✓ ${c.n} — been there!` : `★ ${c.n} added to your wishlist.`;
+      if (tvBrush === 'v') Sound.play('soft');
+    }
+    Travels.save();
+    $('#tvMsg').textContent = msg;
+    renderTravels();
+    Achievements.check();
+  }
+  function renderTravels() {
+    const v = COUNTRIES.filter(c => Travels.get(c) === 'v'), w = COUNTRIES.filter(c => Travels.get(c) === 'w');
+    $('#tvCount').textContent = v.length;
+    $('#tvPct').textContent = `${Math.round(v.length / COUNTRIES.length * 1000) / 10}%`;
+    $('#tvWishCount').textContent = w.length;
+    $$('#tvBrush [data-brush]').forEach(b => b.classList.toggle('on', b.dataset.brush === tvBrush));
+    $('#tvRegions').innerHTML = TOUR_REGIONS.map(r => {
+      const all = COUNTRIES.filter(c => c.r === r), got = all.filter(c => Travels.get(c) === 'v').length;
+      return { name: r, v: got, total: all.length, tip: `${r}: ${got} of ${all.length}` };
+    }).map(r => `<div class="st-bar"><span class="st-bar-name">${esc(r.name)}</span><span class="st-bar-track"><i style="width:${Math.max(r.v ? 3 : 0, r.v / r.total * 100)}%"></i></span><span class="st-bar-val">${r.v} / ${r.total}</span></div>`).join('');
+    const stamp = c => {
+      let h = 7; for (const ch of c.a2 + c.n) h = (h * 31 + ch.charCodeAt(0)) % 100003;
+      const colors = ['#c0392b', '#1f6fb2', '#2a8a57', '#7d3c98', '#b9770e', '#1b4f72', '#a93226', '#117a65'];
+      const date = new Date(Travels.data[c.a2].d + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }).toUpperCase();
+      return `<div class="stamp ${['round', 'rect', 'oval'][h % 3]}" style="--sc:${colors[h % colors.length]};--rot:${(h % 21) - 10}deg" title="${esc(c.n)} — added ${date}">
+        <small class="st-top">VISITED</small><b>${c.a2.toUpperCase()}</b><span>${esc(c.n)}</span><small>${date}</small></div>`;
+    };
+    v.sort((a, b) => Travels.data[b.a2].d.localeCompare(Travels.data[a.a2].d) || a.n.localeCompare(b.n));
+    $('#tvStamps').innerHTML = v.length ? v.map(stamp).join('') : '<p class="muted">Tap a country you’ve been to and its stamp lands here.</p>';
+    $('#tvWishList').innerHTML = w.length ? w.sort((a, b) => a.n.localeCompare(b.n)).map(c => `<span class="tv-chip"><img src="${flagUrl(c)}" alt="">${esc(c.n)}</span>`).join('')
+      : '<p class="muted">Switch to ★ Wishlist and tap the places you’d love to go.</p>';
+  }
+  $('#tvBrush').addEventListener('click', e => { const b = e.target.closest('[data-brush]'); if (!b) return; tvBrush = b.dataset.brush; renderTravels(); $('#tvMsg').textContent = tvBrush === 'clear' ? 'Tap a country to clear it.' : tvBrush === 'v' ? 'Tap the countries you’ve been to.' : 'Tap the countries you’d love to visit.'; });
+  $('#tvSearch').addEventListener('change', e => {
+    const c = findCountry(e.target.value, COUNTRIES);
+    if (!c) { if (e.target.value) $('#tvMsg').textContent = `Couldn’t find “${e.target.value}”.`; return; }
+    e.target.value = '';
+    tvTap(c);
+    if (onMap(c)) { MapView.zoomToBounds(MapView.unionBounds([c]), 6, 0.5); MapView.pulse(c); }
+  });
+  $('#tvBack').onclick = goHome;
 
   // =====================================================================
   // Stats page
