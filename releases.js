@@ -3,6 +3,13 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.6.0', date: '2026-12-02', title: 'Wordle, a 3D globe, the archive & courses', items: [
+    ['Country Wordle: guess the country letter by letter. Green is the right spot, yellow is in the name somewhere else.', 'mode:wordle'],
+    ['3D globe: tap the globe button on any map to spin a real globe instead of the flat map — drag to turn it, pinch or scroll to zoom.', 'settings:styles'],
+    ['Daily Challenge archive: play any past daily you missed. Only today’s challenge counts for your streak.', 'archive'],
+    ['Courses: 12 step-by-step learning paths, like the Balkans or the Caribbean. Study 5 countries, pass the quiz, then take the final test for the badge.', 'mode:courses'],
+    ['Two new achievements: Graduate and Professor.', 'profile:ach']
+  ] },
   { v: '2.5.0', date: '2026-12-01', title: 'Connections, ranking, A to Z & your travels', items: [
     ['Country Connections: sort 16 countries into 4 hidden groups of 4 — like “uses the euro” or “borders Russia”. You get 4 mistakes.', 'mode:connections'],
     ['Rank It: drag 5 countries into the right order by people, size, north to south, east to west or how crowded they are.', 'mode:rank'],

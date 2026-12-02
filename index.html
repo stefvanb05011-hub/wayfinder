@@ -117,6 +117,7 @@
               <button id="zoomIn" aria-label="Zoom in">+</button>
               <button id="zoomOut" aria-label="Zoom out">−</button>
               <button id="zoomReset" aria-label="Reset view">⟲</button>
+              <button id="globeBtn" aria-label="Switch to 3D globe" title="3D globe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9M12 3c-2.8 2.6-4 5.6-4 9s1.2 6.4 4 9"/></svg></button>
             </div>
             <div class="map-status" id="mapStatus">Loading map…</div>
           </div>
@@ -125,6 +126,31 @@
     </section>
 
     <!-- PROGRESS -->
+    <!-- COURSES -->
+    <section id="courses" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Learn step by step</p><h2 class="r-title" id="coTitle">Courses</h2></div>
+        <button class="btn ghost small" id="coBack">Back</button>
+      </div>
+      <div class="co-list" id="coList"></div>
+      <div class="co-detail" id="coDetail" hidden></div>
+    </section>
+
+    <!-- DAILY ARCHIVE -->
+    <section id="archive" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Daily Challenge</p><h2 class="r-title">Past challenges</h2></div>
+        <button class="btn ghost small" id="arcBack">Back</button>
+      </div>
+      <div class="panel arc-panel">
+        <div class="arc-nav"><button class="btn ghost small" id="arcPrev" aria-label="Previous month">‹</button><h3 id="arcMonth"></h3><button class="btn ghost small" id="arcNext" aria-label="Next month">›</button></div>
+        <div class="arc-week"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        <div class="arc-grid" id="arcGrid"></div>
+        <div class="arc-key"><span><i class="k-perfect"></i>10/10</span><span><i class="k-done"></i>Played</span><span><i class="k-missed"></i>Not played yet</span></div>
+        <p class="muted" id="arcSummary"></p>
+      </div>
+    </section>
+
     <!-- ALPHABET CHALLENGE -->
     <section id="alphabet" class="screen">
       <div class="cq-head">
@@ -345,6 +371,7 @@
 
         <div class="panel" id="set-styles">
           <h3 class="panel-title">Map style</h3>
+          <div class="chips" id="setGlobe" style="margin-bottom:12px"></div>
           <p class="muted">Level up to unlock new looks for every map in the game.</p>
           <div class="style-grid" id="setStyles"></div>
         </div>
