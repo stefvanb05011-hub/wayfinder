@@ -61,6 +61,7 @@
       </div>
 
       <div id="dailyCard"></div>
+      <div class="for-you" id="forYou" hidden></div>
       <div id="modeGroups"></div>
 
       <p class="foot">Keyboard: <kbd>1</kbd>–<kbd>4</kbd> to answer · <kbd>Enter</kbd> for next · <kbd>Esc</kbd> to quit. Works offline — keep all files and folders together.</p>
@@ -72,6 +73,7 @@
       <div class="stage">
         <div class="panel" id="quizPanel">
           <div class="q-timer" id="qTimer" hidden><i></i></div>
+          <div class="ml-bar" id="mlBar" hidden></div>
           <p class="eyebrow" id="qEyebrow"></p>
           <h2 class="q-text" id="qText"></h2>
           <div class="flag-frame" id="flagFrame" hidden><img id="qFlag" alt="Flag to identify"></div>
@@ -242,6 +244,24 @@
           <input class="search" id="cqName" placeholder="Name it to save (optional)" maxlength="40" autocomplete="off">
           <button class="btn" id="cqSave">Save</button>
           <button class="btn primary" id="cqStart">Start quiz →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKETCH IT -->
+    <section id="sketch" class="screen">
+      <div class="progress"><div class="progress-bar" id="skBar"></div></div>
+      <div class="cq-head">
+        <div><p class="eyebrow" id="skRound">Sketch It</p><h2 class="r-title sk-title"><img id="skFlag" alt=""><span id="skName"></span></h2></div>
+        <button class="btn ghost small" id="skQuit">Quit</button>
+      </div>
+      <div class="sk-layout">
+        <svg id="skPad" viewBox="0 0 300 300" role="img" aria-label="Drawing pad: draw the country outline here"></svg>
+        <div class="panel sk-side">
+          <div id="skScore"></div>
+          <div class="sk-btns"><button class="btn" id="skUndo">Undo</button><button class="btn" id="skClear">Clear</button><button class="btn primary" id="skDone">Done</button></div>
+          <button class="btn primary sk-next" id="skNext" hidden>Next country →</button>
+          <p class="muted sk-note">Only the shape counts — size and position on the pad don’t matter.</p>
         </div>
       </div>
     </section>

@@ -3,6 +3,13 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.7.0', date: '2026-12-03', title: 'Millionaire, sketching, estimating & tips for you', items: [
+    ['Geo Millionaire: 15 questions that get harder, up to 1,000,000 points. Use 50:50, Ask the Atlas or Swap — and walk away whenever you like.', 'mode:millionaire'],
+    ['Sketch It: draw a country’s outline from memory and see how close you got, laid over the real shape.', 'mode:sketch'],
+    ['Estimate It: slide to your best guess for population, size, distance or neighbours. The closer you are, the more points.', 'mode:estimate'],
+    ['For you: a few suggestions on the home screen based on how you play — like countries you keep missing or a course you started. Hide any you don’t want today.', 'home:foryou'],
+    ['Two new achievements: Geo Millionaire and Steady hand.', 'profile:ach']
+  ] },
   { v: '2.6.0', date: '2026-12-02', title: 'Wordle, a 3D globe, the archive & courses', items: [
     ['Country Wordle: guess the country letter by letter. Green is the right spot, yellow is in the name somewhere else.', 'mode:wordle'],
     ['3D globe: tap the globe button on any map to spin a real globe instead of the flat map — drag to turn it, pinch or scroll to zoom.', 'settings:styles'],

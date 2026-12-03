@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.6.0';
+  const APP_VERSION = '2.7.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -541,6 +541,8 @@
     ['travel10', 'Globetrotter', 'Mark 10 countries you’ve visited in My Travels', x => (x.e.travelVisited || 0) >= 10],
     ['course1', 'Graduate', 'Finish your first course', x => (x.e.coursesDone || 0) >= 1],
     ['course6', 'Professor', 'Finish 6 courses', x => (x.e.coursesDone || 0) >= 6],
+    ['millionaire', 'Geo Millionaire', 'Win the 1,000,000 in Geo Millionaire', x => !!x.e.millionaire],
+    ['sketch80', 'Steady hand', 'Score 80% or more on a single Sketch It drawing', x => (x.e.sketchBest || 0) >= 80],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -1008,6 +1010,7 @@
     flagZoom: { ok: () => true },
     hotcold: { ok: c => !!(c.ll || c.feats.length), typed: true, map: true, timer: false },
     connections: { ok: () => true, custom: true, noRecord: true, timer: false },
+    estimate: { ok: () => true, custom: true, noRecord: true, timer: false },
     wordle: { ok: c => { const n = wdLetters(c.n).length; return n >= 4 && n <= 11; }, custom: true, timer: false },
     rank: { ok: () => true, custom: true, noRecord: true, timer: false }
   };
@@ -1023,9 +1026,11 @@
     identify: { group: 'map', type: 'identify', title: 'Name that Shape', tag: 'Map', blurb: 'A country lights up on the map. Which one is it?' },
     neighbours: { group: 'map', type: 'neighbour', title: 'Neighbours', tag: 'Map', blurb: 'Which of these shares a border with the highlighted country?' },
     capitalClick: { group: 'map', type: 'capitalClick', title: 'Click the Capital', tag: 'Map', blurb: 'Capital cities appear as dots. Click the right one for each country.' },
+    sketch: { group: 'map', title: 'Sketch It', tag: 'Draw', blurb: 'Draw a country’s outline from memory — then see it laid over the real shape, with a score.' },
     puzzle: { group: 'map', title: 'Map Puzzle', tag: 'Jigsaw', blurb: 'A blank continent. Drag every country into its place — fewer misses, faster time.' },
     nameall: { group: 'map', title: 'Name Them All', tag: 'Sporcle-style', blurb: 'Type every country you can before time runs out. Each one fills in on the map.' },
     chain: { group: 'play', type: 'chain', title: 'Border Chain', tag: 'Puzzle', short: true, blurb: 'Get from one country to another by naming neighbours. Fewest steps wins. 5 routes.' },
+    estimate: { group: 'play', type: 'estimate', title: 'Estimate It', tag: 'Guess the number', short: true, blurb: 'How many people? How big? How far? Slide to your best guess — the closer, the more points.' },
     wordle: { group: 'play', type: 'wordle', title: 'Country Wordle', tag: 'Letters', short: true, blurb: 'Guess the country letter by letter. Green is the right spot, yellow is in the name somewhere else.' },
     connections: { group: 'play', type: 'connections', title: 'Country Connections', tag: 'Groups', allRegions: true, blurb: '16 countries, 4 hidden groups of 4. Find what links them before you run out of mistakes.' },
     rank: { group: 'play', type: 'rank', title: 'Rank It', tag: 'Order', short: true, blurb: 'Put 5 countries in the right order — by people, size, north to south and more.' },
@@ -1034,6 +1039,7 @@
     mystery: { group: 'play', type: 'mystery', title: 'Mystery Country', tag: 'Clues', short: true, blurb: 'Clues appear one by one. Guess early for more points. 5 countries.' },
     hilo: { group: 'play', type: 'hilo', title: 'Higher or Lower', tag: 'Endless', endless: true, blurb: 'More people, bigger, further north, more neighbours? Keep the streak going — with 1 life or 3.' },
     flagBuild: { group: 'play', type: 'flagBuild', title: 'Flag Builder', tag: 'Paint', allRegions: true, blurb: 'The colours are gone. Paint them back onto the flag.' },
+    millionaire: { group: 'challenge', title: 'Geo Millionaire', tag: 'Quiz show', allRegions: true, blurb: '15 questions, each one harder, up to 1 million points. Three lifelines — and you can walk away any time.' },
     custom: { group: 'challenge', title: 'Custom Quiz', tag: 'Your rules', allRegions: true, blurb: 'Build your own: pick question types, regions and countries — like only the flags you keep getting wrong.' },
     speed: { group: 'challenge', title: 'Speed Run', tag: '60 seconds', timed: 60, types: ['capital', 'country', 'flag', 'identify'], blurb: 'As many as you can in one minute. Mixed questions, quick reflexes.' },
     smart: { group: 'challenge', title: 'Smart Practice', tag: 'Adaptive', types: ['capital', 'country', 'flag', 'typeCapital', 'typeCountry', 'identify', 'locate', 'outline', 'capitalClick'], blurb: 'Mixes question types and brings back the countries you keep missing until they stick.' },
@@ -1069,12 +1075,15 @@
     identify: '<path d="M4 9l5-5 6 2 5 5-2 6-6 3-6-3z"/><path d="M10.5 10a1.8 1.8 0 1 1 2.4 1.7c-.6.2-.9.6-.9 1.2M12 15.2h.01"/>',
     neighbours: '<path d="M3 6l6-2v14l-6 2zM9 4l6 3v14l-6-3zM15 7l6-2v14l-6 2z"/>',
     capitalClick: '<path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><path d="M12 8l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z"/>',
+    sketch: '<path d="M4 20c3-1 4-4 7-4s3 3 6 2 3-5 3-8"/><path d="M15 4l5 5-9 9H6v-5z"/>',
     puzzle: '<path d="M5 4h5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v6h-6a2 2 0 1 0-4 0H5v-6a2 2 0 1 1 0-4z"/>',
     hotcold: '<path d="M12 3v10.5"/><circle cx="12" cy="17" r="3.5"/><path d="M9 13.6V5a3 3 0 0 1 6 0v8.6M17 6h3M17 10h3"/>',
+    millionaire: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/><path d="M12 8v5"/>',
     custom: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><path d="M4 12h12M20 12h0"/>',
     travels: '<path d="M3 11.5l18-7-4.5 16-4.5-6.5z"/><path d="M12 14l9-9.5"/>',
     courses: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9M21 7v6"/>',
     stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    estimate: '<path d="M3 12h18"/><circle cx="14" cy="12" r="3"/><path d="M5 8v8M19 8v8"/>',
     wordle: '<rect x="3" y="8" width="5" height="8" rx="1"/><rect x="9.5" y="8" width="5" height="8" rx="1"/><rect x="16" y="8" width="5" height="8" rx="1"/>',
     connections: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M6.5 10v4"/>',
     rank: '<path d="M4 6h10M4 12h7M4 18h4M18 4v16M15 17l3 3 3-3"/>',
@@ -1172,6 +1181,7 @@
     if (id === 'alphabet') { const b = store.get('best:alphabet', null); return b ? `Best: <b>${fmtDur(b.secs)}</b>${b.hints ? ` · ${b.hints} hints` : ''}` : 'Not played yet'; }
     if (id === 'stats') { const d = statDays().size; return d ? `Played on <b>${d}</b> ${d === 1 ? 'day' : 'days'}` : 'Play a game to start'; }
     if (id === 'custom') { const n = store.get('customQuizzes', []).length; return n ? `<b>${n}</b> saved ${n === 1 ? 'quiz' : 'quizzes'}` : 'Make your first one'; }
+    if (id === 'sketch') { const b = store.get('best:sketch', null); return b ? `Best: <b>${b.avg}%</b> average` : 'Not played yet'; }
     if (id === 'puzzle') {
       const o = settings.puzzleOpts, pb = store.get(`best:puzzle:${o.region}:${o.size}`, null);
       return pb ? `Best in ${o.region}${o.size === 15 ? ' (15)' : ''}: <b>${fmtDur(pb.secs)}</b> · ${pb.acc}% first try` : `Not played in ${o.region} yet`;
@@ -1243,6 +1253,7 @@
       <span class="daily-side"><b>${Tour.stars()}</b><small>of ${TOUR_TOTAL} stars</small></span>
     </button>`);
 
+    renderForYou();
     $('#modeGroups').innerHTML = GROUPS.map(([g, label]) => `
       <div class="group">
         <h3 class="group-title">${label}</h3>
@@ -1448,6 +1459,8 @@
       return weightedSample(base, lenFor(base.length), c => Progress.weight(c))
         .map(c => ({ c, type: pick(m.types.filter(t => TYPES[t].ok(c))) }));
     }
+    if (mode === 'millionaire') return mlBuild();
+    if (m.type === 'estimate') return esBuild();
     if (m.type === 'connections') return [makeConnections()].filter(Boolean);
     if (m.type === 'rank') {
       const out = [];
@@ -1607,6 +1620,7 @@
     if (mode === 'profile') return showProfile();
     if (mode === 'nameall') return startNameAll();
     if (mode === 'puzzle') return startPuzzle();
+    if (mode === 'sketch') return startSketch();
     if (mode === 'custom' && !preset) return showCustom();
     if (mode === 'passport') return showPassport();
     if (mode === 'tour' && !preset) return showTour();
@@ -1677,6 +1691,7 @@
 
   function renderQuestion() {
     const q = current(), c = q.c, T = TYPES[q.type];
+    if (q.mlDiff) game.difficulty = q.mlDiff;
     game.answered = false; game.hints = 0;
     delete q.basePts;
     clearInterval(zoomTimer);
@@ -1752,6 +1767,7 @@
       case 'hilo': renderHilo(q); break;
       case 'connections': renderConnections(q); break;
       case 'wordle': renderWordle(q); break;
+      case 'estimate': renderEstimate(q); break;
       case 'rank': renderRank(q); break;
       case 'hotcold': renderHotCold(q); typed('Type a country — or click one on the map'); els.typeInput.setAttribute('list', 'hcList'); els.hintBtn.textContent = 'Hint'; els.skipBtn.textContent = 'Give up'; MapView.onClick = cc => hotColdGuess(q, cc, cc.n); break;
       case 'mystery': renderMystery(q); typed('Guess the country…'); els.hintBtn.textContent = 'Next clue'; els.skipBtn.textContent = 'Give up'; break;
@@ -1799,6 +1815,7 @@
         break;
     }
     if (!T.typed && !q.typed && !T.noOptions && !T.custom) renderOptions(q);
+    mlRender();
     startQTimer(q);
   }
 
@@ -2091,6 +2108,150 @@
     els.hintText.textContent = '';
     els.hintText.classList.add('plain');
   }
+  // ---------- Geo Millionaire ----------
+  const ML_LADDER = [100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000, 1000000];
+  const ML_SAFE = [4, 9];   // after question 5 and 10 you keep that amount
+  const mlSafe = i => { let v = 0; ML_SAFE.forEach(k => { if (i > k) v = ML_LADDER[k]; }); return v; };
+  const ML_TIERS = [
+    { from: 0, to: 55, types: ['capital', 'flag', 'country'], diff: 'easy' },
+    { from: 35, to: 120, types: ['capital', 'flag', 'country', 'currency', 'language', 'neighbour'], diff: 'normal' },
+    { from: 90, to: 999, types: ['capital', 'flag', 'currency', 'language', 'neighbour', 'outline', 'flagZoom'], diff: 'hard' }
+  ];
+  function mlQuestion(tier, used) {
+    const famous = ACTIVE.filter(c => c.pop).sort((a, b) => b.pop - a.pop), T = ML_TIERS[tier];
+    const pool = famous.slice(T.from, T.to).filter(c => !used.has(c));
+    for (let t = 0; t < 60; t++) {
+      const c = pick(pool), type = pick(T.types);
+      if (!c || !TYPES[type].ok(c)) continue;
+      if (type === 'neighbour' && !c.nb.some(isActive)) continue;
+      used.add(c);
+      return { c, type, mlDiff: T.diff, tier };
+    }
+    const c = pick(pool); used.add(c);
+    return { c, type: 'capital', mlDiff: T.diff, tier };
+  }
+  function mlBuild() {
+    const used = new Set(), qs = [];
+    for (let i = 0; i < 15; i++) qs.push(mlQuestion(i < 5 ? 0 : i < 10 ? 1 : 2, used));
+    mlUsed = used;
+    return qs;
+  }
+  let mlUsed = new Set();
+  function mlRender() {
+    const bar = $('#mlBar');
+    if (!game || game.mode !== 'millionaire') { bar.hidden = true; return; }
+    game.ml = game.ml || { fifty: false, atlas: false, swap: false };
+    const i = game.i, L = game.ml;
+    bar.hidden = false;
+    bar.innerHTML = `<div class="ml-ladder">${ML_LADDER.map((v, k) => `<span class="ml-step ${k < i || (k === i && game.answered && !game.mistakes.some(m => m.q === current())) ? 'won' : ''} ${k === i ? 'now' : ''} ${ML_SAFE.includes(k) ? 'safe' : ''}" title="Question ${k + 1}: ${v.toLocaleString('en-US')}">${k + 1}</span>`).join('')}</div>
+      <div class="ml-info"><span>Question <b>${i + 1}</b> of 15 for <b>${ML_LADDER[i].toLocaleString('en-US')}</b></span><span class="muted">${i > 4 ? `Safe: ${mlSafe(i).toLocaleString('en-US')}` : 'Safe at question 5'}</span></div>
+      <div class="ml-tools">
+        <button class="ml-life" data-ml="fifty" ${L.fifty || game.answered ? 'disabled' : ''} title="Remove two wrong answers">50:50</button>
+        <button class="ml-life" data-ml="atlas" ${L.atlas || game.answered ? 'disabled' : ''} title="Get a hint">Ask the Atlas</button>
+        <button class="ml-life" data-ml="swap" ${L.swap || game.answered ? 'disabled' : ''} title="Get a different question">Swap</button>
+        ${!game.answered && i > 0 ? `<button class="btn small ghost ml-walk" data-ml="walk">Walk away with ${ML_LADDER[i - 1].toLocaleString('en-US')}</button>` : ''}
+      </div>`;
+  }
+  function mlAfter(ok) {
+    mlRender();
+    if (ok && game.i === 14) { els.next.textContent = 'See results →'; }
+    if (ok) {
+      const nextUp = ML_LADDER[game.i + 1];
+      if (nextUp) els.feedback.insertAdjacentHTML('beforeend', `<span class="fact">You have <b>${game.score.toLocaleString('en-US')}</b>. Next question is for ${nextUp.toLocaleString('en-US')}${ML_SAFE.includes(game.i) ? ' — and that amount is now safe!' : '.'}</span>`);
+    }
+    clearTimeout(advanceTimer);   // no auto-advance: take a breath between rungs
+  }
+  $('#mlBar').addEventListener('click', e => {
+    const b = e.target.closest('[data-ml]'); if (!b || !game || game.answered) return;
+    const q = current(), act = b.dataset.ml;
+    if (act === 'walk') {
+      if (!confirm(`Walk away with ${ML_LADDER[game.i - 1].toLocaleString('en-US')} points?`)) return;
+      game.score = ML_LADDER[game.i - 1]; game.walked = true; return finish();
+    }
+    game.ml[act] = true;
+    if (act === 'fifty') {
+      shuffle($$('.option', els.options).filter(o => !o.dataset.right)).slice(0, 2).forEach(o => { o.disabled = true; o.classList.add('gone'); });
+    } else if (act === 'atlas') {
+      const ans = q.correctLabel || q.c.n;
+      els.feedback.className = 'feedback';
+      els.feedback.innerHTML = `<span class="fact">🗺️ The Atlas says: the answer starts with <b>“${esc(ans[0])}”</b>${['capital', 'country', 'flag', 'outline', 'flagZoom'].includes(q.type) ? ` and it’s in <b>${esc(q.c.r)}</b>` : ''}.</span>`;
+    } else if (act === 'swap') {
+      game.questions[game.i] = mlQuestion(q.tier, mlUsed);
+      renderQuestion();
+    }
+    mlRender();
+  });
+
+  // ---------- Estimate It ----------
+  const ES_METRICS = {
+    pop: { min: 1e4, max: 1.5e9, log: true, ok: c => !!c.pop, ask: c => `How many people live in ${c.n}?`, val: q => q.c.pop, fmt: v => fmtPop(v) + ' people' },
+    area: { min: 0.4, max: 1.8e7, log: true, ok: c => !!c.area, ask: c => `How big is ${c.n}?`, val: q => q.c.area, fmt: v => fmtArea(v) },
+    dist: { min: 30, max: 20000, log: true, ok: c => !!c.cap, ask: (c, q) => `How far is ${c.c} (${c.n}) from ${q.b.c} (${q.b.n})?`, val: q => haversine(q.c.cap, q.b.cap), fmt: v => `${Math.round(v).toLocaleString('en-US')} km`, note: 'in a straight line, capital to capital' },
+    nb: { min: 0, max: 14, log: false, ok: c => !!c.nb, ask: c => `How many countries border ${c.n}?`, val: q => q.c.nb.length, fmt: v => `${Math.round(v)} ${Math.round(v) === 1 ? 'neighbour' : 'neighbours'}` }
+  };
+  const esTo = (M, x) => M.log ? Math.exp(Math.log(M.min) + (Math.log(M.max) - Math.log(M.min)) * x) : M.min + (M.max - M.min) * x;
+  const esFrom = (M, v) => M.log ? (Math.log(Math.max(v, M.min)) - Math.log(M.min)) / (Math.log(M.max) - Math.log(M.min)) : (v - M.min) / (M.max - M.min);
+  function esBuild() {
+    const metrics = shuffle(['pop', 'area', 'dist', 'nb', pick(['pop', 'area', 'dist'])]), used = new Set();
+    return metrics.map(metric => {
+      const M = ES_METRICS[metric], pool = regionPool().filter(c => M.ok(c) && !used.has(c));
+      const c = pick(pool.length ? pool : ACTIVE.filter(M.ok)); used.add(c);
+      const q = { type: 'estimate', c, metric };
+      if (metric === 'dist') { const far = ACTIVE.filter(x => x !== c && x.cap); q.b = pick(far); }
+      if (metric === 'nb' && pick([0, 1, 1])) { const busy = regionPool().filter(x => x.nb.length >= 2 && !used.has(x)); if (busy.length) { q.c = pick(busy); used.add(q.c); } }
+      return q;
+    });
+  }
+  function renderEstimate(q) {
+    const M = ES_METRICS[q.metric], start = q.metric === 'nb' ? 0.2 : 0.5;
+    els.eyebrow.textContent = 'Estimate it';
+    els.text.textContent = M.ask(q.c, q);
+    els.custom.hidden = false;
+    els.custom.innerHTML = `<div class="es">
+      <div class="es-flags"><img src="${flagUrl(q.c)}" alt="">${q.b ? `<span>→</span><img src="${flagUrl(q.b)}" alt="">` : ''}${M.note ? `<small class="muted">${M.note}</small>` : ''}</div>
+      <output class="es-val" id="esVal"></output>
+      <div class="es-track"><input type="range" id="esRange" min="0" max="1000" step="1" value="${Math.round(start * 1000)}" aria-label="Your estimate"><i class="es-actual" id="esActual" hidden></i></div>
+      <div class="es-scale"><span>${esc(q.metric === 'area' ? '< 1 km²' : M.fmt(M.min))}</span><span>${esc(M.fmt(M.max))}</span></div>
+      <div class="es-fine"><button class="btn small ghost" data-es="-1" aria-label="A bit less">−</button><button class="btn primary" id="esLock">Lock it in</button><button class="btn small ghost" data-es="1" aria-label="A bit more">+</button></div>
+    </div>`;
+    const range = $('#esRange'), show = () => { $('#esVal').textContent = M.fmt(esGuess(q)); };
+    range.oninput = show; show();
+    range.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); esLock(q); } };
+    $$('[data-es]', els.custom).forEach(b => b.onclick = () => {
+      const step = q.metric === 'nb' ? 1000 / 14 : 6;
+      range.value = Math.max(0, Math.min(1000, +range.value + step * +b.dataset.es)); show();
+    });
+    $('#esLock').onclick = () => esLock(q);
+    if (!COARSE) range.focus();
+  }
+  function esGuess(q) {
+    const M = ES_METRICS[q.metric], v = esTo(M, +$('#esRange').value / 1000);
+    if (q.metric === 'nb') return Math.round(v);
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))) - 1);   // two significant digits
+    return v < 1 ? Math.round(v * 10) / 10 : Math.round(v / mag) * mag;
+  }
+  function esLock(q) {
+    if (!game || game.answered || current() !== q) return;
+    const M = ES_METRICS[q.metric], guess = esGuess(q), actual = M.val(q);
+    let pts, ok, off;
+    if (q.metric === 'nb') { const d = Math.abs(guess - actual); pts = [100, 60, 30][d] || 0; ok = d === 0; off = d === 0 ? 'spot on' : `off by ${d}`; }
+    else {
+      const err = Math.abs(Math.log(Math.max(guess, 0.01) / actual));
+      pts = Math.round(100 * Math.exp(-2.2 * err)); ok = err <= Math.log(1.25);
+      const pct = Math.round((Math.max(guess, actual) / Math.min(guess, actual) - 1) * 100);
+      const ratio = Math.max(guess, actual) / Math.max(Math.min(guess, actual), 0.01);
+      const how = ratio >= 2 ? `about ${ratio >= 10 ? Math.round(ratio).toLocaleString('en-US') : ratio.toFixed(1)}×` : `${pct}%`;
+      off = pct <= 2 ? 'spot on' : `${how} too ${guess > actual ? 'high' : 'low'}`;
+    }
+    $('#esRange').disabled = true; $('#esLock').disabled = true;
+    $$('[data-es]', els.custom).forEach(b => { b.disabled = true; });
+    const mark = $('#esActual'); mark.hidden = false; mark.style.left = `${Math.max(0, Math.min(1, esFrom(M, actual))) * 100}%`;
+    $('#esVal').innerHTML = `${esc(M.fmt(guess))} <small>· actual <b>${esc(M.fmt(actual))}</b></small>`;
+    if (ok) q.basePts = Math.max(10, pts);
+    else { q.partialPts = pts; q.wrongHtml = `<span class="verdict">${pts >= 40 ? 'Close-ish!' : 'Way off.'}</span>`; }
+    resolve(ok, M.fmt(guess), M.fmt(actual), `You were ${off}. The answer is ${M.fmt(actual)}.`);
+  }
+
   // ---------- Country Wordle ----------
   const WD_TRIES = 6;
   const wdLetters = n => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -2774,7 +2935,7 @@
     if (ok) {
       game.streak++; game.correct++;
       const base = q.basePts != null ? q.basePts : game.hints ? Math.max(20, 100 - game.hints * 25) : 100;
-      const pts = base + Math.min(game.streak - 1, 10) * 10;
+      const pts = game.mode === 'millionaire' ? ML_LADDER[game.i] - game.score : base + Math.min(game.streak - 1, 10) * 10;
       game.score += pts;
       const praise = game.streak >= 5 ? `${game.streak} in a row!` : PRAISE[Math.floor(Math.random() * PRAISE.length)];
       html = `<span class="verdict">${praise} <span class="pts">+${pts}</span></span>`;
@@ -2786,6 +2947,7 @@
       if (game.lives != null) game.lives--;
       game.mistakes.push({ q, given, expected });
       html = q.wrongHtml || `<span class="verdict">${timedOut ? 'Time’s up!' : 'Not quite.'}</span>The answer is <b>${esc(expected)}</b>.`;
+      if (game.mode === 'millionaire') { game.score = mlSafe(game.i); extra = `Game over — you leave with ${game.score.toLocaleString('en-US')} points.`; }
       if (q.partialPts > 0) { game.score += q.partialPts; html = html.replace('</span>', ` <span class="pts">+${q.partialPts}</span></span>`); }
       els.feedback.className = 'feedback bad';
       Sound.play('bad');
@@ -2798,10 +2960,11 @@
     if (q.c.kind === 'state') html += `<span class="fact">${esc(q.c.n)} · capital ${esc(q.c.c)}</span>`;
     if (q.c.kind === 'feature') html += `<span class="fact">${FEATURE_KIND[q.c.t]}</span>`;
     if (q.c.kind === 'lang') html += langFacts(q.c);
-    if (!['card', 'hilo', 'connections', 'rank'].includes(q.type)) html += factChips(q.c);
+    if (!['card', 'hilo', 'connections', 'rank', 'estimate'].includes(q.type)) html += factChips(q.c);
     els.feedback.innerHTML = html;
     els.next.hidden = false;
-    const last = (!game.timed && !game.endless && game.i + 1 >= game.questions.length) || (game.endless && !ok && !(game.lives > 0));
+    const last = (!game.timed && !game.endless && game.i + 1 >= game.questions.length) || (game.endless && !ok && !(game.lives > 0)) || (game.mode === 'millionaire' && !ok);
+    if (game.mode === 'millionaire') mlAfter(ok);
     els.next.textContent = last ? 'See results →' : 'Next →';
     updateHud();
     let delay = game.timed ? (ok ? 450 : 1400) : (ok ? 1500 : 0);
@@ -2820,6 +2983,7 @@
       if (Date.now() >= game.endAt) return finish();
       if (game.i >= game.questions.length) game.questions.push(nextTimedQuestion());
     }
+    if (game.mode === 'millionaire' && !wasRight) return finish();
     if (game.endless) {
       if (!wasRight && !(game.lives > 0)) return finish();
       game.questions.push(nextHilo(game.questions[game.i - 1].c));
@@ -2906,9 +3070,12 @@
     $('#rMode').textContent = g.course ? courseRes.label : g.archive ? `Daily Challenge · ${shortDay(g.archive)} · from the archive` : g.custom ? `Custom Quiz · ${g.custom.name || customSummary(g.custom)}` : g.tour
       ? `World Tour · ${TOUR_REGIONS[g.tour.r]} · Stage ${g.tour.i + 1}: ${TOUR_STAGES[g.tour.i].name}`
       : `${MODES[g.mode].title}${MODES[g.mode].allRegions || g.mode === 'daily' || g.mode === 'tour' ? '' : ' · ' + regionLabel(settings.region)}${g.practice ? ' · practice' : ''}`;
-    $('#rTitle').textContent = title;
+    $('#rTitle').textContent = g.mode === 'millionaire' ? (g.score >= 1e6 ? 'Geo Millionaire!' : g.walked ? `You walked away with ${g.score.toLocaleString('en-US')}.` : g.score ? `You won ${g.score.toLocaleString('en-US')} points.` : 'Out on the first rung — try again!') : title;
+    if (g.mode === 'millionaire' && g.score >= 1e6) { Events.set('millionaire', true); Confetti.burst(200); }
     $('#rBadges').innerHTML = badges.join('');
-    const stats = g.endless
+    const stats = g.mode === 'millionaire'
+      ? [[g.score.toLocaleString('en-US'), 'points won'], [`${g.correct}/15`, 'questions climbed'], [Object.values(g.ml || {}).filter(Boolean).length, 'lifelines used'], [fmtDur(secs), 'time']]
+      : g.endless
       ? [[g.correct, 'in a row'], [g.score, 'points'], [fmtDur(secs), 'time'], [XP.info().lvl, 'your level']]
       : [[g.score, 'points'], [`${g.correct}/${n}`, `correct · ${acc}%`], [g.bestStreak, 'best streak'], [fmtDur(secs), 'time']];
     $('#rStats').innerHTML = stats.map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
@@ -3077,6 +3244,73 @@
     if (ts) startCourseStep(openCourse, 'test');
   });
   $('#coBack').onclick = () => openCourse ? showCourses() : goHome();
+
+  // =====================================================================
+  // "For you" — a few suggestions based on how you play
+  // =====================================================================
+  const FY_NEW = ['millionaire', 'sketch', 'estimate', 'wordle', 'courses', 'connections', 'rank', 'alphabet', 'puzzle', 'hotcold', 'custom', 'langDetective', 'landmarks', 'oddOne', 'flagZoom', 'closer', 'chain', 'mystery'];
+  function forYouCards() {
+    const out = [], today = dayKey();
+    const tried = new Set([...(Events.data.modes || []), ...Object.keys(Stats.data.modes)]);
+    // 1. a course you started
+    const co = COURSES.find(x => !courseDone(x) && x.lessons.some((_, i) => lessonPassed(x, i)));
+    if (co) {
+      const i = co.lessons.findIndex((_, k) => !lessonPassed(co, k));
+      out.push({ id: 'course-' + co.id, icon: ICONS.courses, p: 90, title: `Continue ${co.name}`, sub: i >= 0 ? `Lesson ${i + 1} of ${co.lessons.length} is waiting` : 'Only the final test is left!', go: () => showCourse(co.id) });
+    }
+    // 2. countries you keep missing
+    const weak = ACTIVE.filter(c => { const p = Progress.data[c.a2]; return p && p.s >= 2 && p.c / p.s < 0.6; });
+    if (weak.length >= 4) out.push({ id: 'weak', icon: ICONS.smart, p: 80 + Math.min(weak.length, 15), title: `You keep missing ${weak.length} countries`, sub: `Like ${weak.slice(0, 3).map(c => c.n).join(', ')} — Smart Practice goes after them`, go: () => startGame('smart') });
+    // 3. weakest region
+    const regs = TOUR_REGIONS.map(r => { let s2 = 0, c2 = 0; ACTIVE.filter(c => c.r === r).forEach(c => { const p = Progress.data[c.a2]; if (p) { s2 += p.s || 0; c2 += p.c || 0; } }); return { r, s: s2, acc: s2 ? Math.round(c2 / s2 * 100) : 0 }; })
+      .filter(x => x.s >= 20 && x.acc < 80).sort((a, b) => a.acc - b.acc);
+    if (regs.length) out.push({ id: 'region-' + regs[0].r, icon: ICONS.puzzle, p: 70, title: `Your trickiest region: ${regs[0].r}`, sub: `${regs[0].acc}% right so far — rebuild it in Map Puzzle`, go: () => { settings.puzzleOpts.region = regs[0].r; saveSettings(); openSetup('puzzle'); } });
+    // 4. the World Tour
+    const stop = Tour.current();
+    if (stop && Tour.stars()) out.push({ id: 'tour', icon: ICONS.tour || ICONS.daily, p: 75, title: 'Your next World Tour stop', sub: `${TOUR_REGIONS[stop[0]]} · stage ${stop[1] + 1}: ${TOUR_STAGES[stop[1]].name}`, go: () => startTourStage(stop[0], stop[1]) });
+    // 5. missed daily challenges
+    let missed = 0;
+    for (let dt = new Date(ARC_FIRST + 'T12:00:00'); dayKey(dt) < today; dt.setDate(dt.getDate() + 1)) if (!dailyResult(dayKey(dt)).best) missed++;
+    if (missed && Progress.totals.games) out.push({ id: 'archive', icon: ICONS.daily, p: 58 + Math.min(missed, 10), title: `You missed ${missed} daily ${missed === 1 ? 'challenge' : 'challenges'}`, sub: 'Play them from the archive — no streak pressure', go: () => showArchive() });
+    // 6. close to an unlock
+    const lvl = XP.info().lvl, stamps = stampCount();
+    const near = [];
+    UNLOCK_KINDS.forEach(([kind, label, list]) => list.forEach(it => {
+      const r = it[2]; if (!r || REQ.ok(r)) return;
+      if (r.stamps && r.stamps - stamps <= 6) near.push({ gap: r.stamps - stamps, text: `${r.stamps - stamps} more ${r.stamps - stamps === 1 ? 'stamp' : 'stamps'} unlocks the ${it[1]} ${label.toLowerCase()}`, go: () => startGame('smart') });
+      if (r.lv && r.lv === lvl + 1) near.push({ gap: 3, text: `Reach level ${r.lv} to unlock the ${it[1]} ${label.toLowerCase()}`, go: () => startGame('profile') });
+    }));
+    near.sort((a, b) => a.gap - b.gap);
+    if (near.length) out.push({ id: 'unlock', icon: ICONS.passport || ICONS.profile, p: 55, title: 'Almost there', sub: near[0].text, go: near[0].go });
+    // 7. something you haven't tried
+    FY_NEW.filter(m => MODES[m] && !tried.has(m)).slice(0, 2).forEach((m, k) => out.push({ id: 'new-' + m, icon: ICONS[m], p: 50 - k * 6, title: `New to you: ${MODES[m].title}`, sub: MODES[m].blurb, go: () => SETUP[m] ? openSetup(m) : startGame(m) }));
+    // a little daily variety among similar priorities
+    const seed = seeded('fy-' + today);
+    out.forEach(x => { x.score = x.p + seed() * 12; });
+    const hidden = store.get('fyHide', {});
+    return out.filter(x => !(hidden.day === today && (hidden.ids || []).includes(x.id))).sort((a, b) => b.score - a.score).slice(0, 3);
+  }
+  let fyCards = [];
+  function renderForYou() {
+    const box = $('#forYou');
+    try { fyCards = forYouCards(); } catch (e) { fyCards = []; }
+    box.hidden = !fyCards.length;
+    if (!fyCards.length) return;
+    box.innerHTML = `<h3 class="group-title">For you</h3><div class="fy-row">${fyCards.map(x => `
+      <div class="fy-card"><span class="fy-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${x.icon || ICONS.explore}</svg></span>
+        <div class="fy-text"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div>
+        <button class="btn small fy-go" data-fy="${esc(x.id)}">Go</button>
+        <button class="fy-x" data-fy-x="${esc(x.id)}" aria-label="Hide this for today" title="Hide for today">✕</button></div>`).join('')}</div>`;
+  }
+  $('#forYou').addEventListener('click', e => {
+    const go = e.target.closest('[data-fy]'), x = e.target.closest('[data-fy-x]');
+    if (go) { const c = fyCards.find(f => f.id === go.dataset.fy); if (c) c.go(); return; }
+    if (x) {
+      const today = dayKey(), h = store.get('fyHide', {}), ids = h.day === today ? h.ids || [] : [];
+      store.set('fyHide', { day: today, ids: [...ids, x.dataset.fyX] });
+      renderForYou();
+    }
+  });
 
   // =====================================================================
   // Daily Challenge archive — every past day can be played again
@@ -3541,6 +3775,124 @@
     if (!questions.length) { toast('No questions match this quiz.'); return; }
     settings.customLast = { ...conf }; saveSettings();
     startGame('custom', { questions, custom: { ...conf }, difficulty: conf.difficulty });
+  }
+
+  // =====================================================================
+  // Sketch It — draw a country from memory
+  // =====================================================================
+  const SK_ICONIC = ['it', 'gb', 'jp', 'cl', 'fr', 'br', 'in', 'au', 'us', 'ca', 'no', 'se', 'gr', 'es', 'de', 'vn', 'nz', 'mx', 'ar', 'eg', 'za', 'cn', 'ie',
+    'pt', 'pl', 'tr', 'ir', 'sa', 'th', 'ng', 'ma', 'pe', 'co', 'cu', 'is', 'fi', 'ua', 'mg', 'lk', 'kr', 'ru', 'nl', 'be', 'ch', 'at', 'hr', 'dk', 'kz',
+    'mn', 'pk', 'af', 'iq', 'sy', 'il', 'ye', 'om', 'ly', 'dz', 'tn', 'sd', 'et', 'so', 'ke', 'tz', 'cd', 'ao', 'na', 'bw', 'zm', 'mz', 'ga', 'cm', 'gh',
+    've', 'bo', 'py', 'uy', 'ec', 'pa', 'cr', 'ni', 'hn', 'gt', 'np', 'bd', 'mm', 'la', 'kh', 'my', 'ph', 'id', 'tw', 'kp', 'ro', 'bg', 'rs', 'hu', 'cz', 'sk', 'by', 'lt', 'lv', 'ee', 'ge', 'az', 'tm', 'uz'];
+  const SK_ROUNDS = 5, SK_N = 120;
+  let sk = null;
+  function startSketch() {
+    stopTimers(); game = null;
+    const iconic = new Set(SK_ICONIC);
+    let pool = regionPool().filter(c => c.feats.length && iconic.has(c.a2));
+    if (pool.length < SK_ROUNDS) pool = regionPool().filter(c => c.feats.length && (c.area || 0) > 60000);
+    if (pool.length < SK_ROUNDS) pool = ACTIVE.filter(c => c.feats.length && iconic.has(c.a2));
+    sk = { list: shuffle(pool).slice(0, SK_ROUNDS), i: 0, results: [], strokes: [], done: false, start: Date.now() };
+    Progress.totals.games++; Progress.save();
+    showScreen('sketch');
+    skRound();
+  }
+  function skRound() {
+    const c = sk.list[sk.i];
+    sk.strokes = []; sk.done = false;
+    $('#skRound').textContent = `Sketch It · ${sk.i + 1} of ${sk.list.length}`;
+    $('#skBar').style.width = `${sk.i / sk.list.length * 100}%`;
+    $('#skName').textContent = c.n;
+    $('#skFlag').src = flagUrl(c);
+    $('#skScore').innerHTML = '<p class="muted">Draw the outline, then press <b>Done</b>. You can lift your finger and carry on — it all counts as one drawing.</p>';
+    $('#skDone').hidden = false; $('#skUndo').hidden = false; $('#skClear').hidden = false; $('#skNext').hidden = true;
+    skDraw();
+  }
+  function skDraw(overlay = '') {
+    const line = st => st.length > 1 ? `<path class="sk-stroke" d="M${st.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L')}"/>` : '';
+    $('#skPad').innerHTML = `<rect class="sk-bg" width="300" height="300" rx="14"/>${sk.strokes.map(line).join('')}${overlay}`;
+    $('#skDone').disabled = !sk.strokes.some(st => st.length > 4);
+  }
+  const skPt = e => { const svg = $('#skPad'), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return [Math.max(0, Math.min(300, q.x)), Math.max(0, Math.min(300, q.y))]; };
+  $('#skPad').addEventListener('pointerdown', e => {
+    if (!sk || sk.done) return;
+    e.preventDefault();
+    $('#skPad').setPointerCapture(e.pointerId);
+    sk.drawing = true; sk.strokes.push([skPt(e)]); skDraw();
+  });
+  $('#skPad').addEventListener('pointermove', e => {
+    if (!sk || !sk.drawing) return;
+    const st = sk.strokes[sk.strokes.length - 1], p = skPt(e), last = st[st.length - 1];
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 1.5) return;
+    st.push(p);
+    const path = $('#skPad .sk-stroke:last-of-type');
+    if (path && st.length > 2) path.setAttribute('d', path.getAttribute('d') + `L${p[0].toFixed(1)},${p[1].toFixed(1)}`); else skDraw();
+  });
+  const skEndStroke = () => { if (sk && sk.drawing) { sk.drawing = false; skDraw(); } };
+  $('#skPad').addEventListener('pointerup', skEndStroke);
+  $('#skPad').addEventListener('pointercancel', skEndStroke);
+  $('#skUndo').onclick = () => { if (sk && !sk.done) { sk.strokes.pop(); skDraw(); } };
+  $('#skClear').onclick = () => { if (sk && !sk.done) { sk.strokes = []; skDraw(); } };
+  $('#skQuit').onclick = goHome;
+
+  // Compare drawing and real shape on a small grid: overlap ÷ combined area
+  function skScore(strokes, c) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = SK_N;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    const geo = outlineGeo(c), [lon, lat] = d3.geoCentroid(geo);
+    const proj = d3.geoAzimuthalEqualArea().rotate([-lon, -lat]).fitExtent([[10, 10], [SK_N - 10, SK_N - 10]], geo);
+    const fillMask = draw => { ctx.clearRect(0, 0, SK_N, SK_N); ctx.fillStyle = '#000'; ctx.beginPath(); draw(); ctx.fill('evenodd'); return ctx.getImageData(0, 0, SK_N, SK_N).data; };
+    const real = fillMask(() => d3.geoPath(proj, ctx)(geo));
+    const pts = strokes.flat(), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sc = (SK_N - 20) / Math.max(x1 - x0, y1 - y0, 1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const tx = p => [(p[0] - cx) * sc + SK_N / 2, (p[1] - cy) * sc + SK_N / 2];
+    const good = strokes.filter(st => st.length > 2);
+    const iou = mask => { let inter = 0, uni = 0; for (let i = 3; i < mask.length; i += 4) { const a = mask[i] > 0, b = real[i] > 0; if (a && b) inter++; if (a || b) uni++; } return uni ? inter / uni : 0; };
+    const each = fillMask(() => good.forEach(st => { st.forEach((p, k) => { const [x, y] = tx(p); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }));
+    const joined = fillMask(() => { good.flat().forEach((p, k) => { const [x, y] = tx(p); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); });
+    const score = Math.max(iou(each), iou(joined));
+    // the real outline, mapped back into the drawing pad so it lands on top of the drawing
+    const overlay = `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${(1 / sc).toFixed(4)}) translate(${-SK_N / 2},${-SK_N / 2})"><path class="sk-real" d="${d3.geoPath(proj)(geo)}"/></g>`;
+    return { score, overlay };
+  }
+  const SK_VERDICTS = [[85, 'Cartographer-level!'], [72, 'Really close!'], [60, 'Recognisable!'], [45, 'Abstract art…'], [0, 'Is that… a potato?']];
+  $('#skDone').onclick = () => {
+    if (!sk || sk.done || !sk.strokes.some(st => st.length > 4)) return;
+    sk.done = true;
+    const c = sk.list[sk.i], { score, overlay } = skScore(sk.strokes, c), pct = Math.round(score * 100);
+    sk.results.push({ c, pct, svg: $('#skPad').innerHTML + overlay });
+    skDraw(overlay);
+    $('#skPad').classList.remove('reveal'); void $('#skPad').offsetWidth; $('#skPad').classList.add('reveal');
+    Stats.answer('sketch', pct >= 60);
+    Events.max('sketchBest', pct);
+    Sound.play(pct >= 60 ? 'good' : 'soft');
+    if (pct >= 80) Confetti.burst(80);
+    $('#skScore').innerHTML = `<div class="sk-pct"><b>${pct}%</b><span>${SK_VERDICTS.find(v => pct >= v[0])[1]}</span></div>
+      <div class="sk-meter"><i style="width:${pct}%"></i></div><p class="muted"><span class="sk-key you"></span>your drawing <span class="sk-key real"></span>the real ${esc(c.n)}</p>`;
+    $('#skDone').hidden = true; $('#skUndo').hidden = true; $('#skClear').hidden = true;
+    $('#skNext').hidden = false;
+    $('#skNext').textContent = sk.i + 1 < sk.list.length ? 'Next country →' : 'See results →';
+    $('#skBar').style.width = `${(sk.i + 1) / sk.list.length * 100}%`;
+  };
+  $('#skNext').onclick = () => { if (!sk) return; sk.i++; if (sk.i < sk.list.length) skRound(); else skFinish(); };
+  function skFinish() {
+    const secs = Math.round((Date.now() - sk.start) / 1000), avg = Math.round(sk.results.reduce((a, r) => a + r.pct, 0) / sk.results.length);
+    const best = store.get('best:sketch', null), isBest = !best || avg > best.avg;
+    if (isBest) store.set('best:sketch', { avg });
+    Stats.game('sketch', secs); Events.addMode('sketch');
+    $('#rMode').textContent = 'Sketch It';
+    $('#rTitle').textContent = avg >= 75 ? 'You could draw maps for a living.' : avg >= 60 ? 'Nice sketching!' : avg >= 45 ? 'Getting the shapes in!' : 'Picasso would be proud.';
+    $('#rBadges').innerHTML = isBest && best ? '<span class="r-badge">New best average</span>' : '';
+    $('#rStats').innerHTML = [[`${avg}%`, 'average'], [`${Math.max(...sk.results.map(r => r.pct))}%`, 'best drawing'], [sk.results.length, 'countries'], [fmtDur(secs), 'time']]
+      .map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'Your drawings';
+    $('#rMistakes').innerHTML = sk.results.map(r => `<li class="sk-thumb"><svg viewBox="0 0 300 300">${r.svg}</svg><div><b>${esc(r.c.n)}</b><span>${r.pct}% · ${SK_VERDICTS.find(v => r.pct >= v[0])[1]}</span></div></li>`).join('');
+    setResultButtons({ again: ['Draw again', startSketch] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    XP.add(10 + Math.round(avg / 4));
+    Achievements.check(); Unlocks.check();
   }
 
   // =====================================================================
@@ -4247,7 +4599,7 @@
     if (k === 'mode') { const m = MODES[arg]; return m ? `Home → ${groupLabel(m.group)} → ${m.title}` : ''; }
     return ({ 'home:daily': 'Home → Daily Challenge (top of the page)', tour: 'Home → World Tour (top of the page)', passport: 'Home → Study & stats → Passport',
       'profile:collection': 'Tap your level (top right) → Your collection', 'profile:ach': 'Tap your level (top right) → Achievements',
-      'archive': 'Home → under the Daily Challenge → Past challenges', 'settings:news': 'Settings → What’s new', 'settings:countries': 'Settings → Which countries count', 'settings:styles': 'Settings → Map style',
+      'archive': 'Home → under the Daily Challenge → Past challenges', 'home:foryou': 'Home → For you (below the Daily Challenge)', 'settings:news': 'Settings → What’s new', 'settings:countries': 'Settings → Which countries count', 'settings:styles': 'Settings → Map style',
       'settings:backup': 'Settings → Your progress', 'settings:install': 'Settings → Install as an app' })[spec] || '';
   }
   const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -4278,6 +4630,7 @@
       spotlight(arg === 'daily' ? $('#dailyCard [data-mode="daily"]') : $(`#modeGroups [data-mode="${arg}"]`));
     } else if (k === 'tour') { goHome(); spotlight($('#dailyCard [data-mode="tour"]')); }
     else if (k === 'archive') { goHome(); spotlight($('#arcOpen')); }
+    else if (spec === 'home:foryou') { goHome(); spotlight($('#forYou')); }
     else if (k === 'passport') { goHome(); spotlight($('#modeGroups [data-mode="passport"]')); }
     else if (k === 'profile') { startGame('profile'); spotlight(arg === 'collection' ? $('#colTitle') : $('#achTitle')); }
     else if (k === 'settings') spotlight($('#set-' + arg));
