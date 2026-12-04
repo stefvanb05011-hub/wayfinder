@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.8.0';
+  const APP_VERSION = '2.9.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -549,6 +549,9 @@
     ['conquestAll', 'Total domination', 'Own every country on the map in World Conquest', x => !!x.e.conquestAll],
     ['cards50', 'Collector', 'Collect 50 country cards', x => (x.e.cardCount || 0) >= 50],
     ['cardWins5', 'Card shark', 'Win 5 Country Cards battles', x => (x.e.cardWins || 0) >= 5],
+    ['pilot5', 'Ace pilot', 'Land all 5 flights in Pilot', x => (x.e.pilotLegs || 0) >= 5],
+    ['run1', 'Globetrotter', 'Clear all 12 stages of World Run', x => (x.e.runWins || 0) >= 1],
+    ['runboss', 'Boss slayer', 'Beat a boss in World Run', x => (x.e.runBosses || 0) >= 1],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -1032,6 +1035,7 @@
     identify: { group: 'map', type: 'identify', title: 'Name that Shape', tag: 'Map', blurb: 'A country lights up on the map. Which one is it?' },
     neighbours: { group: 'map', type: 'neighbour', title: 'Neighbours', tag: 'Map', blurb: 'Which of these shares a border with the highlighted country?' },
     capitalClick: { group: 'map', type: 'capitalClick', title: 'Click the Capital', tag: 'Map', blurb: 'Capital cities appear as dots. Click the right one for each country.' },
+    pilot: { group: 'map', title: 'Pilot', tag: 'Fly', blurb: 'Fly a plane around a 3D globe and land in the right capitals before your fuel runs out. No multiple choice.' },
     sketch: { group: 'map', title: 'Sketch It', tag: 'Draw', blurb: 'Draw a country’s outline from memory — then see it laid over the real shape, with a score.' },
     puzzle: { group: 'map', title: 'Map Puzzle', tag: 'Jigsaw', blurb: 'A blank continent. Drag every country into its place — fewer misses, faster time.' },
     nameall: { group: 'map', title: 'Name Them All', tag: 'Sporcle-style', blurb: 'Type every country you can before time runs out. Each one fills in on the map.' },
@@ -1045,6 +1049,7 @@
     mystery: { group: 'play', type: 'mystery', title: 'Mystery Country', tag: 'Clues', short: true, blurb: 'Clues appear one by one. Guess early for more points. 5 countries.' },
     hilo: { group: 'play', type: 'hilo', title: 'Higher or Lower', tag: 'Endless', endless: true, blurb: 'More people, bigger, further north, more neighbours? Keep the streak going — with 1 life or 3.' },
     flagBuild: { group: 'play', type: 'flagBuild', title: 'Flag Builder', tag: 'Paint', allRegions: true, blurb: 'The colours are gone. Paint them back onto the flag.' },
+    worldrun: { group: 'play', title: 'World Run', tag: 'Roguelike', blurb: '12 stages, 3 hearts, one run. Earn coins, shop for items, survive random events and beat the bosses. Unlock perks for next time.' },
     trumps: { group: 'play', title: 'Country Cards', tag: 'Collect & battle', blurb: 'Collect a card for every country and battle the computer, Top Trumps style. Pick the stat you think wins.' },
     conquest: { group: 'play', title: 'World Conquest', tag: 'Strategy', blurb: 'You against three computer empires. Answer a question to take a neighbouring country — and defend what’s yours.' },
     thief: { group: 'play', title: 'Catch the Thief', tag: 'Detective', blurb: 'A thief is running across the world. Follow the clues, fly to the right country — and catch them before time runs out.' },
@@ -1084,9 +1089,11 @@
     identify: '<path d="M4 9l5-5 6 2 5 5-2 6-6 3-6-3z"/><path d="M10.5 10a1.8 1.8 0 1 1 2.4 1.7c-.6.2-.9.6-.9 1.2M12 15.2h.01"/>',
     neighbours: '<path d="M3 6l6-2v14l-6 2zM9 4l6 3v14l-6-3zM15 7l6-2v14l-6 2z"/>',
     capitalClick: '<path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><path d="M12 8l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z"/>',
+    pilot: '<path d="M21 15.5l-8-5V5a1.5 1.5 0 0 0-3 0v5.5l-8 5V18l8-2.5V19l-2.5 2h7L12 19v-3.5l8 2.5z"/>',
     sketch: '<path d="M4 20c3-1 4-4 7-4s3 3 6 2 3-5 3-8"/><path d="M15 4l5 5-9 9H6v-5z"/>',
     puzzle: '<path d="M5 4h5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v6h-6a2 2 0 1 0-4 0H5v-6a2 2 0 1 1 0-4z"/>',
     hotcold: '<path d="M12 3v10.5"/><circle cx="12" cy="17" r="3.5"/><path d="M9 13.6V5a3 3 0 0 1 6 0v8.6M17 6h3M17 10h3"/>',
+    worldrun: '<path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/><circle cx="18" cy="19" r="2"/><path d="M8 19h8"/>',
     trumps: '<rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-8 8.5 12.5)"/><rect x="10" y="4" width="11" height="15" rx="2"/><path d="M13.5 9h4M13.5 12h4"/>',
     conquest: '<path d="M5 21V4M5 4h11l-2 3.5L16 11H5"/><path d="M14 21l3-6 3 6"/>',
     thief: '<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21"/><path d="M7.5 9.5a2.5 2.5 0 0 1 2.5-2"/>',
@@ -1193,9 +1200,11 @@
     if (id === 'alphabet') { const b = store.get('best:alphabet', null); return b ? `Best: <b>${fmtDur(b.secs)}</b>${b.hints ? ` · ${b.hints} hints` : ''}` : 'Not played yet'; }
     if (id === 'stats') { const d = statDays().size; return d ? `Played on <b>${d}</b> ${d === 1 ? 'day' : 'days'}` : 'Play a game to start'; }
     if (id === 'custom') { const n = store.get('customQuizzes', []).length; return n ? `<b>${n}</b> saved ${n === 1 ? 'quiz' : 'quizzes'}` : 'Make your first one'; }
+    if (id === 'worldrun') { const b = store.get('best:worldrun', 0); return b ? `Best: stage <b>${Math.min(b, 12)}</b> of 12${b > 12 ? ' · cleared!' : ''}` : 'Not run yet'; }
     if (id === 'trumps') { const n = tcOwned().length; return n ? `<b>${n}</b> of ${tcAll().length} cards collected` : 'Get your starter pack'; }
     if (id === 'conquest') { const w = Events.data.conquestWins || 0; return w ? `<b>${w}</b> ${w === 1 ? 'victory' : 'victories'}` : 'No victories yet'; }
     if (id === 'thief') { const n = Events.data.thiefCaught || 0; return n ? `<b>${n}</b> ${n === 1 ? 'thief' : 'thieves'} caught` : 'No cases solved yet'; }
+    if (id === 'pilot') { const b = store.get('best:pilot', null); return b ? `Best: <b>${b.score}</b> points · ${b.legs}/5 landings` : 'Not flown yet'; }
     if (id === 'sketch') { const b = store.get('best:sketch', null); return b ? `Best: <b>${b.avg}%</b> average` : 'Not played yet'; }
     if (id === 'puzzle') {
       const o = settings.puzzleOpts, pb = store.get(`best:puzzle:${o.region}:${o.size}`, null);
@@ -1645,9 +1654,11 @@
     if (mode === 'nameall') return startNameAll();
     if (mode === 'puzzle') return startPuzzle();
     if (mode === 'sketch') return startSketch();
+    if (mode === 'pilot') return startPilot();
     if (mode === 'thief') return startThief();
     if (mode === 'conquest') return startConquest();
     if (mode === 'trumps') return showCards();
+    if (mode === 'worldrun') return showRunHome();
     if (mode === 'custom' && !preset) return showCustom();
     if (mode === 'passport') return showPassport();
     if (mode === 'tour' && !preset) return showTour();
@@ -3850,6 +3861,225 @@
   }
 
   // =====================================================================
+  // World Run — a roguelike: 12 stages, hearts, coins, shops, bosses
+  // =====================================================================
+  const WR_STAGES = 12, WR_BOSS = [4, 8, 12], WR_SHOP_AFTER = [3, 6, 9];
+  const WR_PERKS = [
+    ['heart', '❤️', 'Tough traveller', 'Start every run with 4 hearts instead of 3', 15],
+    ['coins', '🪙', 'Coin magnet', 'Earn 50% more coins', 10],
+    ['hint', '💡', 'Packed a map', 'Start every run with a free hint', 8],
+    ['shield', '🛡️', 'Travel insurance', 'Start every run with a shield', 12],
+    ['revive', '🔁', 'Second wind', 'Once per run, come back with 1 heart when you hit zero', 25]
+  ];
+  const WR_SHOP = [
+    ['heart', '❤️', 'Extra heart', 'Patch yourself up', 25],
+    ['hint', '💡', 'Hint', 'Removes two wrong answers', 12],
+    ['shield', '🛡️', 'Shield', 'Blocks the next wrong answer', 18],
+    ['skip', '⏭️', 'Skip ticket', 'Skip a question without losing a heart', 15]
+  ];
+  const WR_EVENTS = [
+    ['tailwind', '🌬️', 'Tailwind!', 'A strong tailwind gets you there early. The airline pays you back.', r => { r.coins += 15; return '+15 coins'; }],
+    ['lucky', '🍀', 'Lucky find', 'You find a forgotten travel kit under your seat.', r => { r.shield++; return '+1 shield'; }],
+    ['market', '🧭', 'Local guide', 'A friendly guide shares some tips.', r => { r.hint++; return '+1 hint'; }],
+    ['storm', '⛈️', 'Storm ahead', 'Turbulence! The next stage is harder.', r => { r.storm = true; return 'Next stage on hard'; }],
+    ['luggage', '🧳', 'Lost luggage', 'The airline lost your bag…', r => { const lost = Math.min(r.coins, 12); r.coins -= lost; return lost ? `−${lost} coins` : 'Luckily you had nothing to lose'; }],
+    ['pickpocket', '🫳', 'Pickpocket', 'Someone helped themselves to your pockets.', r => { if (r.hint) { r.hint--; return '−1 hint'; } const lost = Math.min(r.coins, 8); r.coins -= lost; return lost ? `−${lost} coins` : 'Nothing to take!'; }]
+  ];
+  const wrPerks = () => store.get('runPerks', { stars: 0, owned: [] });
+  const wrHas = k => wrPerks().owned.includes(k);
+  let wr = null;
+  function showRunHome() {
+    stopTimers(); game = null; wr = null;
+    showScreen('worldrun');
+    const p = wrPerks(), best = store.get('best:worldrun', 0);
+    $('#wrTop').hidden = true;
+    $('#wrBox').innerHTML = `<div class="wr-home">
+      <p class="wr-lead">Travel through <b>12 stages</b> of questions. A wrong answer costs a heart — lose them all and the run is over. Bosses wait at stages 4, 8 and 12 (beat one to heal a heart), and there’s a shop every three stages.</p>
+      <div class="wr-starsline"><span>⭐ <b>${p.stars}</b> stars to spend</span><span class="muted">${best ? `Best run: stage ${Math.min(best, 12)}${best > 12 ? ' — cleared!' : ''}` : 'Earn stars by clearing stages'}</span></div>
+      <h3 class="wr-h">Perks <small class="muted">— permanent, for every run</small></h3>
+      <div class="wr-shop">${WR_PERKS.map(([k, ic, name, desc, cost]) => {
+        const own = p.owned.includes(k);
+        return `<button class="wr-item ${own ? 'owned' : ''}" data-perk="${k}" ${own || p.stars < cost ? 'disabled' : ''}><span class="wr-ic">${ic}</span><b>${name}</b><small>${desc}</small><em>${own ? '✓ Owned' : `⭐ ${cost}`}</em></button>`;
+      }).join('')}</div>
+      <button class="btn primary wr-start" id="wrStart">Start a run</button></div>`;
+    $$('[data-perk]', $('#wrBox')).forEach(b => b.onclick = () => {
+      const k = b.dataset.perk, perk = WR_PERKS.find(x => x[0] === k), q = wrPerks();
+      if (q.owned.includes(k) || q.stars < perk[4]) return;
+      q.stars -= perk[4]; q.owned.push(k); store.set('runPerks', q);
+      Sound.play('streak'); toast(`${perk[1]} ${perk[2]} unlocked!`);
+      showRunHome();
+    });
+    $('#wrStart').onclick = startRun;
+  }
+  function startRun() {
+    wr = { stage: 0, hearts: wrHas('heart') ? 4 : 3, maxHearts: wrHas('heart') ? 4 : 3, coins: 0, hint: wrHas('hint') ? 1 : 0, shield: wrHas('shield') ? 1 : 0, skip: 0,
+      revive: wrHas('revive'), used: [], right: 0, wrong: 0, bosses: 0, start: Date.now(), log: [], storm: false };
+    $('#wrTop').hidden = false;
+    wrNextStage();
+  }
+  function wrHud() {
+    $('#wrTrack').innerHTML = Array.from({ length: WR_STAGES }, (_, i) => {
+      const n = i + 1, cls = n <= wr.stage - (wr.inStage ? 1 : 0) ? 'done' : n === wr.stage ? 'now' : '';
+      return `<i class="${cls} ${WR_BOSS.includes(n) ? 'boss' : ''}" title="Stage ${n}${WR_BOSS.includes(n) ? ' — boss' : ''}">${WR_BOSS.includes(n) ? '💀' : n}</i>`;
+    }).join('');
+    $('#wrHearts').innerHTML = '❤️'.repeat(Math.max(0, wr.hearts)) + '<span class="wr-empty">♡</span>'.repeat(Math.max(0, wr.maxHearts - wr.hearts));
+    $('#wrCoins').textContent = wr.coins;
+    $('#wrItems').innerHTML = [['hint', '💡'], ['shield', '🛡️'], ['skip', '⏭️']].map(([k, ic]) => `<span class="${wr[k] ? '' : 'none'}" title="${k}">${ic} ${wr[k]}</span>`).join('');
+  }
+  function wrPickCountry(stage) {
+    const pool = regionPool().filter(c => !wr.used.includes(c));
+    const byPop = pool.slice().sort((a, b) => (b.pop || 0) - (a.pop || 0));
+    const cut = stage <= 4 ? 50 : stage <= 8 ? 110 : byPop.length;
+    const c = pick(byPop.slice(0, Math.max(8, cut)));
+    wr.used.push(c);
+    return c;
+  }
+  function wrNextStage() {
+    if (wr.stage >= WR_STAGES) return wrEnd(true);
+    // the shop comes after stages 3, 6 and 9; a random event before some stages
+    if (WR_SHOP_AFTER.includes(wr.stage) && !wr.shopped) { wr.shopped = true; return wrShop(); }
+    wr.shopped = false;
+    if (wr.stage > 0 && !wr.evented && Math.random() < 0.4) { wr.evented = true; return wrEvent(); }
+    wr.evented = false;
+    wr.stage++; wr.inStage = true;
+    const boss = WR_BOSS.includes(wr.stage);
+    const diff = boss || wr.storm ? 'hard' : wr.stage <= 4 ? 'easy' : wr.stage <= 8 ? 'normal' : 'hard';
+    const stormed = wr.storm; wr.storm = false;
+    const n = boss ? 5 : 3;
+    const qs = [];
+    if (boss) {
+      for (let i = 0; i < n; i++) { const c = wrPickCountry(12); qs.push(miniQ(c, null, 'hard', ['capital', 'currency', 'language', 'neighbour', 'flag'])); }
+    } else {
+      const c = wrPickCountry(wr.stage);
+      const types = shuffle(Object.keys(MINI_TYPES).filter(t => MINI_TYPES[t](c)));
+      for (let i = 0; i < n; i++) qs.push(miniQ(c, types[i % types.length], diff));
+    }
+    wr.qs = qs; wr.qi = 0; wr.stageWrong = 0; wr.boss = boss;
+    wrHud();
+    const c = qs[0].c;
+    $('#wrBox').innerHTML = `<div class="wr-intro ${boss ? 'boss' : ''}">
+      <p class="eyebrow">Stage ${wr.stage} of ${WR_STAGES}${stormed ? ' · ⛈️ stormy' : ''}</p>
+      ${boss ? `<div class="wr-bossic">💀</div><h2>Boss stage!</h2><p>Five hard questions from all over the world. Survive them for a big coin bonus.</p>`
+        : `<img class="wr-flag" src="${flagUrl(c)}" alt=""><h2>Next stop: ${esc(c.n)}</h2><p>Three questions about ${esc(c.n)}. ${diff === 'hard' ? 'These ones are tough.' : ''}</p>`}
+      <button class="btn primary" id="wrGo">${boss ? 'Fight!' : 'Land'}</button></div>`;
+    $('#wrGo').onclick = wrAsk;
+  }
+  function wrAsk() {
+    const q = wr.qs[wr.qi];
+    const box = $('#wrBox');
+    box.innerHTML = `<div class="wr-q"></div><div class="wr-use">
+      <button class="btn ghost small" id="wrUseHint" ${wr.hint ? '' : 'disabled'}>💡 Use hint (${wr.hint})</button>
+      <button class="btn ghost small" id="wrUseSkip" ${wr.skip ? '' : 'disabled'}>⏭️ Skip (${wr.skip})</button>
+      ${wr.shield ? `<span class="wr-shielded">🛡️ Shield ready</span>` : ''}</div>`;
+    const title = `${wr.boss ? '💀 Boss · ' : ''}Question ${wr.qi + 1} of ${wr.qs.length}`;
+    let answered = false;
+    miniRender($('.wr-q', box), q, ok => wrAnswered(ok, q), { title, mode: 'worldrun', delay: 1000 });
+    $('.wr-q .mini-opts', box).addEventListener('click', () => { answered = true; $('#wrUseHint').disabled = true; $('#wrUseSkip').disabled = true; }, true);
+    $('#wrUseHint').onclick = () => {
+      if (!wr.hint || answered) return;
+      wr.hint--; wrHud();
+      const wrongs = shuffle($$('.mini-opt', box).filter((b, i) => !q.options[i].right && !b.disabled)).slice(0, 2);
+      wrongs.forEach(b => { b.disabled = true; b.classList.add('gone'); });
+      $('#wrUseHint').disabled = true; $('#wrUseHint').textContent = `💡 Used`;
+    };
+    $('#wrUseSkip').onclick = () => {
+      if (!wr.skip || answered) return;
+      answered = true; wr.skip--; wr.log.push([q, 'skip']);
+      wrMoveOn();
+    };
+  }
+  function wrAnswered(ok, q) {
+    if (ok) { wr.right++; wr.log.push([q, 'right']); }
+    else {
+      wr.wrong++; wr.stageWrong++; wr.log.push([q, 'wrong']);
+      if (wr.shield) { wr.shield--; toast('🛡️ Your shield blocked that one!'); }
+      else {
+        wr.hearts--;
+        $('#wrHearts').classList.remove('hit'); void $('#wrHearts').offsetWidth; $('#wrHearts').classList.add('hit');
+      }
+      if (wr.hearts <= 0 && wr.revive) { wr.revive = false; wr.hearts = 1; toast('🔁 Second wind! You’re back with one heart.'); }
+    }
+    wrHud();
+    if (wr.hearts <= 0) return wrEnd(false);
+    wrMoveOn();
+  }
+  function wrMoveOn() {
+    wr.qi++;
+    if (wr.qi < wr.qs.length) return wrAsk();
+    // stage cleared
+    wr.inStage = false;
+    const mult = wrHas('coins') ? 1.5 : 1, perfect = wr.stageWrong === 0;
+    const earned = Math.round(((wr.boss ? 30 : 10) + (perfect ? 5 : 0) + wr.stage) * mult);
+    wr.coins += earned;
+    let healed = false;
+    if (wr.boss) { wr.bosses++; Events.inc('runBosses'); if (wr.hearts < wr.maxHearts) { wr.hearts++; healed = true; } }
+    Sound.play(wr.boss ? 'streak' : 'soft');
+    if (wr.boss) Confetti.burst(60);
+    wrHud();
+    if (wr.stage >= WR_STAGES) return wrEnd(true);
+    $('#wrBox').innerHTML = `<div class="wr-intro"><p class="eyebrow">Stage ${wr.stage} cleared</p>
+      <h2>${wr.boss ? 'Boss defeated! 💀' : perfect ? 'Flawless! ✨' : 'Made it!'}</h2>
+      <p class="wr-earn">+${earned} 🪙${perfect ? ' <small>(includes a +5 perfect bonus)</small>' : ''}</p>${healed ? '<p>❤️ Beating the boss healed one heart.</p>' : ''}
+      <button class="btn primary" id="wrGo">Onwards →</button></div>`;
+    $('#wrGo').onclick = wrNextStage;
+  }
+  function wrEvent() {
+    const ev = pick(WR_EVENTS), result = ev[4](wr);
+    wrHud();
+    const good = ['tailwind', 'lucky', 'market'].includes(ev[0]);
+    Sound.play(good ? 'good' : 'bad');
+    $('#wrBox').innerHTML = `<div class="wr-intro wr-event ${good ? 'good' : 'bad'}"><p class="eyebrow">Random event</p>
+      <div class="wr-bossic">${ev[1]}</div><h2>${ev[2]}</h2><p>${ev[3]}</p><p class="wr-earn">${result}</p>
+      <button class="btn primary" id="wrGo">Continue</button></div>`;
+    $('#wrGo').onclick = wrNextStage;
+  }
+  function wrShop() {
+    wrHud();
+    const draw = () => {
+      $('#wrBox').innerHTML = `<div class="wr-intro"><p class="eyebrow">Airport shop</p><h2>Spend your coins</h2><p>You have <b>${wr.coins} 🪙</b>.</p>
+        <div class="wr-shop">${WR_SHOP.map(([k, ic, name, desc, cost]) => {
+          const full = k === 'heart' && wr.hearts >= wr.maxHearts + 1;
+          return `<button class="wr-item" data-buy="${k}" ${wr.coins < cost || full ? 'disabled' : ''}><span class="wr-ic">${ic}</span><b>${name}</b><small>${full ? 'You’re at full health' : desc}</small><em>🪙 ${cost}</em></button>`;
+        }).join('')}</div>
+        <button class="btn primary" id="wrGo">Leave the shop →</button></div>`;
+      $$('[data-buy]', $('#wrBox')).forEach(b => b.onclick = () => {
+        const it = WR_SHOP.find(x => x[0] === b.dataset.buy);
+        if (wr.coins < it[4]) return;
+        wr.coins -= it[4];
+        if (it[0] === 'heart') { wr.hearts++; if (wr.hearts > wr.maxHearts) wr.maxHearts = wr.hearts; } else wr[it[0]]++;
+        Sound.play('soft'); wrHud(); draw();
+      });
+      $('#wrGo').onclick = wrNextStage;
+    };
+    draw();
+  }
+  function wrEnd(won) {
+    const r = wr, secs = Math.round((Date.now() - r.start) / 1000);
+    const cleared = won ? WR_STAGES : r.stage - 1;
+    const stars = cleared + (won ? 5 : 0) + r.bosses * 2;
+    const p = wrPerks(); p.stars += stars; store.set('runPerks', p);
+    const best = store.get('best:worldrun', 0), score = won ? WR_STAGES + 1 : r.stage, isBest = score > best;
+    if (isBest) store.set('best:worldrun', score);
+    Stats.game('worldrun', secs); Events.addMode('worldrun'); if (won) Events.inc('runWins');
+    Sound.play(won ? 'done' : 'bad'); if (won) Confetti.burst(120);
+    XP.add(8 + cleared * 3 + r.bosses * 5);
+    $('#wrTop').hidden = true;
+    $('#rMode').textContent = 'World Run';
+    $('#rTitle').textContent = won ? 'You conquered the World Run! 🌍' : `Out of hearts on stage ${r.stage}${WR_BOSS.includes(r.stage) ? ' — the boss got you' : ''}.`;
+    $('#rBadges').innerHTML = (isBest && best ? '<span class="r-badge">New best run</span>' : '') + `<span class="r-badge">+${stars} ⭐ for perks</span>`;
+    $('#rStats').innerHTML = [[`${cleared}/${WR_STAGES}`, 'stages'], [r.bosses, r.bosses === 1 ? 'boss beaten' : 'bosses beaten'], [r.coins, 'coins left'], [fmtDur(secs), 'time']]
+      .map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    const miss = r.log.filter(x => x[1] === 'wrong');
+    $('#mistakesTitle').textContent = miss.length ? 'Questions you missed' : 'No mistakes!';
+    $('#rMistakes').innerHTML = miss.map(([q]) => `<li><img src="${flagUrl(q.c)}" alt="" style="width:30px;height:22px;border-radius:3px;object-fit:cover"><div><b>${esc(q.prompt)}</b><span>${esc(q.correct)}</span></div></li>`).join('');
+    setResultButtons({ again: ['New run', showRunHome] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+  }
+  $('#wrQuit').onclick = () => { wr = null; goHome(); };
+
+  // =====================================================================
   // Country Cards — collect them, battle with them (Top Trumps)
   // =====================================================================
   const TC_STATS = [
@@ -4325,6 +4555,212 @@
       Achievements.check(); Unlocks.check();
     }, 2400);
   }
+
+  // =====================================================================
+  // Pilot — fly a plane around the globe
+  // =====================================================================
+  const PL = { speed: 430, turn: 80, land: 100, sight: 700, legs: 5 };   // km per second, degrees per second, km
+  let pl = null, plGeo = null;
+  function plPrepareGeo() {
+    if (plGeo || !window.WORLD_TOPO) return plGeo;
+    const thin = (ring, tol) => { const out = [ring[0]]; for (let i = 1; i < ring.length - 1; i++) { const a = out[out.length - 1], b = ring[i]; if (Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) > tol) out.push(b); } out.push(ring[ring.length - 1]); return out; };
+    const land = topojson.merge(WORLD_TOPO, WORLD_TOPO.objects.countries.geometries);
+    land.coordinates = land.coordinates.map(poly => {
+      const t = poly.map(r => thin(r, 0.12)).filter(r => r.length >= 4);
+      const ok = p => p.length && d3.geoArea({ type: 'Polygon', coordinates: p }) < 2 * Math.PI;
+      return ok(t) ? t : ok(poly) ? poly : null;   // thinning can flip a tiny ring inside out — fall back to the full outline
+    }).filter(Boolean);
+    const borders = topojson.mesh(WORLD_TOPO, WORLD_TOPO.objects.countries, (a, b) => a !== b);
+    borders.coordinates = borders.coordinates.map(l => thin(l, 0.12));
+    plGeo = { land, borders, grat: d3.geoGraticule10() };
+    return plGeo;
+  }
+  function plDest([lon, lat], brg, km) {
+    const d = km / 6371, t = toRad(brg), f1 = toRad(lat), l1 = toRad(lon);
+    const f2 = Math.asin(Math.sin(f1) * Math.cos(d) + Math.cos(f1) * Math.sin(d) * Math.cos(t));
+    const l2 = l1 + Math.atan2(Math.sin(t) * Math.sin(d) * Math.cos(f1), Math.cos(d) - Math.sin(f1) * Math.sin(f2));
+    return [((l2 * 180 / Math.PI + 540) % 360) - 180, f2 * 180 / Math.PI];
+  }
+  function plPickTarget(from, used) {
+    const pool = regionPool().filter(c => c.cap && c.c && !used.includes(c));
+    const near = pool.filter(c => { const d = haversine(from, c.cap); return d > 1200 && d < 5200; });
+    return pick(near.length ? near : pool.length ? pool : ACTIVE.filter(c => c.cap && !used.includes(c)));
+  }
+  function startPilot() {
+    stopTimers(); game = null;
+    if (!plPrepareGeo()) { toast('The map could not load.'); return; }
+    const start = pick(regionPool().filter(c => c.cap && c.c));
+    pl = { pos: start.cap.slice(), heading: Math.random() * 360, from: start, used: [start], leg: 0, score: 0, landed: 0, trail: [], keys: {}, state: 'ready', start: Date.now(), hints: 0, legHints: 0 };
+    showScreen('pilot');
+    plResize();
+    plNewLeg();
+  }
+  function plNewLeg() {
+    const t = plPickTarget(pl.pos, pl.used);
+    pl.target = t; pl.used.push(t);
+    const dist = haversine(pl.pos, t.cap);
+    pl.fuelMax = dist * 1.9 + 1100; pl.fuel = pl.fuelMax; pl.legDist = dist;
+    pl.state = 'ready'; pl.trail = []; pl.hintUntil = 0;
+    $('#plLeg').textContent = `Flight ${pl.leg + 1} of ${PL.legs}`;
+    $('#plTarget').innerHTML = `Fly to <b>${esc(t.c)}</b>, ${esc(t.n)}`;
+    $('#plFlag').src = flagUrl(t);
+    plMsg(`You’re parked in ${esc(pl.from.c)}, ${esc(pl.from.n)}. Steer towards <b>${esc(t.c)}</b> — there are no signposts!`);
+    $('#plGo').hidden = false; $('#plGo').textContent = pl.leg ? 'Take off again' : 'Take off';
+    $('#plHint').disabled = false;
+    plHud(); plDraw();
+  }
+  function plMsg(html) { $('#plMsg').innerHTML = html; $('#plMsg').hidden = !html; }
+  function plHud() {
+    const pct = Math.max(0, pl.fuel / pl.fuelMax);
+    $('#plFuel').textContent = `${Math.round(pct * 100)}%`;
+    $('#plFuelBar').style.width = `${pct * 100}%`;
+    $('#plFuelBar').classList.toggle('low', pct < .2);
+    $('#plScore').textContent = `${pl.score} pts · ${pl.landed} landed`;
+  }
+  function plResize() {
+    const cv = $('#plCanvas'), r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    pl && (pl.dpr = dpr);
+  }
+  window.addEventListener('resize', () => { if (pl && $('#pilot').classList.contains('active')) { plResize(); plDraw(); } });
+  function plColours() {
+    const cs = getComputedStyle($('#pilot'));
+    return { sea: cs.getPropertyValue('--sea').trim() || '#cfe0e6', land: cs.getPropertyValue('--land').trim() || '#efe7d6', border: cs.getPropertyValue('--border').trim() || '#b9ab8f', ink: cs.getPropertyValue('--ink').trim() || '#1d2a38', accent: cs.getPropertyValue('--accent').trim() || '#e4572e', good: cs.getPropertyValue('--good').trim() || '#2a9d6f' };
+  }
+  function plDraw() {
+    if (!pl || !plGeo) return;
+    const cv = $('#plCanvas'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height, dpr = pl.dpr || 1;
+    const col = pl.col || (pl.col = plColours());
+    const proj = d3.geoOrthographic().clipAngle(90).precision(0.7)
+      .scale(Math.min(W, H) * 0.85).translate([W / 2, H * 0.64]).rotate([-pl.pos[0], -pl.pos[1], pl.heading]);
+    const path = d3.geoPath(proj, ctx);
+    ctx.clearRect(0, 0, W, H);
+    ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = col.sea; ctx.fill();
+    ctx.beginPath(); path(plGeo.grat); ctx.strokeStyle = 'rgba(0,0,0,.06)'; ctx.lineWidth = dpr; ctx.stroke();
+    ctx.beginPath(); path(plGeo.land); ctx.fillStyle = col.land; ctx.fill();
+    ctx.beginPath(); path(plGeo.borders); ctx.strokeStyle = col.border; ctx.lineWidth = 0.8 * dpr; ctx.stroke();
+    // trail
+    if (pl.trail.length > 1) { ctx.beginPath(); path({ type: 'LineString', coordinates: pl.trail }); ctx.strokeStyle = col.accent; ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.lineWidth = 2 * dpr; ctx.stroke(); ctx.setLineDash([]); }
+    // the airport, once it's close
+    const toT = haversine(pl.pos, pl.target.cap);
+    if (toT < PL.sight || pl.state === 'landed' || pl.state === 'over') {
+      const xy = proj(pl.target.cap);
+      if (xy) { const pulse = 1 + Math.sin(Date.now() / 180) * .2; ctx.beginPath(); ctx.arc(xy[0], xy[1], 14 * dpr * pulse, 0, Math.PI * 2); ctx.strokeStyle = col.good; ctx.lineWidth = 3 * dpr; ctx.stroke();
+        ctx.beginPath(); ctx.arc(xy[0], xy[1], 4 * dpr, 0, Math.PI * 2); ctx.fillStyle = col.good; ctx.fill();
+        ctx.font = `700 ${13 * dpr}px Inter, system-ui, sans-serif`; ctx.fillStyle = col.ink; ctx.textAlign = 'center'; ctx.fillText(pl.target.c, xy[0], xy[1] - 22 * dpr); }
+    }
+    // radio hint: an arrow towards the target
+    if (Date.now() < pl.hintUntil) {
+      const b = (hcBearing(pl.pos, pl.target.cap) - pl.heading) * Math.PI / 180, cx = W / 2, cy = H * 0.64;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(b); ctx.beginPath(); ctx.moveTo(0, -70 * dpr); ctx.lineTo(10 * dpr, -50 * dpr); ctx.lineTo(-10 * dpr, -50 * dpr); ctx.closePath(); ctx.fillStyle = col.good; ctx.fill(); ctx.restore();
+    }
+    // the plane, always in the same spot, nose up
+    ctx.save(); ctx.translate(W / 2, H * 0.64); ctx.scale(dpr * 1.25, dpr * 1.25);
+    const tilt = pl.keys.left ? -0.22 : pl.keys.right ? 0.22 : 0; ctx.rotate(tilt * .3);
+    ctx.beginPath();
+    ctx.moveTo(0, -16); ctx.bezierCurveTo(2.5, -14, 2.5, -9, 2.5, -5); ctx.lineTo(16, 3); ctx.lineTo(16, 6); ctx.lineTo(2.5, 2.5); ctx.lineTo(2, 10); ctx.lineTo(6, 14); ctx.lineTo(6, 16);
+    ctx.lineTo(0, 14.5); ctx.lineTo(-6, 16); ctx.lineTo(-6, 14); ctx.lineTo(-2, 10); ctx.lineTo(-2.5, 2.5); ctx.lineTo(-16, 6); ctx.lineTo(-16, 3); ctx.lineTo(-2.5, -5); ctx.bezierCurveTo(-2.5, -9, -2.5, -14, 0, -16);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = col.ink; ctx.lineWidth = 1.4; ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 6; ctx.fill(); ctx.shadowColor = 'transparent'; ctx.stroke();
+    ctx.restore();
+  }
+  function plLoop(t) {
+    if (!pl || pl.state !== 'flying' || !$('#pilot').classList.contains('active')) return;
+    const dt = Math.min(0.05, (t - (pl.last || t)) / 1000); pl.last = t;
+    if (pl.keys.left) pl.heading -= PL.turn * dt;
+    if (pl.keys.right) pl.heading += PL.turn * dt;
+    const km = PL.speed * dt, before = pl.pos;
+    const next = plDest(before, pl.heading, km);
+    pl.heading = (hcBearing(next, before) + 180) % 360;   // keep flying straight along the great circle
+    pl.pos = next; pl.fuel -= km;
+    if (!pl.trail.length || haversine(pl.trail[pl.trail.length - 1], next) > 40) pl.trail.push(next);
+    const toT = haversine(next, pl.target.cap);
+    if (toT < PL.land) return plLand();
+    if (pl.fuel <= 0) return plCrash();
+    if (toT < PL.sight && !pl.sighted) { pl.sighted = true; plMsg(`🛬 ${esc(pl.target.c)} in sight — fly over the green ring to land!`); }
+    if (toT >= PL.sight && pl.sighted) { pl.sighted = false; plMsg(''); }
+    plHud(); plDraw();
+    requestAnimationFrame(plLoop);
+  }
+  function plTakeOff() {
+    if (!pl || pl.state !== 'ready') return;
+    pl.state = 'flying'; pl.last = 0; pl.sighted = false;
+    $('#plGo').hidden = true; plMsg('');
+    requestAnimationFrame(plLoop);
+  }
+  function plLand() {
+    pl.state = 'landed';
+    const pct = Math.max(0, pl.fuel / pl.fuelMax), pts = Math.round(60 + pct * 140) - pl.legHints * 25;
+    pl.score += Math.max(20, pts); pl.landed++; pl.leg++;
+    Progress.record(pl.target, true); Stats.answer('pilot', true);
+    Sound.play('good'); Confetti.burst(50);
+    pl.pos = pl.target.cap.slice(); pl.from = pl.target; pl.legHints = 0;
+    plHud(); plDraw();
+    if (pl.leg >= PL.legs) { plMsg(`🛬 Perfect landing in <b>${esc(pl.target.c)}</b>! That’s all five flights.`); return plEnd(true); }
+    plMsg(`🛬 Perfect landing in <b>${esc(pl.target.c)}</b>! +${Math.max(20, pts)} points with ${Math.round(pct * 100)}% fuel left.`);
+    $('#plGo').hidden = false; $('#plGo').textContent = 'Next flight →';
+    $('#plGo').onclick = () => { $('#plGo').onclick = plTakeOff; plNewLeg(); };
+  }
+  function plCrash() {
+    pl.state = 'over';
+    Progress.record(pl.target, false); Stats.answer('pilot', false);
+    Sound.play('bad');
+    plHud(); plDraw();
+    plMsg(`⛽ Out of fuel! ${esc(pl.target.c)} was ${Math.round(haversine(pl.pos, pl.target.cap)).toLocaleString('en-US')} km away — the green ring shows where.`);
+    plEnd(false);
+  }
+  function plEnd(all) {
+    const secs = Math.round((Date.now() - pl.start) / 1000);
+    Stats.game('pilot', secs); Events.addMode('pilot'); Events.max('pilotLegs', pl.landed);
+    const best = store.get('best:pilot', null), isBest = !best || pl.score > best.score;
+    if (isBest) store.set('best:pilot', { score: pl.score, legs: pl.landed });
+    if (all) Sound.play('done');
+    const g = pl;
+    $('#plGo').hidden = false; $('#plGo').textContent = 'See results →';
+    $('#plGo').onclick = () => {
+      $('#plGo').onclick = plTakeOff;
+      $('#rMode').textContent = 'Pilot';
+      $('#rTitle').textContent = all ? 'Five perfect landings!' : g.landed ? `${g.landed} ${g.landed === 1 ? 'landing' : 'landings'} before the tank ran dry.` : 'Grounded on the first flight!';
+      $('#rBadges').innerHTML = isBest && best ? '<span class="r-badge">New best score</span>' : '';
+      $('#rStats').innerHTML = [[g.score, 'points'], [`${g.landed}/${PL.legs}`, 'landings'], [g.hints, g.hints === 1 ? 'radio call' : 'radio calls'], [fmtDur(secs), 'time']]
+        .map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+      $('#mistakesTitle').textContent = 'Your flights';
+      $('#rMistakes').innerHTML = g.used.slice(1).map((c, k) => `<li><img src="${flagUrl(c)}" alt="" style="width:30px;height:22px;border-radius:3px;object-fit:cover"><div><b>${esc(c.c)}, ${esc(c.n)}</b><span>${k < g.landed ? 'landed' : 'didn’t make it'}</span></div></li>`).join('');
+      setResultButtons({ again: ['Fly again', startPilot] });
+      $('#mistakesBtn').hidden = true;
+      showScreen('results');
+      XP.add(10 + g.landed * 8);
+      Achievements.check(); Unlocks.check();
+    };
+  }
+  $('#plGo').onclick = plTakeOff;
+  $('#plHint').onclick = () => {
+    if (!pl || pl.state !== 'flying') { toast('Take off first!'); return; }
+    pl.fuel -= pl.fuelMax * 0.12; pl.hints++; pl.legHints = (pl.legHints || 0) + 1;
+    pl.hintUntil = Date.now() + 3500;
+    plMsg(`📻 Tower: “${esc(pl.target.c)} is to your ${HC_DIRS[Math.round(hcBearing(pl.pos, pl.target.cap) / 45) % 8]}.” (−12% fuel)`);
+    plHud();
+  };
+  $('#plQuit').onclick = () => { if (pl) pl.state = 'over'; goHome(); };
+  const plHold = (id, key) => {
+    const b = $(id);
+    const on = e => { e.preventDefault(); if (pl) { pl.keys[key] = true; if (pl.state === 'ready') plTakeOff(); } };
+    const off = () => { if (pl) pl.keys[key] = false; };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+  };
+  plHold('#plLeft', 'left'); plHold('#plRight', 'right');
+  document.addEventListener('keydown', e => {
+    if (!pl || !$('#pilot').classList.contains('active')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') { pl.keys.left = true; e.preventDefault(); }
+    else if (k === 'arrowright' || k === 'd') { pl.keys.right = true; e.preventDefault(); }
+    else if ((k === ' ' || k === 'enter') && !$('#plGo').hidden) { e.preventDefault(); $('#plGo').click(); }
+  });
+  document.addEventListener('keyup', e => {
+    if (!pl) return;
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') pl.keys.left = false;
+    if (k === 'arrowright' || k === 'd') pl.keys.right = false;
+  });
 
   // =====================================================================
   // Sketch It — draw a country from memory
