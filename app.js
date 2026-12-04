@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.9.0';
+  const APP_VERSION = '2.9.1';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -796,7 +796,12 @@
       const simplify = (f, tol) => {
         const g = f.geometry; if (!g) return f;
         const polys = (g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates])
-          .map(poly => poly.map(r => thin(r, tol)).filter(Boolean)).filter(p => p.length);
+          .map(poly => {
+            const t = poly.map(r => thin(r, tol)).filter(Boolean);
+            // thinning can turn a shape inside out (it then covers the whole globe) — keep the full outline for those
+            const ok = q => q.length && d3.geoArea({ type: 'Polygon', coordinates: q }) < 2 * Math.PI;
+            return ok(t) ? t : poly;
+          }).filter(p => p.length);
         return { type: 'Feature', geometry: polys.length ? { type: 'MultiPolygon', coordinates: polys } : g };
       };
       this.allFeats.forEach(f => { f.lo = simplify(f, 0.6); f.mid = simplify(f, 0.15); });

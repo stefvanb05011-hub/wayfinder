@@ -3,6 +3,9 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.9.1', date: '2026-12-04', title: 'Globe fix', items: [
+    ['Fixed the 3D globe: while spinning or zooming, a few countries (like Canada and Australia) could cover the whole globe, so the sea turned the same colour as land.', null]
+  ] },
   { v: '2.9.0', date: '2026-12-04', title: 'Take off & run', items: [
     ['Pilot: fly a plane around a 3D globe and land in the right capitals. No signposts and limited fuel — radio the tower if you get lost.', 'mode:pilot'],
     ['World Run: a roguelike run of 12 stages with hearts, coins, an airport shop, random events and three bosses.', 'mode:worldrun'],
