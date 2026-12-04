@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.9.1';
+  const APP_VERSION = '2.10.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -552,6 +552,8 @@
     ['pilot5', 'Ace pilot', 'Land all 5 flights in Pilot', x => (x.e.pilotLegs || 0) >= 5],
     ['run1', 'Globetrotter', 'Clear all 12 stages of World Run', x => (x.e.runWins || 0) >= 1],
     ['runboss', 'Boss slayer', 'Beat a boss in World Run', x => (x.e.runBosses || 0) >= 1],
+    ['tm3', 'Time traveller', 'Get 3 stars in an era of Time Machine', x => (x.e.tmFull || 0) >= 1],
+    ['tmall', 'Historian', 'Get 3 stars in every era of Time Machine', x => (x.e.tmFull || 0) >= 5],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -1073,6 +1075,7 @@
     passport: { group: 'study', title: 'Passport', tag: 'Stamps', blurb: 'Collect a stamp for every country you master. Fill the whole book.' },
     langDetective: { group: 'topics', type: 'langGuess', title: 'Language Detective', tag: 'Type it', blurb: 'A sentence in its own writing system — Japanese, Arabic, Amharic, Thai… Type which language it is.' },
     features: { group: 'learn', type: 'feature', title: 'Rivers, Mountains & Seas', tag: 'Map', allRegions: true, blurb: 'Find the Nile, the Alps, the Sahara, the Caspian Sea and more on the map.' },
+    timemachine: { group: 'learn', title: 'Time Machine', tag: 'History', blurb: 'Travel back in time: countries that no longer exist, old names and borders that changed. Five eras from 1900 to today.' },
     outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     courses: { group: 'learn', title: 'Courses', tag: 'Learn step by step', allRegions: true, blurb: 'Short learning paths like the Balkans or the Caribbean. Study 5 countries, then a quiz — and earn a badge for each course.' },
     cards: { group: 'learn', type: 'card', title: 'Study Cards', tag: 'Flashcards', blurb: 'Flip through flags and capitals. Mark what you knew — it feeds your progress.' },
@@ -1130,6 +1133,7 @@
     closer: '<circle cx="12" cy="12" r="2"/><circle cx="4" cy="6" r="1.8"/><circle cx="20" cy="18" r="1.8"/><path d="M5.5 7.2l5 3.5M13.6 13.3l5 3.5" stroke-dasharray="2 2"/>',
     passport: '<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><circle cx="12" cy="10" r="3.5"/><path d="M8.5 10h7M12 6.5c1.3 1 1.3 6 0 7M12 6.5c-1.3 1-1.3 6 0 7M8.5 17h7"/>',
     features: '<path d="M2 19l6-10 4 6 3-4 7 8z"/><path d="M3 22c3-1.5 5 1.5 9 0s6 1.5 9 0"/>',
+    timemachine: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
     outline: '<path d="M6 4l5 2 4-1 4 4-1 5 2 4-5 2-4-2-5 2-2-5 2-4z" stroke-dasharray="2.5 2"/>',
     cards: '<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
     explore: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -1200,6 +1204,7 @@
     if (id === 'profile') return `<b>${Object.keys(Achievements.got).length}</b> of ${ACHIEVEMENTS.length} unlocked · level ${XP.info().lvl}`;
     if (id === 'cards') return 'No score — mark what you know';
     if (id === 'passport') return `<b>${ACTIVE.filter(c => Progress.data[c.a2] && Progress.data[c.a2].m).length}</b> of ${ACTIVE.length} stamps collected`;
+    if (id === 'timemachine') { const b = store.get('tm:best', {}), eras = TM_ERAS.filter(e => e.id !== 'mixed'), st = eras.reduce((n, e) => n + tmStars(b[e.id] || 0), 0); return st ? `<b>${st}</b> of ${eras.length * 3} stars` : `${eras.length} eras to explore`; }
     if (id === 'courses') { const d = COURSES.filter(courseDone).length; return d ? `<b>${d}</b> of ${COURSES.length} courses finished` : `${COURSES.length} courses to explore`; }
     if (id === 'travels') { const n = Travels.count('v'); return n ? `<b>${n}</b> ${n === 1 ? 'country' : 'countries'} visited` : 'Start your travel map'; }
     if (id === 'alphabet') { const b = store.get('best:alphabet', null); return b ? `Best: <b>${fmtDur(b.secs)}</b>${b.hints ? ` · ${b.hints} hints` : ''}` : 'Not played yet'; }
@@ -1654,6 +1659,7 @@
     if (mode === 'stats') return showStats();
     if (mode === 'travels') return showTravels();
     if (mode === 'courses') return showCourses();
+    if (mode === 'timemachine') return showTimeHome();
     if (mode === 'alphabet') return startAlphabet();
     if (mode === 'profile') return showProfile();
     if (mode === 'nameall') return startNameAll();
@@ -3864,6 +3870,267 @@
       setTimeout(() => onAnswer(o.right, q), opts.delay ?? 900);
     };
   }
+
+  // =====================================================================
+  // Time Machine — countries and names from the past
+  // =====================================================================
+  // [old name, modern a2 codes, from, to (year it changed), era, kind, fact, noWhen]
+  // kind: rename (same land, new name) · split (one country became several) · merge · part (now part of a bigger country) · city
+  const TM_DATA = [
+    // --- Recent (1990 – today)
+    ['Swaziland', ['sz'], 1968, 2018, 'recent', 'rename', 'King Mswati III renamed the country Eswatini in 2018, on the 50th anniversary of independence. It means “land of the Swazi”.'],
+    ['Macedonia', ['mk'], 1991, 2019, 'recent', 'rename', 'It became North Macedonia in 2019 after the Prespa Agreement with Greece, which has its own region called Macedonia.'],
+    ['Czech Republic', ['cz'], 1993, 2016, 'recent', 'rename', 'In 2016 the country registered “Czechia” as its official short name with the United Nations. “Czech Republic” is still its full name.'],
+    ['Cape Verde', ['cv'], 1975, 2013, 'recent', 'rename', 'In 2013 the islands asked the world to use the Portuguese name, Cabo Verde, instead of translating it.'],
+    ['Zaire', ['cd'], 1971, 1997, 'recent', 'rename', 'Dictator Mobutu named the country Zaire in 1971. When he was overthrown in 1997 it became the Democratic Republic of the Congo.'],
+    ['East Timor', ['tl'], 1975, 2002, 'recent', 'rename', 'A Portuguese colony, then occupied by Indonesia from 1975 to 1999. It became independent in 2002 as Timor-Leste — “leste” means “east” in Portuguese.'],
+    ['Serbia and Montenegro', ['rs', 'me'], 2003, 2006, 'recent', 'split', 'The last piece of Yugoslavia. Montenegro voted for independence in 2006 and the two split peacefully.'],
+    ['Burma', ['mm'], 1948, 1989, 'recent', 'rename', 'The military government changed the English name to Myanmar in 1989. Some countries still say Burma.'],
+    ['Kampuchea', ['kh'], 1975, 1989, 'recent', 'rename', 'Under the Khmer Rouge the country was called Democratic Kampuchea. The name Cambodia came back in 1989.'],
+    // --- Cold War (1945 – 1991)
+    ['Soviet Union', ['ru', 'ua', 'by', 'md', 'ee', 'lv', 'lt', 'ge', 'am', 'az', 'kz', 'uz', 'tm', 'kg', 'tj'], 1922, 1991, 'cold', 'split', 'The USSR was the biggest country ever on the map. In 1991 it broke into 15 independent countries, with Russia the largest.'],
+    ['Yugoslavia', ['si', 'hr', 'ba', 'rs', 'me', 'mk', 'xk'], 1918, 1992, 'cold', 'split', 'Yugoslavia means “land of the South Slavs”. It broke apart in the 1990s, partly through war, into seven countries (counting Kosovo).'],
+    ['Czechoslovakia', ['cz', 'sk'], 1918, 1993, 'cold', 'split', 'On 1 January 1993 it split peacefully into Czechia and Slovakia — people call it the “Velvet Divorce”.'],
+    ['East Germany', ['de'], 1949, 1990, 'cold', 'part', 'East Germany (the GDR) was a communist state with East Berlin as capital. The Berlin Wall fell in 1989 and Germany reunited in 1990.'],
+    ['West Germany', ['de'], 1949, 1990, 'cold', 'part', 'West Germany had the small city of Bonn as its capital. After reunification in 1990, Berlin became the capital again.'],
+    ['North Yemen', ['ye'], 1962, 1990, 'cold', 'part', 'North Yemen (capital Sanaa) and South Yemen joined together as one Yemen in 1990.'],
+    ['South Yemen', ['ye'], 1967, 1990, 'cold', 'part', 'South Yemen, with Aden as its capital, was the only communist country in the Arab world. It joined North Yemen in 1990.'],
+    ['United Arab Republic', ['eg', 'sy'], 1958, 1961, 'cold', 'merge', 'Egypt and Syria joined into one country in 1958, but Syria left again in 1961.'],
+    ['East Pakistan', ['bd'], 1955, 1971, 'cold', 'rename', 'Pakistan used to have two parts, 1,600 km apart. After a war in 1971 the eastern part became independent as Bangladesh.'],
+    ['Dahomey', ['bj'], 1960, 1975, 'cold', 'rename', 'Named after an old West African kingdom. In 1975 it became Benin, after the Bight of Benin, the bay along its coast.'],
+    ['Upper Volta', ['bf'], 1960, 1984, 'cold', 'rename', 'Named after the Volta river. President Thomas Sankara renamed it Burkina Faso in 1984: “land of upright people”.'],
+    // --- Decolonisation (1950s – 1980s)
+    ['Gold Coast', ['gh'], 1867, 1957, 'colonies', 'rename', 'A British colony named after its gold. In 1957 it became independent as Ghana, named after an ancient West African empire.'],
+    ['Belgian Congo', ['cd'], 1908, 1960, 'colonies', 'rename', 'A Belgian colony until independence in 1960. It has since been called Congo, Zaire and now the Democratic Republic of the Congo.', true],
+    ['Rhodesia', ['zw'], 1965, 1980, 'colonies', 'rename', 'Named after the British colonist Cecil Rhodes. It became Zimbabwe in 1980, named after the great stone ruins of Great Zimbabwe.'],
+    ['Northern Rhodesia', ['zm'], 1911, 1964, 'colonies', 'rename', 'At independence in 1964 it became Zambia, named after the Zambezi river.'],
+    ['Nyasaland', ['mw'], 1907, 1964, 'colonies', 'rename', 'Named after Lake Nyasa. In 1964 both the country and the lake took the name Malawi.'],
+    ['Bechuanaland', ['bw'], 1885, 1966, 'colonies', 'rename', 'A British protectorate that became independent Botswana in 1966. Diamonds were found soon after.'],
+    ['Basutoland', ['ls'], 1884, 1966, 'colonies', 'rename', 'Became Lesotho in 1966 — a country completely surrounded by South Africa.'],
+    ['Tanganyika', ['tz'], 1961, 1964, 'colonies', 'part', 'In 1964 Tanganyika joined the islands of Zanzibar. The new name, Tanzania, mixes the two.'],
+    ['French Sudan', ['ml'], 1890, 1960, 'colonies', 'rename', 'A French colony that became Mali in 1960, named after the medieval Mali Empire of Mansa Musa.'],
+    ['South West Africa', ['na'], 1915, 1990, 'colonies', 'rename', 'First a German colony, then ruled by South Africa. It became independent Namibia in 1990, named after the Namib desert.'],
+    ['British Honduras', ['bz'], 1862, 1973, 'colonies', 'rename', 'Renamed Belize in 1973 and independent in 1981 — the only country in Central America with English as its official language.'],
+    ['Dutch Guiana', ['sr'], 1667, 1975, 'colonies', 'rename', 'A Dutch colony that became independent Suriname in 1975. Dutch is still the official language.'],
+    ['British Guiana', ['gy'], 1831, 1966, 'colonies', 'rename', 'Became independent Guyana in 1966 — the only English-speaking country in South America.'],
+    ['Ceylon', ['lk'], 1948, 1972, 'colonies', 'rename', 'Became Sri Lanka (“resplendent island”) in 1972. Its famous tea is still sold as Ceylon tea.'],
+    ['Malaya', ['my'], 1957, 1963, 'colonies', 'part', 'In 1963 Malaya joined Sabah, Sarawak and Singapore to form Malaysia. Singapore left two years later.'],
+    ['Dutch East Indies', ['id'], 1800, 1949, 'colonies', 'rename', 'A Dutch colony of thousands of islands. Indonesia declared independence in 1945; the Netherlands accepted it in 1949.', true],
+    ['French Indochina', ['vn', 'la', 'kh'], 1887, 1954, 'colonies', 'split', 'A French colony in Southeast Asia. It ended in 1954 and became Vietnam, Laos and Cambodia.'],
+    ['Gilbert Islands', ['ki'], 1892, 1979, 'colonies', 'rename', 'Became Kiribati in 1979 — “Kiribati” is how the islanders say “Gilberts”.'],
+    ['Ellice Islands', ['tv'], 1892, 1978, 'colonies', 'rename', 'Split from the Gilbert Islands and became independent Tuvalu in 1978, one of the smallest countries in the world.'],
+    ['New Hebrides', ['vu'], 1906, 1980, 'colonies', 'rename', 'Ruled by Britain and France at the same time, with two of everything — even two police forces. It became Vanuatu in 1980.'],
+    // --- Empires (1900 – 1930s)
+    ['Ottoman Empire', ['tr', 'sy', 'iq', 'lb', 'il', 'ps', 'jo'], 1299, 1922, 'empires', 'split', 'Ruled from Constantinople for over 600 years. It ended after World War I, and Turkey became a republic in 1923.'],
+    ['Austria-Hungary', ['at', 'hu', 'cz', 'sk', 'si', 'hr', 'ba'], 1867, 1918, 'empires', 'split', 'A huge empire ruled from Vienna and Budapest. It fell apart at the end of World War I in 1918.'],
+    ['Russian Empire', ['ru', 'fi', 'ee', 'lv', 'lt', 'by', 'ua', 'md', 'ge', 'am', 'az', 'kz', 'uz', 'tm', 'kg', 'tj'], 1721, 1917, 'empires', 'split', 'Ruled by the tsars from Saint Petersburg. The revolution of 1917 ended it — and unlike the later USSR, it also included Finland.'],
+    ['Persia', ['ir'], 1501, 1935, 'empires', 'rename', 'In 1935 Reza Shah asked other countries to use Iran, the name Iranians had always used. Persian is still the name of the language.'],
+    ['Siam', ['th'], 1782, 1939, 'empires', 'rename', 'Renamed Thailand (“land of the free”) in 1939. It is the only country in Southeast Asia that was never colonised.'],
+    ['Abyssinia', ['et'], 1270, 1941, 'empires', 'rename', 'The old European name for the Ethiopian Empire. Ethiopia was never colonised, apart from a short Italian occupation in 1936–41.', true],
+    // --- Old city names
+    ['Constantinople', ['tr'], 330, 1930, 'cities', 'city', 'Capital of the Byzantine and Ottoman empires. Its official name became Istanbul in 1930.', false, 'Istanbul'],
+    ['Peking', ['cn'], 1421, 1958, 'cities', 'city', 'Beijing means “northern capital”. The spelling changed when China switched to the pinyin way of writing Chinese in Latin letters.', true, 'Beijing'],
+    ['Edo', ['jp'], 1603, 1868, 'cities', 'city', 'When the emperor moved there in 1868, Edo was renamed Tokyo: “eastern capital”.', false, 'Tokyo'],
+    ['Christiania', ['no'], 1624, 1925, 'cities', 'city', 'Named after King Christian IV of Denmark-Norway. In 1925 Norway’s capital went back to its old Norse name, Oslo.', false, 'Oslo'],
+    ['Leningrad', ['ru'], 1924, 1991, 'cities', 'city', 'Saint Petersburg was named Leningrad after Lenin in Soviet times. People voted to change it back in 1991.', false, 'Saint Petersburg'],
+    ['Stalingrad', ['ru'], 1925, 1961, 'cities', 'city', 'Famous for one of the biggest battles of World War II. It was renamed Volgograd, after the Volga river, in 1961.', false, 'Volgograd'],
+    ['Danzig', ['pl'], 1308, 1945, 'cities', 'city', 'A German-speaking port for centuries. It became part of Poland after World War II and took the Polish name Gdańsk.', false, 'Gdańsk'],
+    ['Königsberg', ['ru'], 1255, 1946, 'cities', 'city', 'A German city until World War II. It became part of the Soviet Union and was renamed Kaliningrad in 1946.', false, 'Kaliningrad'],
+    ['Bombay', ['in'], 1661, 1995, 'cities', 'city', 'India’s biggest city was renamed Mumbai in 1995, after the local goddess Mumbadevi.', false, 'Mumbai'],
+    ['Madras', ['in'], 1639, 1996, 'cities', 'city', 'Renamed Chennai in 1996 — one of several Indian cities that dropped their colonial-era names.', false, 'Chennai'],
+    ['Calcutta', ['in'], 1690, 2001, 'cities', 'city', 'The capital of British India until 1911. Renamed Kolkata in 2001, the way it is said in Bengali.', false, 'Kolkata'],
+    ['Saigon', ['vn'], 1698, 1976, 'cities', 'city', 'After the Vietnam War the city was renamed Ho Chi Minh City in 1976, but many people still call it Saigon.', false, 'Ho Chi Minh City'],
+    ['Rangoon', ['mm'], 1852, 1989, 'cities', 'city', 'Renamed Yangon in 1989. It was Myanmar’s capital until the government moved to Naypyidaw in 2005.', false, 'Yangon'],
+    ['Batavia', ['id'], 1619, 1942, 'cities', 'city', 'The Dutch called Indonesia’s capital Batavia. It became Jakarta during World War II.', true, 'Jakarta'],
+    ['Salisbury', ['zw'], 1890, 1982, 'cities', 'city', 'Zimbabwe’s capital was renamed Harare in 1982, two years after independence.', false, 'Harare'],
+    ['Léopoldville', ['cd'], 1881, 1966, 'cities', 'city', 'Named after King Leopold II of Belgium. Renamed Kinshasa in 1966 — today one of Africa’s biggest cities.', false, 'Kinshasa'],
+    ['Lourenço Marques', ['mz'], 1876, 1976, 'cities', 'city', 'Mozambique’s capital was renamed Maputo in 1976, a year after independence from Portugal.', false, 'Maputo'],
+    ['Fort-Lamy', ['td'], 1900, 1973, 'cities', 'city', 'Chad’s capital was named after a French officer. It became N’Djamena in 1973.', false, 'N’Djamena'],
+    ['Bathurst', ['gm'], 1816, 1973, 'cities', 'city', 'The Gambia’s capital was renamed Banjul in 1973.', false, 'Banjul'],
+    ['Usumbura', ['bi'], 1897, 1962, 'cities', 'city', 'Burundi’s main city became Bujumbura at independence in 1962.', false, 'Bujumbura'],
+    ['Santa Isabel', ['gq'], 1827, 1973, 'cities', 'city', 'Equatorial Guinea’s capital, on the island of Bioko, was renamed Malabo in 1973.', false, 'Malabo'],
+    ['Akmola', ['kz'], 1961, 1998, 'cities', 'city', 'Kazakhstan moved its capital here in 1997 and renamed it Astana (“capital”) in 1998.', false, 'Astana']
+  ].map(([old, codes, from, to, era, kind, fact, noWhen, now]) => ({ old, codes, from, to, era, kind, fact, noWhen: !!noWhen, nowCity: now, lands: codes.map(a => BY_A2.get(a)).filter(Boolean) }))
+   .filter(e => e.lands.length);
+  const TM_ERAS = [
+    { id: 'recent', icon: '📱', name: 'Recent changes', years: '1989 – today', blurb: 'Countries that changed their name in your lifetime (or just before).' },
+    { id: 'cold', icon: '🧱', name: 'The Cold War', years: '1945 – 1991', blurb: 'The Soviet Union, a divided Germany and countries that split or merged.' },
+    { id: 'colonies', icon: '⛵', name: 'End of the colonies', years: '1950s – 1980s', blurb: 'Colonies became independent countries — and picked new names.' },
+    { id: 'empires', icon: '👑', name: 'The age of empires', years: '1900 – 1930s', blurb: 'Empires that ruled huge parts of the world, and old names like Persia and Siam.' },
+    { id: 'cities', icon: '🏙️', name: 'Old city names', years: 'through history', blurb: 'Edo, Constantinople, Bombay… cities that are called something else today.' },
+    { id: 'mixed', icon: '🌀', name: 'Random time travel', years: 'all eras', blurb: 'Questions from every era, mixed together.' }
+  ];
+  const TM_LEN = 10;
+  const tmStars = n => n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0;
+  const TM_THE = ['Soviet Union', 'Ottoman Empire', 'Russian Empire', 'United Arab Republic', 'Gold Coast', 'Dutch East Indies', 'Gilbert Islands', 'Ellice Islands', 'New Hebrides', 'Czech Republic'];
+  const the = (e, cap) => TM_THE.includes(e.old) ? `${cap ? 'The' : 'the'} ${e.old}` : e.old;
+  const tmModern = e => e.kind === 'city' ? e.nowCity : e.lands.length === 1 ? e.lands[0].n : e.old;
+  const tmNow = e => e.kind === 'city' ? e.nowCity : e.lands.map(c => c.n).join(', ');
+  let tm = null;
+  // Russia wraps round the date line, which makes its box the whole map wide — use the countries' centres then
+  function tmBounds(lands) {
+    const b = MapView.unionBounds(lands);
+    if (b && b[1][0] - b[0][0] < MapView.W * 0.55) return b;
+    return MapView.pointsBounds(lands.map(c => c.ll || c.cap).filter(Boolean), lands.length > 3 ? 70 : 110);
+  }
+  function showTimeHome() {
+    stopTimers(); game = null; tm = null;
+    showScreen('timemachine');
+    $('#tmPlay').hidden = true; $('#tmHome').hidden = false;
+    const best = store.get('tm:best', {});
+    $('#tmHome').innerHTML = `<p class="tm-lead">Borders and names change all the time. Pick an era, set the dial and see how well you know the world as it <i>used</i> to be. After every question you learn what happened.</p>
+      <div class="tm-eras">${TM_ERAS.map(e => {
+        const b = best[e.id] || 0, n = e.id === 'mixed' ? TM_DATA.length : TM_DATA.filter(x => x.era === e.id).length;
+        return `<button class="tm-era" data-era="${e.id}"><span class="tm-ic">${e.icon}</span><b>${e.name}</b><small class="tm-yrs">${e.years}</small><small>${e.blurb}</small>
+          <span class="tm-stars">${[1, 2, 3].map(k => `<i class="${tmStars(b) >= k ? 'on' : ''}">★</i>`).join('')}<em>${b ? `best ${b}/${TM_LEN}` : `${n} stories`}</em></span></button>`;
+      }).join('')}</div>`;
+    $$('[data-era]', $('#tmHome')).forEach(b => b.onclick = () => startTime(b.dataset.era));
+  }
+  function tmYears(y) {
+    const out = [y], offs = shuffle([-30, -22, -15, -11, -7, -5, 5, 7, 11, 15, 22, 30]);
+    for (const o of offs) { const v = y + o; if (out.length < 4 && v <= 2026 && v > 1000 && out.every(x => Math.abs(x - v) >= 4)) out.push(v); }
+    return shuffle(out);
+  }
+  function tmQuestion(e) {
+    const kinds = [];
+    if (e.kind === 'rename' || e.kind === 'city') kinds.push('now', 'then');
+    if (e.kind === 'part') kinds.push('partof');
+    if (e.kind === 'split' || e.kind === 'merge') kinds.push('map', 'map', 'member');
+    if (!e.noWhen) kinds.push('when');
+    const kind = pick(kinds), c = e.lands[0];
+    const others = TM_DATA.filter(x => x !== e);
+    const opt = (html, right) => ({ html, right });
+    if (kind === 'now') {
+      if (e.kind === 'city') {
+        const wrong = shuffle(others.filter(x => x.kind === 'city')).slice(0, 3).map(x => x.nowCity);
+        return { kind, e, prompt: `What is ${e.old} called today?`, correct: e.nowCity, options: shuffle([opt(esc(e.nowCity), true), ...wrong.map(w => opt(esc(w), false))]) };
+      }
+      const pool = shuffle(ACTIVE.filter(x => x.r === c.r && x !== c)).slice(0, 2).concat(shuffle(others.filter(x => x.lands.length === 1 && x.lands[0] !== c && x.kind !== 'city').map(x => x.lands[0])).slice(0, 3));
+      const wrong = [...new Set(pool)].filter(x => x !== c).slice(0, 3);
+      return { kind, e, prompt: `${the(e, true)} is the old name of which country?`, correct: c.n, options: shuffle([opt(esc(c.n), true), ...wrong.map(w => opt(esc(w.n), false))]) };
+    }
+    if (kind === 'then') {
+      const same = others.filter(x => (x.kind === 'city') === (e.kind === 'city') && tmModern(x) !== tmModern(e));
+      const wrong = shuffle(same.filter(x => x.era === e.era)).concat(shuffle(same)).map(x => x.old).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+      const now = e.kind === 'city' ? e.nowCity : c.n;
+      return { kind, e, prompt: e.noWhen ? `${now} used to be called…` : `Before ${e.to}, ${now} was called…`, correct: e.old, options: shuffle([opt(esc(e.old), true), ...wrong.map(w => opt(esc(w), false))]) };
+    }
+    if (kind === 'partof') {
+      const wrong = shuffle(c.nb.length >= 3 ? c.nb : ACTIVE.filter(x => x.r === c.r && x !== c)).slice(0, 3);
+      return { kind, e, prompt: `${the(e, true)} is now part of which country?`, correct: c.n, options: shuffle([opt(esc(c.n), true), ...wrong.map(w => opt(esc(w.n), false))]) };
+    }
+    if (kind === 'map') {
+      const year = e.kind === 'merge' ? e.to - 1 : Math.max(e.from + 1, e.to - (e.era === 'empires' ? 8 : 6));
+      const wrong = shuffle(others.filter(x => x.kind === 'split' || x.kind === 'merge')).slice(0, 3).map(x => x.old);
+      return { kind, e, year, prompt: `In ${year}, the highlighted area was ${e.kind === 'merge' ? 'joined into' : ''} one country. What was it called?`.replace('was  one', 'was one'), correct: e.old, options: shuffle([opt(esc(e.old), true), ...wrong.map(w => opt(esc(w), false))]) };
+    }
+    if (kind === 'member') {
+      const right = pick(e.lands), set = new Set(e.lands);
+      let wrong = shuffle([...new Set(e.lands.flatMap(x => x.nb))].filter(x => !set.has(x)));
+      if (wrong.length < 3) wrong = wrong.concat(shuffle(ACTIVE.filter(x => x.r === right.r && !set.has(x))));
+      wrong = [...new Set(wrong)].slice(0, 3);
+      return { kind, e, prompt: `Which of these countries ${e.kind === 'merge' ? 'was part of' : 'used to be part of'} ${the(e)}?`, correct: right.n, right, options: shuffle([opt(esc(right.n), true), ...wrong.map(w => opt(esc(w.n), false))]) };
+    }
+    // when
+    const o = the(e), verb = e.kind === 'split' ? `did ${o} break up` : e.kind === 'merge' ? `did ${o} end` : e.kind === 'part' ? `did ${o} become part of ${c.n}` : `did ${o} become ${e.kind === 'city' ? e.nowCity : c.n}`;
+    return { kind, e, prompt: `In which year ${verb}?`, correct: String(e.to), options: tmYears(e.to).map(y => opt(String(y), y === e.to)) };
+  }
+  function startTime(era) {
+    const pool = era === 'mixed' ? TM_DATA : TM_DATA.filter(x => x.era === era);
+    const picks = shuffle(pool).slice(0, Math.min(TM_LEN, pool.length));
+    while (picks.length < TM_LEN) picks.push(pick(pool));
+    tm = { era, qs: picks.map(tmQuestion), i: 0, right: 0, year: 2026, start: Date.now(), log: [] };
+    $('#tmHome').hidden = true; $('#tmPlay').hidden = false;
+    $('#tmEra').textContent = TM_ERAS.find(e => e.id === era).name;
+    tmAsk();
+  }
+  function tmSetYear(y) {
+    const el = $('#tmYear'), from = tm.year, t0 = performance.now(), dur = Math.min(900, 250 + Math.abs(from - y) * 6);
+    tm.year = y;
+    const step = t => { if (!tm) return; const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (y - from) * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function tmAsk() {
+    const q = tm.qs[tm.i], e = q.e;
+    $('#tmCount').textContent = `Question ${tm.i + 1} of ${tm.qs.length}`;
+    $('#tmBar').style.width = `${tm.i / tm.qs.length * 100}%`;
+    if (q.kind === 'when') $('#tmYear').textContent = '????'; else tmSetYear(q.kind === 'map' ? q.year : e.to);
+    const box = $('#tmQ');
+    box.innerHTML = `<div class="mini"><p class="mini-q">${esc(q.prompt)}</p><div class="mini-opts">${q.options.map((o, i) => `<button class="mini-opt" data-i="${i}">${o.html}</button>`).join('')}</div></div>`;
+    $('#tmFact').hidden = true;
+    const slot = $('#tmMapSlot');
+    slot.hidden = q.kind !== 'map';
+    if (q.kind === 'map') {
+      MapView.load().then(() => {
+        if (!tm || tm.qs[tm.i] !== q) return;
+        MapView.prepare(slot, { onClick: null });
+        MapView.clearMarks(); MapView.clearFx();
+        e.lands.forEach(c => MapView.mark(c, 'target'));
+        requestAnimationFrame(() => MapView.zoomToBounds(tmBounds(e.lands), 6, 0.8));
+      });
+    }
+    let done = false;
+    $('.mini-opts', box).onclick = ev => {
+      const b = ev.target.closest('.mini-opt'); if (!b || done) return;
+      done = true;
+      const o = q.options[+b.dataset.i];
+      $$('.mini-opt', box).forEach((el, i) => { el.disabled = true; if (q.options[i].right) el.classList.add('right'); });
+      if (!o.right) b.classList.add('wrong');
+      Sound.play(o.right ? 'good' : 'bad');
+      Stats.answer('timemachine', o.right);
+      if (o.right) tm.right++;
+      tm.log.push([q, o.right]);
+      tmFact(q, o.right);
+    };
+  }
+  function tmFact(q, ok) {
+    const e = q.e;
+    tmSetYear(e.to);
+    const flags = e.kind === 'city' ? [e.lands[0]] : e.lands.slice(0, 8);
+    const label = e.kind === 'city' ? `${esc(e.old)} → <b>${esc(e.nowCity)}</b>` : e.kind === 'split' ? `${esc(e.old)} → <b>${e.lands.length} countries</b>` : e.kind === 'merge' ? `${esc(e.old)} = <b>${e.lands.map(c => esc(c.n)).join(' + ')}</b>` : `${esc(e.old)} → <b>${esc(e.lands[0].n)}</b>`;
+    $('#tmFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? '✓ Correct!' : `✗ It was <b>${esc(q.correct)}</b>.`}</p>
+      <div class="tm-card"><div class="tm-flags">${flags.map(c => `<img src="${flagUrl(c)}" alt="${esc(c.n)}" title="${esc(c.n)}">`).join('')}${e.lands.length > flags.length ? `<span>+${e.lands.length - flags.length}</span>` : ''}</div>
+      <p class="tm-what">${label}</p><p class="tm-when">${e.kind === 'city' ? `Renamed${e.noWhen ? '' : ` in ${e.to}`}` : e.from < 1500 ? `Until ${e.to}` : `${e.from} – ${e.to}`}</p>
+      <p class="tm-story">${esc(e.fact)}</p>${e.kind === 'split' ? `<p class="tm-now">Today: ${e.lands.map(c => esc(c.n)).join(', ')}</p>` : ''}</div>
+      <button class="btn primary" id="tmNext">${tm.i + 1 < tm.qs.length ? 'Next →' : 'See results →'}</button>`;
+    $('#tmFact').hidden = false;
+    if (q.kind !== 'map' && e.kind !== 'city' && e.kind !== 'part' && e.lands.length > 1) {
+      // show where it was on the map for splits and merges too
+      const slot = $('#tmMapSlot'); slot.hidden = false;
+      MapView.load().then(() => { if (!tm || tm.qs[tm.i] !== q) return; MapView.prepare(slot, { onClick: null }); MapView.clearMarks(); MapView.clearFx(); e.lands.forEach(c => MapView.mark(c, 'target')); requestAnimationFrame(() => MapView.zoomToBounds(tmBounds(e.lands), 6, 0.8)); });
+    }
+    $('#tmNext').onclick = () => { tm.i++; if (tm.i < tm.qs.length) tmAsk(); else tmEnd(); };
+    $('#tmNext').focus({ preventScroll: true });
+    $('#tmFact').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function tmEnd() {
+    const t = tm, secs = Math.round((Date.now() - t.start) / 1000), stars = tmStars(t.right);
+    const best = store.get('tm:best', {}), prev = best[t.era] || 0, isBest = t.right > prev;
+    if (isBest) { best[t.era] = t.right; store.set('tm:best', best); }
+    Events.set('tmFull', TM_ERAS.filter(e => e.id !== 'mixed' && tmStars(best[e.id] || 0) === 3).length);
+    Stats.game('timemachine', secs); Events.addMode('timemachine');
+    Sound.play('done'); if (stars === 3) Confetti.burst(80);
+    XP.add(6 + t.right * 2);
+    $('#rMode').textContent = 'Time Machine';
+    $('#rTitle').textContent = stars === 3 ? 'A true historian!' : stars === 2 ? 'Nice time travelling!' : stars === 1 ? 'Not bad — the past is tricky.' : 'History is hard — try again!';
+    $('#rBadges').innerHTML = `<span class="r-badge">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>` + (isBest && prev ? '<span class="r-badge">New best</span>' : '');
+    $('#rStats').innerHTML = [[`${t.right}/${t.qs.length}`, 'correct'], [stars, stars === 1 ? 'star' : 'stars'], [TM_ERAS.find(e => e.id === t.era).name, 'era'], [fmtDur(secs), 'time']]
+      .map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'What you learned';
+    const seen = new Set();
+    $('#rMistakes').innerHTML = t.log.filter(([q]) => !seen.has(q.e) && seen.add(q.e)).map(([q, ok]) => `<li><img src="${flagUrl(q.e.lands[0])}" alt="" style="width:30px;height:22px;border-radius:3px;object-fit:cover"><div><b>${ok ? '✓' : '✗'} ${esc(q.e.old)} → ${esc(q.e.kind === 'split' ? `${q.e.lands.length} countries` : q.e.kind === 'merge' ? q.e.lands.map(c => c.n).join(' + ') : tmNow(q.e))}</b><span>${esc(q.e.fact)}</span></div></li>`).join('');
+    setResultButtons({ again: ['Same era again', () => { showScreen('timemachine'); startTime(t.era); }], next: ['Pick another era', showTimeHome] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    tm = null;
+  }
+  $('#tmQuit').onclick = () => { if (tm) { tm = null; showTimeHome(); } else goHome(); };
+  document.addEventListener('keydown', ev => {
+    if (!tm || !$('#timemachine').classList.contains('active')) return;
+    if (!$('#tmFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#tmNext').click(); return; }
+    const n = +ev.key; if (n >= 1 && n <= 4 && $('#tmFact').hidden) { const b = $$('#tmQ .mini-opt')[n - 1]; if (b) b.click(); }
+  });
 
   // =====================================================================
   // World Run — a roguelike: 12 stages, hearts, coins, shops, bosses

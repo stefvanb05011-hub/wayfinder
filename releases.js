@@ -3,6 +3,11 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.10.0', date: '2026-12-04', title: 'Time Machine', items: [
+    ['Time Machine: travel back in time through five eras — recent name changes, the Cold War, the end of the colonies, the age of empires and old city names.', 'mode:timemachine'],
+    ['Spot old countries like the Soviet Union, Yugoslavia and the Ottoman Empire on the map, and learn the story behind every name after each question.', 'mode:timemachine'],
+    ['Earn up to 3 stars per era, plus two new achievements: Time traveller and Historian.', 'profile:ach']
+  ] },
   { v: '2.9.1', date: '2026-12-04', title: 'Globe fix', items: [
     ['Fixed the 3D globe: while spinning or zooming, a few countries (like Canada and Australia) could cover the whole globe, so the sea turned the same colour as land.', null]
   ] },
