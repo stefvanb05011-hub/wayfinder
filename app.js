@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.7.0';
+  const APP_VERSION = '2.8.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -247,7 +247,7 @@
   // =====================================================================
   const settings = Object.assign(
     { region: 'All', length: 10, difficulty: 'normal', timer: 0, muted: false, excluded: [], mapStyle: 'classic', accent: 'classic', confetti: 'classic', cover: 'navy', stampStyle: 'classic', avatar: 'globe',
-      outlineOpts: { reveal: true, hard: false, typed: false }, puzzleOpts: { region: 'Europe', size: 'all', borders: 1 }, hiloOpts: { stat: 'classic', lives: 1 }, theme: document.documentElement.dataset.theme || 'light' },
+      outlineOpts: { reveal: true, hard: false, typed: false }, puzzleOpts: { region: 'Europe', size: 'all', borders: 1 }, conquestOpts: { map: 'Europe', bots: 'general', rounds: 20 }, hiloOpts: { stat: 'classic', lives: 1 }, theme: document.documentElement.dataset.theme || 'light' },
     store.get('settings', {})
   );
   const saveSettings = () => store.set('settings', settings);
@@ -543,6 +543,12 @@
     ['course6', 'Professor', 'Finish 6 courses', x => (x.e.coursesDone || 0) >= 6],
     ['millionaire', 'Geo Millionaire', 'Win the 1,000,000 in Geo Millionaire', x => !!x.e.millionaire],
     ['sketch80', 'Steady hand', 'Score 80% or more on a single Sketch It drawing', x => (x.e.sketchBest || 0) >= 80],
+    ['thief1', 'Case closed', 'Catch the thief', x => (x.e.thiefCaught || 0) >= 1],
+    ['thief5', 'Master detective', 'Catch 5 thieves', x => (x.e.thiefCaught || 0) >= 5],
+    ['conquest1', 'Conqueror', 'Win a game of World Conquest', x => (x.e.conquestWins || 0) >= 1],
+    ['conquestAll', 'Total domination', 'Own every country on the map in World Conquest', x => !!x.e.conquestAll],
+    ['cards50', 'Collector', 'Collect 50 country cards', x => (x.e.cardCount || 0) >= 50],
+    ['cardWins5', 'Card shark', 'Win 5 Country Cards battles', x => (x.e.cardWins || 0) >= 5],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -857,7 +863,7 @@
     pulse(c) { this.nodes(c).forEach(el => { el.classList.remove('pulse'); void el.getBBox(); el.classList.add('pulse'); }); },
     clearMarks() {
       if (!this.g) return;
-      this.g.selectAll('.target,.selected,.correct,.wrong,.pulse,.hint,.hc-1,.hc-2,.hc-3,.hc-4,.hc-5,.hc-6,.tv-v,.tv-w').classed('target selected correct wrong pulse hint hc-1 hc-2 hc-3 hc-4 hc-5 hc-6 tv-v tv-w', false);
+      this.g.selectAll('.target,.selected,.correct,.wrong,.pulse,.hint,.hc-1,.hc-2,.hc-3,.hc-4,.hc-5,.hc-6,.tv-v,.tv-w,.own-0,.own-1,.own-2,.own-3,.attackable,.cw-out,.cw-hit').classed('target selected correct wrong pulse hint hc-1 hc-2 hc-3 hc-4 hc-5 hc-6 tv-v tv-w own-0 own-1 own-2 own-3 attackable cw-out cw-hit', false);
       this.clearFx();
     },
     applyExcluded() {
@@ -1039,6 +1045,9 @@
     mystery: { group: 'play', type: 'mystery', title: 'Mystery Country', tag: 'Clues', short: true, blurb: 'Clues appear one by one. Guess early for more points. 5 countries.' },
     hilo: { group: 'play', type: 'hilo', title: 'Higher or Lower', tag: 'Endless', endless: true, blurb: 'More people, bigger, further north, more neighbours? Keep the streak going — with 1 life or 3.' },
     flagBuild: { group: 'play', type: 'flagBuild', title: 'Flag Builder', tag: 'Paint', allRegions: true, blurb: 'The colours are gone. Paint them back onto the flag.' },
+    trumps: { group: 'play', title: 'Country Cards', tag: 'Collect & battle', blurb: 'Collect a card for every country and battle the computer, Top Trumps style. Pick the stat you think wins.' },
+    conquest: { group: 'play', title: 'World Conquest', tag: 'Strategy', blurb: 'You against three computer empires. Answer a question to take a neighbouring country — and defend what’s yours.' },
+    thief: { group: 'play', title: 'Catch the Thief', tag: 'Detective', blurb: 'A thief is running across the world. Follow the clues, fly to the right country — and catch them before time runs out.' },
     millionaire: { group: 'challenge', title: 'Geo Millionaire', tag: 'Quiz show', allRegions: true, blurb: '15 questions, each one harder, up to 1 million points. Three lifelines — and you can walk away any time.' },
     custom: { group: 'challenge', title: 'Custom Quiz', tag: 'Your rules', allRegions: true, blurb: 'Build your own: pick question types, regions and countries — like only the flags you keep getting wrong.' },
     speed: { group: 'challenge', title: 'Speed Run', tag: '60 seconds', timed: 60, types: ['capital', 'country', 'flag', 'identify'], blurb: 'As many as you can in one minute. Mixed questions, quick reflexes.' },
@@ -1078,6 +1087,9 @@
     sketch: '<path d="M4 20c3-1 4-4 7-4s3 3 6 2 3-5 3-8"/><path d="M15 4l5 5-9 9H6v-5z"/>',
     puzzle: '<path d="M5 4h5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v6h-6a2 2 0 1 0-4 0H5v-6a2 2 0 1 1 0-4z"/>',
     hotcold: '<path d="M12 3v10.5"/><circle cx="12" cy="17" r="3.5"/><path d="M9 13.6V5a3 3 0 0 1 6 0v8.6M17 6h3M17 10h3"/>',
+    trumps: '<rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-8 8.5 12.5)"/><rect x="10" y="4" width="11" height="15" rx="2"/><path d="M13.5 9h4M13.5 12h4"/>',
+    conquest: '<path d="M5 21V4M5 4h11l-2 3.5L16 11H5"/><path d="M14 21l3-6 3 6"/>',
+    thief: '<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21"/><path d="M7.5 9.5a2.5 2.5 0 0 1 2.5-2"/>',
     millionaire: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/><path d="M12 8v5"/>',
     custom: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><path d="M4 12h12M20 12h0"/>',
     travels: '<path d="M3 11.5l18-7-4.5 16-4.5-6.5z"/><path d="M12 14l9-9.5"/>',
@@ -1181,6 +1193,9 @@
     if (id === 'alphabet') { const b = store.get('best:alphabet', null); return b ? `Best: <b>${fmtDur(b.secs)}</b>${b.hints ? ` · ${b.hints} hints` : ''}` : 'Not played yet'; }
     if (id === 'stats') { const d = statDays().size; return d ? `Played on <b>${d}</b> ${d === 1 ? 'day' : 'days'}` : 'Play a game to start'; }
     if (id === 'custom') { const n = store.get('customQuizzes', []).length; return n ? `<b>${n}</b> saved ${n === 1 ? 'quiz' : 'quizzes'}` : 'Make your first one'; }
+    if (id === 'trumps') { const n = tcOwned().length; return n ? `<b>${n}</b> of ${tcAll().length} cards collected` : 'Get your starter pack'; }
+    if (id === 'conquest') { const w = Events.data.conquestWins || 0; return w ? `<b>${w}</b> ${w === 1 ? 'victory' : 'victories'}` : 'No victories yet'; }
+    if (id === 'thief') { const n = Events.data.thiefCaught || 0; return n ? `<b>${n}</b> ${n === 1 ? 'thief' : 'thieves'} caught` : 'No cases solved yet'; }
     if (id === 'sketch') { const b = store.get('best:sketch', null); return b ? `Best: <b>${b.avg}%</b> average` : 'Not played yet'; }
     if (id === 'puzzle') {
       const o = settings.puzzleOpts, pb = store.get(`best:puzzle:${o.region}:${o.size}`, null);
@@ -1278,6 +1293,14 @@
 
   // ---------- quick setup for modes with options ----------
   const SETUP = {
+    conquest: () => {
+      const o = settings.conquestOpts;
+      return [
+        ['Map', 'Where the war is fought', 'map', [['Europe', 'Europe'], ['Africa', 'Africa'], ['Asia', 'Asia'], ['Americas', 'Americas'], ['World', 'Whole world']], o.map],
+        ['Opponents', 'How clever and aggressive the computer empires are', 'bots', [['rookie', 'Rookies'], ['general', 'Generals'], ['emperor', 'Emperors']], o.bots],
+        ['Length', 'Number of rounds before the final count', 'rounds', [[12, 'Quick · 12'], [20, 'Normal · 20'], [30, 'Long · 30']], o.rounds]
+      ];
+    },
     puzzle: () => {
       const o = settings.puzzleOpts;
       return [
@@ -1322,6 +1345,7 @@
     if (chip) {
       const { opt, val } = chip.dataset;
       if (setupMode === 'outline') settings.outlineOpts[opt] = val === '1';
+      else if (setupMode === 'conquest') settings.conquestOpts[opt] = opt === 'rounds' ? Number(val) : val;
       else if (setupMode === 'puzzle') settings.puzzleOpts[opt] = opt === 'region' ? val : opt === 'size' ? (val === 'all' ? 'all' : 15) : Number(val);
       else settings.hiloOpts[opt] = opt === 'lives' ? Number(val) : val;
       saveSettings(); renderSetup(); return;
@@ -1621,6 +1645,9 @@
     if (mode === 'nameall') return startNameAll();
     if (mode === 'puzzle') return startPuzzle();
     if (mode === 'sketch') return startSketch();
+    if (mode === 'thief') return startThief();
+    if (mode === 'conquest') return startConquest();
+    if (mode === 'trumps') return showCards();
     if (mode === 'custom' && !preset) return showCustom();
     if (mode === 'passport') return showPassport();
     if (mode === 'tour' && !preset) return showTour();
@@ -3778,6 +3805,528 @@
   }
 
   // =====================================================================
+  // Mini questions — a small quiz engine shared by the new games
+  // =====================================================================
+  const MINI_TYPES = {
+    capital: c => !!c.c, country: c => !!c.c, flag: () => true, flagname: () => true,
+    currency: c => c.cur.length > 0, language: c => c.langs.length > 0, neighbour: c => c.nb.some(isActive)
+  };
+  function miniQ(c, type, diff = 'normal', allowed) {
+    const types = (allowed || Object.keys(MINI_TYPES)).filter(t => MINI_TYPES[t](c));
+    type = type && MINI_TYPES[type](c) ? type : pick(types.length ? types : ['flagname']);
+    const prev = game;
+    game = { difficulty: diff };
+    let mo;
+    try { mo = makeOptions({ c, type: { flag: 'country', flagname: 'flag' }[type] || type }); } finally { game = prev; }
+    const asFlag = type === 'flag';
+    const opt = label => {
+      const right = norm(label) === norm(mo.correct);
+      if (asFlag) { const x = NAME_INDEX.get(norm(label)); return { label, right, html: x ? `<img src="${flagUrl(x)}" alt="Flag option">` : esc(label) }; }
+      return { label, right, html: esc(label) };
+    };
+    const prompt = {
+      capital: `What is the capital of ${c.n}?`, country: `${c.c} is the capital of…`, flag: `Which is the flag of ${c.n}?`, flagname: 'Which country has this flag?',
+      currency: `Which currency is used in ${c.n}?`, language: `Which language is official in ${c.n}?`, neighbour: `Which country borders ${c.n}?`
+    }[type];
+    return { c, type, prompt, media: type === 'flagname' ? `<img class="mini-flag" src="${flagUrl(c)}" alt="A flag">` : '', options: mo.options.map(opt), correct: mo.correct };
+  }
+  // Draws a mini question into a box; calls back with true/false once answered
+  function miniRender(box, q, onAnswer, opts = {}) {
+    box.innerHTML = `<div class="mini">${opts.title ? `<p class="mini-title">${opts.title}</p>` : ''}<p class="mini-q">${esc(q.prompt)}</p>${q.media}
+      <div class="mini-opts ${q.type === 'flag' ? 'flags' : ''}">${q.options.map((o, i) => `<button class="mini-opt" data-i="${i}">${o.html}</button>`).join('')}</div><p class="mini-fb"></p></div>`;
+    let done = false;
+    box.querySelector('.mini-opts').onclick = e => {
+      const b = e.target.closest('.mini-opt'); if (!b || done) return;
+      done = true;
+      const o = q.options[+b.dataset.i];
+      $$('.mini-opt', box).forEach((el, i) => { el.disabled = true; if (q.options[i].right) el.classList.add('right'); });
+      if (!o.right) b.classList.add('wrong');
+      Sound.play(o.right ? 'good' : 'bad');
+      box.querySelector('.mini-fb').innerHTML = o.right ? '✓ Correct!' : `✗ It was <b>${esc(q.correct)}</b>.`;
+      Progress.record(q.c, o.right);
+      Stats.answer(opts.mode || 'mini', o.right);
+      setTimeout(() => onAnswer(o.right, q), opts.delay ?? 900);
+    };
+  }
+
+  // =====================================================================
+  // Country Cards — collect them, battle with them (Top Trumps)
+  // =====================================================================
+  const TC_STATS = [
+    ['pop', 'People', c => c.pop, v => fmtPop(v)],
+    ['area', 'Size', c => c.area, v => fmtArea(v)],
+    ['nb', 'Neighbours', c => c.nb.length, v => String(v)],
+    ['north', 'Furthest north', c => c.cap[1], v => latTxt(v)],
+    ['dens', 'Crowded', c => c.pop / c.area, v => `${Math.round(v).toLocaleString('en-US')}/km²`]
+  ];
+  const TC_RARITY = [['legendary', 'Legendary', 1e5], ['epic', 'Epic', 1e6], ['rare', 'Rare', 1e7], ['common', 'Common', Infinity]];
+  const tcRarity = c => TC_RARITY.find(r => c.pop < r[2]);
+  const tcAll = () => ACTIVE.filter(c => c.pop && c.area && c.cap);
+  const tcOwned = () => { const set = new Set(store.get('cards', [])); return tcAll().filter(c => set.has(c.a2) || stamped(c)); };
+  const tcGive = cs => { const set = new Set(store.get('cards', [])); cs.forEach(c => set.add(c.a2)); store.set('cards', [...set]); Events.max('cardCount', tcOwned().length); };
+  let tc = null, tcFilter = 'all';
+  function tcCard(c, opts = {}) {
+    if (opts.back) return `<div class="tc back"><div class="tc-backlogo"><svg viewBox="0 0 24 24">${ICONS.trumps}</svg><span>Wayfinder</span></div></div>`;
+    const r = tcRarity(c);
+    return `<div class="tc rar-${r[0]} ${opts.small ? 'small' : ''}">
+      <div class="tc-top"><span class="tc-rar">${r[1]}</span><span>${esc(c.r)}</span></div>
+      <img class="tc-flag" src="${flagUrl(c)}" alt=""><b class="tc-name">${esc(c.n)}</b>
+      ${opts.small ? '' : `<ul class="tc-stats">${TC_STATS.map(([k, label, get, fmt]) => `<li class="${opts.pick ? 'pickable' : ''} ${opts.hl === k ? 'hl' : ''} ${opts.win && opts.hl === k ? opts.win : ''}" data-stat="${k}"><span>${label}</span><b>${esc(fmt(get(c)))}</b></li>`).join('')}</ul>`}
+    </div>`;
+  }
+  function showCards() {
+    stopTimers(); game = null; tc = null;
+    let owned = tcOwned();
+    if (!store.get('cards', []).length && owned.length < 8) {
+      const pool = shuffle(tcAll().filter(c => !owned.includes(c)));
+      const take = (rar, n) => pool.filter(c => tcRarity(c)[0] === rar).slice(0, n);
+      const pack = [...take('common', 5), ...take('rare', 2), ...take('epic', 1)];
+      tcGive(pack);
+      owned = tcOwned();
+      setTimeout(() => toast(`Your starter pack: ${pack.length} cards! Win battles or master countries to collect more.`), 300);
+    }
+    $('#tcBattle').hidden = true; $('#tcCollection').hidden = false;
+    const all = tcAll();
+    $('#tcTitle').textContent = `${owned.length} of ${all.length} cards`;
+    const counts = Object.fromEntries(TC_RARITY.map(r => [r[0], owned.filter(c => tcRarity(c)[0] === r[0]).length]));
+    $('#tcFilters').innerHTML = [['all', 'All'], ...TC_RARITY.map(r => [r[0], r[1]])].map(([k, l]) => `<button class="chip ${tcFilter === k ? 'on' : ''}" data-tcf="${k}">${l} <small>${k === 'all' ? owned.length : counts[k]}</small></button>`).join('');
+    const shown = owned.filter(c => tcFilter === 'all' || tcRarity(c)[0] === tcFilter).sort((a, b) => TC_RARITY.findIndex(r => r === tcRarity(a)) - TC_RARITY.findIndex(r => r === tcRarity(b)) || a.n.localeCompare(b.n));
+    $('#tcGrid').innerHTML = shown.map(c => `<button class="tc-cell" data-tc="${c.a2}">${tcCard(c, { small: true })}</button>`).join('') || '<p class="muted">No cards of this kind yet.</p>';
+    $('#tcHint').textContent = `${all.length - owned.length} still to find. Win battles to take cards from the computer — or master a country (3 right in a row) to get its card.`;
+    $('#tcStart').disabled = owned.length < 3;
+    showScreen('trumps');
+  }
+  $('#tcFilters').addEventListener('click', e => { const b = e.target.closest('[data-tcf]'); if (b) { tcFilter = b.dataset.tcf; showCards(); } });
+  $('#tcGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-tc]'); if (!b) return;
+    const c = BY_A2.get(b.dataset.tc);
+    $('#tcZoom').innerHTML = tcCard(c); $('#tcZoomWrap').hidden = false;
+  });
+  $('#tcZoomWrap').addEventListener('click', () => { $('#tcZoomWrap').hidden = true; });
+  $('#tcBack').onclick = () => { if (tc && !tc.over) { tc = null; showCards(); } else goHome(); };
+  $('#tcStart').onclick = () => startCardBattle();
+  // Percentile of a stat, so the bot knows which of its numbers are strong
+  let tcRank = null;
+  function tcPct(k, v) {
+    if (!tcRank) { tcRank = {}; TC_STATS.forEach(([key, , get]) => { tcRank[key] = tcAll().map(get).sort((a, b) => a - b); }); }
+    const arr = tcRank[k]; let lo = 0; while (lo < arr.length && arr[lo] < v) lo++;
+    return lo / arr.length;
+  }
+  function startCardBattle() {
+    const owned = tcOwned(), n = Math.min(10, owned.length);
+    const mine = shuffle(owned).slice(0, n);
+    const notMine = shuffle(tcAll().filter(c => !owned.includes(c))), rest = shuffle(tcAll().filter(c => !mine.includes(c)));
+    const bot = [...notMine.slice(0, Math.ceil(n * .7)), ...rest.filter(c => !notMine.slice(0, Math.ceil(n * .7)).includes(c))].slice(0, n);
+    tc = { you: mine, bot: shuffle(bot), botStart: bot.slice(), pot: [], lead: 'you', round: 0, over: false, start: Date.now(), won: 0, lost: 0 };
+    $('#tcCollection').hidden = true; $('#tcBattle').hidden = false; $('.tc-vs').hidden = false;
+    $('#tcTitle').textContent = 'Battle!';
+    tcRound();
+    showScreen('trumps');
+  }
+  function tcRound() {
+    if (!tc.you.length || !tc.bot.length || tc.round >= 30) return tcEnd();
+    tc.round++; tc.picked = null;
+    tcDraw();
+    if (tc.lead === 'bot') {
+      $('#tcMsg').textContent = 'The computer is choosing a stat…';
+      setTimeout(() => {
+        if (!tc || tc.over) return;
+        const c = tc.bot[0];
+        const scored = TC_STATS.map(([k, , get]) => [k, tcPct(k, get(c)) + Math.random() * .12]).sort((a, b) => b[1] - a[1]);
+        tcCompare(scored[0][0]);
+      }, 1100);
+    } else $('#tcMsg').textContent = 'Your lead — tap the stat you think beats the computer’s card.';
+  }
+  function tcDraw(reveal = false, win = '') {
+    $('#tcYou').innerHTML = tcCard(tc.you[0], { pick: tc.lead === 'you' && !tc.picked, hl: tc.picked, win: win === 'you' ? 'win' : win === 'bot' ? 'lose' : win === 'tie' ? 'tie' : '' });
+    $('#tcBot').innerHTML = reveal ? tcCard(tc.bot[0], { hl: tc.picked, win: win === 'bot' ? 'win' : win === 'you' ? 'lose' : win === 'tie' ? 'tie' : '' }) : tcCard(tc.bot[0], { back: true });
+    $('#tcPiles').innerHTML = `<span>You: <b>${tc.you.length}</b></span><span>Round ${tc.round}</span><span>Computer: <b>${tc.bot.length}</b></span>${tc.pot.length ? `<span class="tc-pot">${tc.pot.length} in the pot</span>` : ''}`;
+    $('#tcNext').hidden = true;
+  }
+  $('#tcYou').addEventListener('click', e => {
+    const li = e.target.closest('li.pickable'); if (!li || !tc || tc.picked || tc.lead !== 'you') return;
+    tcCompare(li.dataset.stat);
+  });
+  function tcCompare(k) {
+    tc.picked = k;
+    const get = TC_STATS.find(s2 => s2[0] === k)[2], a = tc.you[0], b = tc.bot[0], va = get(a), vb = get(b);
+    const win = va > vb ? 'you' : vb > va ? 'bot' : 'tie';
+    tcDraw(true, win);
+    const label = TC_STATS.find(s2 => s2[0] === k)[1].toLowerCase();
+    tc.you.shift(); tc.bot.shift();
+    if (win === 'tie') { tc.pot.push(a, b); $('#tcMsg').innerHTML = `It’s a tie on ${label}! Both cards go in the pot.`; Sound.play('soft'); }
+    else {
+      const pile = win === 'you' ? tc.you : tc.bot;
+      pile.push(a, b, ...tc.pot); tc.pot = [];
+      tc.lead = win;
+      if (win === 'you') tc.won++; else tc.lost++;
+      $('#tcMsg').innerHTML = win === 'you' ? `✓ ${esc(a.n)} wins on ${label}! You take ${esc(b.n)}.` : `✗ ${esc(b.n)} wins on ${label}. The computer takes ${esc(a.n)}.`;
+      Sound.play(win === 'you' ? 'good' : 'bad');
+    }
+    $('#tcNext').hidden = false;
+    $('#tcNext').textContent = !tc.you.length || !tc.bot.length ? 'See who won →' : 'Next round →';
+  }
+  $('#tcNext').onclick = () => { if (tc && !tc.over) tcRound(); };
+  function tcEnd() {
+    tc.over = true;
+    const won = tc.you.length > tc.bot.length, secs = Math.round((Date.now() - tc.start) / 1000);
+    Stats.game('trumps', secs); Events.addMode('trumps');
+    $('#tcYou').innerHTML = ''; $('#tcBot').innerHTML = ''; $('#tcNext').hidden = true; $('.tc-vs').hidden = true;
+    $('#tcPiles').innerHTML = `<span>You: <b>${tc.you.length}</b></span><span>Computer: <b>${tc.bot.length}</b></span>`;
+    if (won) {
+      Events.inc('cardWins'); Confetti.burst(); Sound.play('done');
+      const owned = tcOwned(), prizes = shuffle(tc.botStart.filter(c => !owned.includes(c))).slice(0, 3);
+      if (prizes.length) {
+        $('#tcMsg').innerHTML = `<b>You won the battle!</b> Pick one of the computer’s cards to keep:`;
+        $('#tcYou').innerHTML = `<div class="tc-prizes">${prizes.map(c => `<button class="tc-prize" data-prize="${c.a2}">${tcCard(c)}</button>`).join('')}</div>`;
+      } else { $('#tcMsg').innerHTML = '<b>You won the battle!</b> You already own all of its cards — have some bonus XP.'; tcDone(true); }
+    } else { $('#tcMsg').innerHTML = tc.you.length === tc.bot.length ? 'A draw!' : '<b>The computer won this time.</b> You keep all your cards — try again!'; tcDone(false); }
+    XP.add(won ? 30 : 10);
+    Achievements.check(); Unlocks.check();
+  }
+  function tcDone() {
+    $('#tcNext').hidden = false; $('#tcNext').textContent = 'Back to my collection';
+    $('#tcNext').onclick = () => { $('#tcNext').onclick = () => { if (tc && !tc.over) tcRound(); }; showCards(); };
+  }
+  $('#tcYou').addEventListener('click', e => {
+    const b = e.target.closest('[data-prize]'); if (!b || !tc || !tc.over) return;
+    const c = BY_A2.get(b.dataset.prize);
+    tcGive([c]);
+    toast(`${c.n} joins your collection!`);
+    $('#tcYou').innerHTML = tcCard(c);
+    $('#tcMsg').innerHTML = `<b>${esc(c.n)}</b> is yours.`;
+    Achievements.check();
+    tcDone(true);
+  });
+
+  // =====================================================================
+  // World Conquest — you against three computer empires
+  // =====================================================================
+  const CW_BOTS = {
+    rookie: { win: .45, aggr: .2, diff: 'easy', names: ['Baron Breadcrumb', 'Duchess Doodle', 'Sir Snooze'] },
+    general: { win: .6, aggr: .38, diff: 'normal', names: ['General Gale', 'Admiral Anchor', 'Marshal Moss'] },
+    emperor: { win: .74, aggr: .55, diff: 'hard', names: ['Empress Iron', 'The Grand Khan', 'Tsar Thunder'] }
+  };
+  let cw = null;
+  function cwLinks(list) {
+    const set = new Set(list), links = new Map(list.map(c => [c, new Set(c.nb.filter(n => set.has(n)))]));
+    const dist = (a, b) => haversine(a.cap || a.ll && [a.ll[1], a.ll[0]], b.cap || b.ll && [b.ll[1], b.ll[0]]);
+    const link = (a, b) => { links.get(a).add(b); links.get(b).add(a); };
+    // islands get sea routes to their two nearest countries
+    list.filter(c => links.get(c).size === 0 && c.cap).forEach(c => list.filter(x => x !== c && x.cap).sort((a, b) => dist(c, a) - dist(c, b)).slice(0, 2).forEach(x => link(c, x)));
+    // join any separate groups to the biggest one, so every country can be reached
+    for (let guard = 0; guard < 40; guard++) {
+      const seen = new Set(), comps = [];
+      list.forEach(c => { if (seen.has(c)) return; const comp = [], stack = [c]; seen.add(c); while (stack.length) { const x = stack.pop(); comp.push(x); links.get(x).forEach(y => { if (!seen.has(y)) { seen.add(y); stack.push(y); } }); } comps.push(comp); });
+      if (comps.length < 2) break;
+      comps.sort((a, b) => b.length - a.length);
+      const main = comps[0].filter(c => c.cap), small = comps[comps.length - 1].filter(c => c.cap);
+      let best = null;
+      small.forEach(a => main.forEach(b => { const d = dist(a, b); if (!best || d < best[2]) best = [a, b, d]; }));
+      if (!best) break;
+      link(best[0], best[1]);
+    }
+    return links;
+  }
+  async function startConquest() {
+    try { await MapView.load(); } catch (e) { toast('The map could not load.'); return; }
+    stopTimers(); game = null;
+    const o = settings.conquestOpts, B = CW_BOTS[o.bots] || CW_BOTS.general;
+    const inRegion = c => o.map === 'World' ? true : o.map === 'Americas' ? (c.r === 'North America' || c.r === 'South America') : c.r === o.map;
+    const list = ACTIVE.filter(c => inRegion(c) && onMap(c) && (c.cap || c.ll));
+    const links = cwLinks(list);
+    const owner = new Map();
+    const landy = list.filter(c => c.nb.filter(n => list.includes(n)).length >= 2);   // start on solid ground, not a tiny island
+    const starts = [pick(landy.length >= 4 ? landy : list.filter(c => links.get(c).size >= 2))];
+    while (starts.length < 4) {
+      const far = (landy.length >= 4 ? landy : list).filter(c => !starts.includes(c) && links.get(c).size >= 1).map(c => [c, Math.min(...starts.map(s2 => haversine(s2.cap || [0, 0], c.cap || [0, 0])))]).sort((a, b) => b[1] - a[1]);
+      starts.push(pick(far.slice(0, 6))[0]);
+    }
+    starts.forEach((c, k) => owner.set(c, k));
+    const extra = [...links.get(starts[0])].find(n => !owner.has(n));   // you start with a neighbour too
+    if (extra) owner.set(extra, 0);
+    cw = { o, B, list, links, owner, round: 1, phase: 'you', log: [], start: Date.now(), attacks: 0, wins: 0, defends: 0, held: 0,
+      players: [{ name: 'You' }, ...shuffle(B.names).map(n => ({ name: n }))] };
+    showScreen('conquest');
+    MapView.prepare($('#cwMapSlot'), { onClick: cwClick, names: false });
+    ACTIVE.filter(c => onMap(c) && !list.includes(c)).forEach(c => MapView.mark(c, 'cw-out'));
+    if (o.map === 'World') MapView.resetView('All');
+    else MapView.zoomToBounds(MapView.pointsBounds(list.filter(c => c.cap).map(c => c.cap), 40), 6, 0.95);   // capitals, so far-off territories don't stretch the view
+    cwLog(`The war for ${o.map === 'World' ? 'the world' : o.map} begins! You start in <b>${esc(starts[0].n)}</b>${extra ? ` and ${esc(extra.n)}` : ''}. The others won’t attack you for the first two rounds.`);
+    cwPaint();
+    cwYourTurn();
+  }
+  const cwCount = k => [...cw.owner.values()].filter(v => v === k).length;
+  const cwTargets = k => { const out = new Set(); cw.owner.forEach((v, c) => { if (v === k) cw.links.get(c).forEach(n => { if (cw.owner.get(n) !== k) out.add(n); }); }); return [...out]; };
+  function cwPaint() {
+    cw.list.forEach(c => { [0, 1, 2, 3].forEach(k => MapView.unmark(c, 'own-' + k)); MapView.unmark(c, 'attackable'); const v = cw.owner.get(c); if (v != null) MapView.mark(c, 'own-' + v); });
+    if (cw.phase === 'you') cwTargets(0).forEach(c => MapView.mark(c, 'attackable'));
+    $('#cwRound').textContent = `Round ${Math.min(cw.round, cw.o.rounds)} of ${cw.o.rounds}`;
+    $('#cwTitle').textContent = `Your empire: ${cwCount(0)} ${cwCount(0) === 1 ? 'country' : 'countries'}`;
+    const max = Math.max(1, ...cw.players.map((_, k) => cwCount(k)));
+    $('#cwBoard').innerHTML = cw.players.map((p, k) => { const n = cwCount(k); return `<div class="cw-p ${n ? '' : 'out'}"><i class="cw-sw own-c${k}"></i><b>${esc(p.name)}</b>
+      <span class="cw-bar"><i class="own-c${k}" style="width:${n / max * 100}%"></i></span><span class="cw-n">${n}</span></div>`; }).join('')
+      + `<p class="muted cw-free">${cw.list.filter(c => !cw.owner.has(c)).length} countries still free</p>`;
+  }
+  function cwLog(html) {
+    cw.log.unshift(html); cw.log = cw.log.slice(0, 7);
+    $('#cwLog').innerHTML = cw.log.map(l => `<li>${l}</li>`).join('');
+  }
+  function cwYourTurn() {
+    if (cwCheckEnd()) return;
+    cw.phase = 'you';
+    cwPaint();
+    const t = cwTargets(0);
+    if (!t.length) { cwLog('You have no one left to attack this round.'); return cwBots(); }
+    $('#cwPanel').innerHTML = `<p class="cw-turn">⚔️ Your move</p><p class="muted">Tap a country with a dashed outline next to your empire to attack it. Answer right and it’s yours.</p>
+      <button class="btn small ghost" id="cwSkip">Skip this turn</button>`;
+    $('#cwSkip').onclick = () => { if (cw.phase === 'you') { cwLog('You held your positions.'); cwBots(); } };
+  }
+  function cwClick(c) {
+    if (!cw || cw.phase !== 'you') return;
+    if (!cwTargets(0).includes(c)) {
+      const v = cw.owner.get(c);
+      toast(v === 0 ? `${c.n} is already yours.` : cw.list.includes(c) ? `${c.n} isn’t next to your empire yet.` : `${c.n} isn’t part of this war.`);
+      return;
+    }
+    cw.phase = 'attack';
+    cwPaint(); MapView.mark(c, 'cw-hit');
+    const def = cw.owner.get(c), who = def == null ? 'unclaimed' : `held by ${cw.players[def].name}`;
+    miniRender($('#cwPanel'), miniQ(c, null, cw.B.diff), ok => {
+      MapView.unmark(c, 'cw-hit');
+      cw.attacks++;
+      if (ok) { cw.owner.set(c, 0); cw.wins++; cwLog(`🏴 You captured <b>${esc(c.n)}</b>${def != null ? ` from ${esc(cw.players[def].name)}` : ''}!`); }
+      else cwLog(`Your attack on <b>${esc(c.n)}</b> failed.`);
+      cwPaint();
+      cwBots();
+    }, { title: `Attacking ${esc(c.n)} (${who})`, mode: 'conquest' });
+  }
+  async function cwBots() {
+    cw.phase = 'bots';
+    cwPaint();
+    $('#cwPanel').innerHTML = '<p class="cw-turn">The other empires are moving…</p>';
+    for (let k = 1; k <= 3; k++) {
+      if (!cw || cw.phase === 'over') return;
+      if (!cwCount(k)) continue;
+      await new Promise(r => setTimeout(r, 650));
+      if (!cw || !$('#conquest').classList.contains('active')) return;
+      const t = cwTargets(k); if (!t.length) continue;
+      const mine = cw.round <= 2 ? [] : t.filter(c => cw.owner.get(c) === 0), free = t.filter(c => !cw.owner.has(c));   // two quiet rounds to build up first
+      const options = cw.round <= 2 ? t.filter(c => cw.owner.get(c) !== 0) : t;
+      if (!options.length) continue;
+      const target = mine.length && Math.random() < cw.B.aggr ? pick(mine) : free.length && Math.random() < .7 ? pick(free) : pick(options);
+      const def = cw.owner.get(target);
+      if (def === 0) { const held = await cwDefend(k, target); if (held) continue; cw.owner.set(target, k); cwPaint(); continue; }
+      if (Math.random() < cw.B.win) { cw.owner.set(target, k); cwLog(`${esc(cw.players[k].name)} took <b>${esc(target.n)}</b>${def != null ? ` from ${esc(cw.players[def].name)}` : ''}.`); }
+      else cwLog(`${esc(cw.players[k].name)} failed to take ${esc(target.n)}.`);
+      cwPaint();
+      MapView.pulse && MapView.pulse(target);
+    }
+    if (!cw || cw.phase === 'over') return;
+    cw.round++;
+    cwYourTurn();
+  }
+  function cwDefend(k, c) {
+    return new Promise(resolve => {
+      cw.phase = 'defend';
+      MapView.mark(c, 'cw-hit');
+      if (MapView.globe) MapView.zoomToBounds(MapView.unionBounds([c]), 3, 0.5);
+      miniRender($('#cwPanel'), miniQ(c, null, cw.B.diff), ok => {
+        MapView.unmark(c, 'cw-hit');
+        cw.defends++;
+        if (ok) { cw.held++; cwLog(`🛡️ You defended <b>${esc(c.n)}</b> against ${esc(cw.players[k].name)}!`); }
+        else cwLog(`💥 ${esc(cw.players[k].name)} took <b>${esc(c.n)}</b> from you.`);
+        cw.phase = 'bots';
+        $('#cwPanel').innerHTML = '<p class="cw-turn">The other empires are moving…</p>';
+        resolve(ok);
+      }, { title: `🛡️ ${esc(cw.players[k].name)} is attacking your ${esc(c.n)}! Defend it:`, mode: 'conquest' });
+    });
+  }
+  function cwCheckEnd() {
+    const mine = cwCount(0);
+    if (mine === cw.list.length) { Events.set('conquestAll', true); return cwEnd('domination'); }
+    if (!mine) return cwEnd('defeated');
+    if (cw.round > cw.o.rounds) return cwEnd('time');
+    return false;
+  }
+  function cwEnd(how) {
+    cw.phase = 'over';
+    cwPaint();
+    const ranks = cw.players.map((p, k) => ({ p, k, n: cwCount(k) })).sort((a, b) => b.n - a.n);
+    const won = how === 'domination' || (how === 'time' && ranks[0].k === 0) || (how === 'time' && ranks[0].n === cwCount(0));
+    const secs = Math.round((Date.now() - cw.start) / 1000);
+    Stats.game('conquest', secs); Events.addMode('conquest');
+    if (won) { Events.inc('conquestWins'); Confetti.burst(); Sound.play('done'); }
+    $('#cwPanel').innerHTML = `<p class="cw-turn">${won ? '👑 Victory!' : how === 'defeated' ? '☠️ Your empire has fallen.' : 'The war is over.'}</p>`;
+    const g = cw;
+    setTimeout(() => {
+      if (cw !== g) return;
+      $('#rMode').textContent = `World Conquest · ${g.o.map === 'World' ? 'Whole world' : g.o.map}`;
+      $('#rTitle').textContent = how === 'domination' ? 'Total domination!' : won ? 'You rule the map!' : how === 'defeated' ? 'Conquered…' : `You finished ${['1st', '2nd', '3rd', '4th'][ranks.findIndex(r => r.k === 0)]}.`;
+      $('#rBadges').innerHTML = won ? '<span class="r-badge">Victory</span>' : '';
+      $('#rStats').innerHTML = [[cwCount(0), 'countries'], [`${g.wins}/${g.attacks}`, 'attacks won'], [`${g.held}/${g.defends}`, 'defences held'], [fmtDur(secs), 'time']]
+        .map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+      $('#mistakesTitle').textContent = 'Final standings';
+      $('#rMistakes').innerHTML = ranks.map((r, i) => `<li><i class="cw-sw own-c${r.k}"></i><div><b>${i + 1}. ${esc(r.p.name)}</b><span>${r.n} ${r.n === 1 ? 'country' : 'countries'}</span></div></li>`).join('');
+      setResultButtons({ again: ['Play again', () => startConquest()] });
+      $('#mistakesBtn').hidden = true;
+      showScreen('results');
+      XP.add(15 + cwCount(0) * 2 + (won ? 25 : 0));
+      Achievements.check(); Unlocks.check();
+    }, 1600);
+    return true;
+  }
+  $('#cwQuit').onclick = () => { if (cw) cw.phase = 'over'; goHome(); };
+
+  // =====================================================================
+  // Catch the Thief — follow the clues around the world
+  // =====================================================================
+  const TH_THIEVES = ['The Velvet Fox', 'Dr. Smudge', 'The Gilded Gecko', 'Madame Mirage', 'Captain Crumb', 'The Silent Seagull', 'Lady Longitude', 'Baron von Bolt'];
+  const TH_LOOT = ['the world’s oldest map', 'a golden compass', 'the Crown of Wayfinder', 'a jar of Atlantic fog', 'the last page of the atlas', 'a diamond-studded globe', 'the Meridian Medal', 'a talking parrot'];
+  let th = null;
+  const thHours = (a, b) => 2 + haversine(a.cap, b.cap) / 900;
+  function thClues(t) {
+    const L = (window.GEO_LANDMARKS || []).filter(l => l[2] === t.a2), clues = [];
+    if (t.cur.length) { const cu = pick(t.cur); clues.push({ k: 'cur', icon: '💱', text: `They changed their money into the ${cu}.`, test: c => c.cur.includes(cu) }); }
+    if (t.langs.length) { const lg = pick(t.langs); clues.push({ k: 'lang', icon: '🗣️', text: `They were practising their ${lg}.`, test: c => c.langs.includes(lg) }); }
+    if (t.c) clues.push({ k: 'cap', icon: '🏨', text: `They booked a hotel in a capital starting with “${t.c[0]}”.`, test: c => !!c.c && c.c[0] === t.c[0] });
+    const nb = t.nb.filter(isActive);
+    if (nb.length) { const n = pick(nb); clues.push({ k: 'nb', icon: '🧭', text: `They said it shares a border with ${n.n}.`, test: c => c.nb.includes(n) }); }
+    if (L.length) { const l = pick(L); clues.push({ k: 'lm', icon: '📸', text: `They wanted a photo of the ${l[0]}.`, test: c => c === t }); }
+    clues.push({ k: 'reg', icon: '🌍', text: `Their ticket was for somewhere in ${t.r}.`, test: c => c.r === t.r });
+    if (t.land) clues.push({ k: 'geo', icon: '⛰️', text: 'They grumbled that there’s no sea there.', test: c => c.land });
+    else if (!t.nb.length) clues.push({ k: 'geo', icon: '⛴️', text: 'They took a boat — it’s an island nation.', test: c => !c.land && !c.nb.length });
+    if (t.pop > 1e8) clues.push({ k: 'pop', icon: '👥', text: 'They said it’s a country of over 100 million people.', test: c => c.pop > 1e8 });
+    else if (t.pop && t.pop < 1e6) clues.push({ k: 'pop', icon: '🏝️', text: 'They said it’s a tiny country — under a million people.', test: c => c.pop && c.pop < 1e6 });
+    if (t.cap && t.cap[1] < 0) clues.push({ k: 'hemi', icon: '🧊', text: 'They packed for the Southern Hemisphere.', test: c => c.cap && c.cap[1] < 0 });
+    else if (t.cap && t.cap[1] > 50) clues.push({ k: 'hemi', icon: '🧥', text: 'They packed a warm coat — it’s far north.', test: c => c.cap && c.cap[1] > 50 });
+    // easy-ish clues last, so the first ones make you think
+    const order = ['cur', 'lang', 'nb', 'lm', 'cap', 'geo', 'pop', 'hemi', 'reg'];
+    return shuffle(clues).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k) + (Math.random() - .5) * 3);
+  }
+  function startThief() {
+    stopTimers(); game = null;
+    const pool = ACTIVE.filter(c => c.cap && c.c && onMap(c));
+    const route = [pick(pool)];
+    while (route.length < 6) {
+      const here = route[route.length - 1];
+      const next = pool.filter(c => !route.includes(c) && haversine(here.cap, c.cap) > 900 && (route.length < 2 || c.r !== here.r || Math.random() < .35));
+      route.push(pick(next.length ? next : pool.filter(c => !route.includes(c))));
+    }
+    let need = 0; for (let i = 1; i < route.length; i++) need += thHours(route[i - 1], route[i]);
+    th = { route, i: 0, hours: Math.round(need * 1.5 + 10), total: 0, wrong: 0, asked: 0, thief: pick(TH_THIEVES), loot: pick(TH_LOOT), over: false, start: Date.now() };
+    th.total = th.hours;
+    showScreen('thief');
+    $('#thCase').textContent = `${th.thief} stole ${th.loot}!`;
+    thLeg();
+    const mine = th;
+    MapView.load().then(() => {
+      if (th !== mine || !$('#thief').classList.contains('active')) return;
+      MapView.prepare($('#thMapSlot'), { onClick: null });
+      MapView.resetView('All');
+      thMapUpdate();
+    }).catch(() => {});
+  }
+  function thMapUpdate() {
+    if (!MapView.ready || !th) return;
+    MapView.clearMarks(); MapView.clearFx();
+    th.route.slice(0, th.i + 1).forEach((c, k) => { MapView.mark(c, k === th.i ? 'target' : 'correct'); if (k) MapView.drawLine(th.route[k - 1].cap, c.cap, 'fx-link'); });
+    (th.misses || []).forEach(m => MapView.drawLine(m.from.cap, m.to.cap, 'fx-miss'));
+  }
+  function thLeg() {
+    const here = th.route[th.i], next = th.route[th.i + 1];
+    $('#thHere').innerHTML = `<img src="${flagUrl(here)}" alt=""><div><small>You are in</small><b>${esc(here.n)}</b></div>`;
+    thClock();
+    if (!next) return;
+    th.clues = thClues(next);
+    th.shown = 3;
+    // three decoys that each fail at least one of the clues you can see
+    const visible = () => th.clues.slice(0, th.shown);
+    const cands = shuffle(ACTIVE.filter(c => c !== next && c !== here && c.cap && !th.route.slice(0, th.i).includes(c)));
+    const pool = [...cands.filter(c => c.r === next.r), ...cands.filter(c => c.r !== next.r)];   // look-alikes from the same region first
+    const decoys = [];
+    for (const c of pool) {
+      if (decoys.length >= 3) break;
+      if (!visible().every(cl => cl.test(c))) decoys.push(c);
+    }
+    th.options = shuffle([next, ...decoys]);
+    th.tried = [];
+    thDraw();
+  }
+  function thClock() {
+    $('#thHours').textContent = `${Math.max(0, Math.round(th.hours))} h`;
+    $('#thBar').style.width = `${Math.max(0, th.hours / th.total * 100)}%`;
+    $('#thBar').classList.toggle('low', th.hours < th.total * .25);
+    $('#thLegs').textContent = `Stop ${Math.min(th.i + 1, 5)} of 5`;
+  }
+  function thDraw(msg = '', cls = '') {
+    $('#thClues').innerHTML = th.clues.slice(0, th.shown).map(cl => `<li><span>${cl.icon}</span>${esc(cl.text)}</li>`).join('');
+    $('#thAsk').disabled = th.shown >= th.clues.length || th.over;
+    $('#thAsk').textContent = th.shown >= th.clues.length ? 'No more witnesses' : 'Ask another witness (−3 h)';
+    $('#thOpts').innerHTML = th.options.map(c => `<button class="th-opt ${th.tried.includes(c) ? 'tried' : ''}" data-a2="${c.a2}" ${th.tried.includes(c) || th.over ? 'disabled' : ''}>
+      <img src="${flagUrl(c)}" alt=""><b>${esc(c.n)}</b><small>${Math.round(thHours(th.route[th.i], c))} h flight</small></button>`).join('');
+    $('#thMsg').innerHTML = msg; $('#thMsg').className = 'th-msg ' + cls;
+  }
+  $('#thAsk').onclick = () => {
+    if (!th || th.over || th.shown >= th.clues.length) return;
+    th.shown++; th.asked++; th.hours -= 3; thClock(); thDraw('A witness remembers something else…');
+    if (th.hours <= 0) thEnd(false);
+  };
+  $('#thOpts').addEventListener('click', e => {
+    const b = e.target.closest('.th-opt'); if (!b || !th || th.over) return;
+    const here = th.route[th.i], dest = BY_A2.get(b.dataset.a2), next = th.route[th.i + 1];
+    const h = thHours(here, dest);
+    th.hours -= h;
+    if (dest === next) {
+      th.i++;
+      Sound.play('good');
+      Progress.record(dest, !th.tried.length);
+      Stats.answer('thief', !th.tried.length);
+      if (MapView.ready) MapView.zoomToBounds(MapView.unionBounds([here, dest]), 4, 0.7);
+      if (th.hours < 0) return thEnd(false);
+      if (th.i === th.route.length - 1) { thMapUpdate(); thClock(); return thEnd(true); }
+      thMapUpdate();
+      thLeg();
+      $('#thMsg').innerHTML = `✈️ You landed in <b>${esc(dest.n)}</b> — a witness saw ${esc(th.thief)} here! Where did they go next?`;
+      $('#thMsg').className = 'th-msg good';
+    } else {
+      th.wrong++; th.tried.push(dest);
+      (th.misses = th.misses || []).push({ from: here, to: dest });
+      Sound.play('bad');
+      Progress.record(next, false);
+      thClock(); thMapUpdate();
+      if (th.hours <= 0) return thEnd(false);
+      thDraw(`No trace of ${esc(th.thief)} in <b>${esc(dest.n)}</b>. That trip cost ${Math.round(h)} hours — back to ${esc(here.n)}.`, 'bad');
+    }
+  });
+  $('#thQuit').onclick = goHome;
+  function thEnd(caught) {
+    th.over = true;
+    thDraw(caught ? `🚔 <b>Arrested!</b> ${esc(th.thief)} was hiding in ${esc(th.route[th.route.length - 1].n)} with ${esc(th.loot)}.`
+      : `💨 Out of time — ${esc(th.thief)} got away from ${esc(th.route[th.i].n)}…`, caught ? 'good' : 'bad');
+    $('#thOpts').innerHTML = ''; $('#thClues').innerHTML = '';
+    const secs = Math.round((Date.now() - th.start) / 1000);
+    Stats.game('thief', secs); Events.addMode('thief');
+    if (caught) { Events.inc('thiefCaught'); Confetti.burst(); Sound.play('done'); }
+    const g = th;
+    setTimeout(() => {
+      if (th !== g) return;
+      $('#rMode').textContent = 'Catch the Thief';
+      $('#rTitle').textContent = caught ? (g.wrong ? 'Case closed!' : 'Flawless detective work!') : 'The thief escaped…';
+      $('#rBadges').innerHTML = caught && !g.wrong ? '<span class="r-badge">No wrong flights</span>' : '';
+      $('#rStats').innerHTML = [[caught ? 'Caught' : 'Escaped', 'result'], [`${Math.max(0, Math.round(g.hours))} h`, 'time left'], [g.wrong, g.wrong === 1 ? 'wrong flight' : 'wrong flights'], [g.asked, 'extra witnesses']]
+        .map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+      $('#mistakesTitle').textContent = 'The route';
+      $('#rMistakes').innerHTML = g.route.map((c, k) => `<li><img src="${flagUrl(c)}" alt="" style="width:30px;height:22px;border-radius:3px;object-fit:cover"><div><b>${k + 1}. ${esc(c.n)}</b><span>${k <= g.i ? (k ? 'tracked down' : 'the crime scene') : 'not reached'}</span></div></li>`).join('');
+      setResultButtons({ again: ['New case', startThief] });
+      $('#mistakesBtn').hidden = true;
+      showScreen('results');
+      XP.add(caught ? 40 - g.wrong * 4 : 10);
+      Achievements.check(); Unlocks.check();
+    }, 2400);
+  }
+
+  // =====================================================================
   // Sketch It — draw a country from memory
   // =====================================================================
   const SK_ICONIC = ['it', 'gb', 'jp', 'cl', 'fr', 'br', 'in', 'au', 'us', 'ca', 'no', 'se', 'gr', 'es', 'de', 'vn', 'nz', 'mx', 'ar', 'eg', 'za', 'cn', 'ie',
@@ -4007,7 +4556,7 @@
     const ll = pz.proj.invert([p.cx + dx, p.cy + dy]);
     const there = ll && pz.inRegion.find(c => c !== p.c && c.feats.some(f => d3.geoContains(f, ll)));
     pzMsg(there ? `That’s where ${there.n} goes. Try again!` : 'Not quite — try again!', 'bad');
-    Sound.play('wrong');
+    Sound.play('bad');
     const g = $('#pzDrag'); g.classList.add('bounce');
     setTimeout(() => { g.classList.remove('bounce'); g.setAttribute('hidden', ''); }, 260);
     $('#pzPiece').classList.remove('shake'); void $('#pzPiece').offsetWidth; $('#pzPiece').classList.add('shake');
@@ -4023,7 +4572,7 @@
     if (first) pz.firstTry++; else pz.missedList.push(p.c);
     Progress.record(p.c, first);
     Stats.answer('puzzle', first);
-    Sound.play(first ? 'right' : 'soft');
+    Sound.play(first ? 'good' : 'soft');
     pzMsg(first ? `✓ ${p.c.n}` : `✓ ${p.c.n} — got there!`, 'good');
     pz.placed++;
     pz.queue.shift();

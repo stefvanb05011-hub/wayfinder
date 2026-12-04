@@ -248,6 +248,63 @@
       </div>
     </section>
 
+    <!-- COUNTRY CARDS -->
+    <section id="trumps" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Country Cards</p><h2 class="r-title" id="tcTitle"></h2></div>
+        <button class="btn ghost small" id="tcBack">Back</button>
+      </div>
+      <div id="tcCollection">
+        <div class="tc-bar"><div class="chips cq-chips" id="tcFilters"></div><button class="btn primary" id="tcStart">⚔️ Battle the computer</button></div>
+        <p class="muted" id="tcHint"></p>
+        <div class="tc-grid" id="tcGrid"></div>
+      </div>
+      <div id="tcBattle" hidden>
+        <div class="tc-piles" id="tcPiles"></div>
+        <div class="tc-arena"><div id="tcYou"></div><div class="tc-vs">VS</div><div id="tcBot"></div></div>
+        <p class="tc-msg" id="tcMsg"></p>
+        <button class="btn primary tc-next" id="tcNext" hidden>Next round →</button>
+      </div>
+      <div class="tc-zoom" id="tcZoomWrap" hidden><div id="tcZoom"></div></div>
+    </section>
+
+    <!-- WORLD CONQUEST -->
+    <section id="conquest" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">World Conquest · <span id="cwRound"></span></p><h2 class="r-title" id="cwTitle"></h2></div>
+        <button class="btn ghost small" id="cwQuit">Quit</button>
+      </div>
+      <div class="th-layout">
+        <div class="map-slot" id="cwMapSlot"></div>
+        <div class="cw-side">
+          <div class="panel cw-board" id="cwBoard"></div>
+          <div class="panel cw-panel" id="cwPanel"></div>
+          <div class="panel"><h3 class="panel-title">War report</h3><ul class="cw-log" id="cwLog"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATCH THE THIEF -->
+    <section id="thief" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Catch the Thief · <span id="thLegs"></span></p><h2 class="r-title th-case" id="thCase"></h2></div>
+        <button class="btn ghost small" id="thQuit">Quit</button>
+      </div>
+      <div class="th-clock"><span>⏱ Time left</span><b id="thHours"></b><div class="th-track"><i id="thBar"></i></div></div>
+      <div class="th-layout">
+        <div class="map-slot" id="thMapSlot"></div>
+        <div class="panel th-side">
+          <div class="th-here" id="thHere"></div>
+          <h3 class="panel-title">What the witnesses say</h3>
+          <ul class="th-clues" id="thClues"></ul>
+          <button class="btn small ghost" id="thAsk">Ask another witness (−3 h)</button>
+          <h3 class="panel-title">Where to next?</h3>
+          <div class="th-opts" id="thOpts"></div>
+          <p class="th-msg" id="thMsg"></p>
+        </div>
+      </div>
+    </section>
+
     <!-- SKETCH IT -->
     <section id="sketch" class="screen">
       <div class="progress"><div class="progress-bar" id="skBar"></div></div>

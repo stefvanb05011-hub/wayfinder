@@ -3,6 +3,14 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.8.0', date: '2026-12-04', title: 'Thieves, wars & trading cards', items: [
+    ['Catch the Thief: a thief is running across the world. Read the witness clues, fly to the right country and catch them before time runs out.', 'mode:thief'],
+    ['World Conquest: you against three computer empires. Answer a question to take a neighbouring country — and defend yours when they attack.', 'mode:conquest'],
+    ['Country Cards: collect a card for every country (with Common to Legendary rarities) and battle the computer Top Trumps-style to win more.', 'mode:trumps'],
+    ['Every country you master now also adds its card to your Country Cards collection.', 'mode:trumps'],
+    ['Six new achievements: Case closed, Master detective, Conqueror, Total domination, Collector and Card shark.', 'profile:ach'],
+    ['Fixed: the Map Puzzle now plays its sounds.', null]
+  ] },
   { v: '2.7.0', date: '2026-12-03', title: 'Millionaire, sketching, estimating & tips for you', items: [
     ['Geo Millionaire: 15 questions that get harder, up to 1,000,000 points. Use 50:50, Ask the Atlas or Swap — and walk away whenever you like.', 'mode:millionaire'],
     ['Sketch It: draw a country’s outline from memory and see how close you got, laid over the real shape.', 'mode:sketch'],
