@@ -3,6 +3,11 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.11.0', date: '2026-12-07', title: 'Explorers & time zones', items: [
+    ['Explorer Voyages: follow Magellan, Marco Polo, Zheng He, Ibn Battuta, Captain Cook, Columbus and Amundsen stop by stop — click where they went next and learn what happened there.', 'mode:voyages'],
+    ['Around the Clock: time zones with real, live times. Work out what time it is in Tokyo, read the day-and-night map and find where the sun is rising right now.', 'mode:clock'],
+    ['Three new achievements: Seven seas, Navigator and World clock.', 'profile:ach']
+  ] },
   { v: '2.10.0', date: '2026-12-04', title: 'Time Machine', items: [
     ['Time Machine: travel back in time through five eras — recent name changes, the Cold War, the end of the colonies, the age of empires and old city names.', 'mode:timemachine'],
     ['Spot old countries like the Soviet Union, Yugoslavia and the Ottoman Empire on the map, and learn the story behind every name after each question.', 'mode:timemachine'],

@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.10.0';
+  const APP_VERSION = '2.11.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -554,6 +554,9 @@
     ['runboss', 'Boss slayer', 'Beat a boss in World Run', x => (x.e.runBosses || 0) >= 1],
     ['tm3', 'Time traveller', 'Get 3 stars in an era of Time Machine', x => (x.e.tmFull || 0) >= 1],
     ['tmall', 'Historian', 'Get 3 stars in every era of Time Machine', x => (x.e.tmFull || 0) >= 5],
+    ['vyall', 'Seven seas', 'Sail all 7 Explorer Voyages', x => (x.e.vyDone || 0) >= 7],
+    ['vynav', 'Navigator', 'Score 80% or more on an Explorer Voyage', x => (x.e.vyBestPct || 0) >= 80],
+    ['clock9', 'World clock', 'Get 9 or more right in Around the Clock', x => (x.e.clockBest || 0) >= 9],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -905,6 +908,7 @@
         this.fx.append('circle').attr('class', it.cls).attr('cx', x).attr('cy', y).attr('r', r);
       } else if (it.t === 'line') this.fx.insert('path', ':first-child').attr('class', it.cls).attr('d', this.path({ type: 'LineString', coordinates: [it.a, it.b] }));
       else if (it.t === 'feat') this.drawFeatureNow(it.f, it.ok);
+      else if (it.t === 'geo') this.fx.insert('path', ':first-child').attr('class', it.cls).attr('d', this.path(it.g));
     },
     drawClick(ll) { this.addFx({ t: 'pt', ll, cls: 'fx-click' }); },
     drawFeature(f, ok) { this.addFx({ t: 'feat', f, ok }); },
@@ -1075,6 +1079,8 @@
     passport: { group: 'study', title: 'Passport', tag: 'Stamps', blurb: 'Collect a stamp for every country you master. Fill the whole book.' },
     langDetective: { group: 'topics', type: 'langGuess', title: 'Language Detective', tag: 'Type it', blurb: 'A sentence in its own writing system — Japanese, Arabic, Amharic, Thai… Type which language it is.' },
     features: { group: 'learn', type: 'feature', title: 'Rivers, Mountains & Seas', tag: 'Map', allRegions: true, blurb: 'Find the Nile, the Alps, the Sahara, the Caspian Sea and more on the map.' },
+    voyages: { group: 'learn', title: 'Explorer Voyages', tag: 'History', blurb: 'Follow Magellan, Marco Polo, Zheng He and other explorers stop by stop. Click where they went next and learn what happened.' },
+    clock: { group: 'learn', title: 'Around the Clock', tag: 'Time zones', blurb: 'Time zones, day and night, the date line. What time is it in Tokyo right now — and where is the sun rising?' },
     timemachine: { group: 'learn', title: 'Time Machine', tag: 'History', blurb: 'Travel back in time: countries that no longer exist, old names and borders that changed. Five eras from 1900 to today.' },
     outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     courses: { group: 'learn', title: 'Courses', tag: 'Learn step by step', allRegions: true, blurb: 'Short learning paths like the Balkans or the Caribbean. Study 5 countries, then a quiz — and earn a badge for each course.' },
@@ -1133,6 +1139,8 @@
     closer: '<circle cx="12" cy="12" r="2"/><circle cx="4" cy="6" r="1.8"/><circle cx="20" cy="18" r="1.8"/><path d="M5.5 7.2l5 3.5M13.6 13.3l5 3.5" stroke-dasharray="2 2"/>',
     passport: '<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><circle cx="12" cy="10" r="3.5"/><path d="M8.5 10h7M12 6.5c1.3 1 1.3 6 0 7M12 6.5c-1.3 1-1.3 6 0 7M8.5 17h7"/>',
     features: '<path d="M2 19l6-10 4 6 3-4 7 8z"/><path d="M3 22c3-1.5 5 1.5 9 0s6 1.5 9 0"/>',
+    voyages: '<path d="M3 18h18l-2 3H5z"/><path d="M12 3v13"/><path d="M12 4l6 9h-6"/><path d="M11 6l-5 7h5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M3 12h2M19 12h2"/>',
     timemachine: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
     outline: '<path d="M6 4l5 2 4-1 4 4-1 5 2 4-5 2-4-2-5 2-2-5 2-4z" stroke-dasharray="2.5 2"/>',
     cards: '<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
@@ -1204,6 +1212,8 @@
     if (id === 'profile') return `<b>${Object.keys(Achievements.got).length}</b> of ${ACHIEVEMENTS.length} unlocked · level ${XP.info().lvl}`;
     if (id === 'cards') return 'No score — mark what you know';
     if (id === 'passport') return `<b>${ACTIVE.filter(c => Progress.data[c.a2] && Progress.data[c.a2].m).length}</b> of ${ACTIVE.length} stamps collected`;
+    if (id === 'voyages') { const b = store.get('vy:best', {}), n = Object.keys(b).length; return n ? `<b>${n}</b> of ${VOYAGES.length} voyages sailed` : `${VOYAGES.length} voyages to sail`; }
+    if (id === 'clock') { const b = store.get('best:clock', 0); return b ? `Best: <b>${b}</b>/10` : 'Not played yet'; }
     if (id === 'timemachine') { const b = store.get('tm:best', {}), eras = TM_ERAS.filter(e => e.id !== 'mixed'), st = eras.reduce((n, e) => n + tmStars(b[e.id] || 0), 0); return st ? `<b>${st}</b> of ${eras.length * 3} stars` : `${eras.length} eras to explore`; }
     if (id === 'courses') { const d = COURSES.filter(courseDone).length; return d ? `<b>${d}</b> of ${COURSES.length} courses finished` : `${COURSES.length} courses to explore`; }
     if (id === 'travels') { const n = Travels.count('v'); return n ? `<b>${n}</b> ${n === 1 ? 'country' : 'countries'} visited` : 'Start your travel map'; }
@@ -1660,6 +1670,8 @@
     if (mode === 'travels') return showTravels();
     if (mode === 'courses') return showCourses();
     if (mode === 'timemachine') return showTimeHome();
+    if (mode === 'voyages') return showVoyagesHome();
+    if (mode === 'clock') return startClock();
     if (mode === 'alphabet') return startAlphabet();
     if (mode === 'profile') return showProfile();
     if (mode === 'nameall') return startNameAll();
@@ -3870,6 +3882,433 @@
       setTimeout(() => onAnswer(o.right, q), opts.delay ?? 900);
     };
   }
+
+  // =====================================================================
+  // Explorer Voyages — replay famous journeys stop by stop
+  // =====================================================================
+  // stop: [place, lon, lat, clue for finding it, what happened there]
+  const VOYAGES = [
+    { id: 'magellan', who: 'Ferdinand Magellan', icon: '⛵', years: '1519 – 1522', title: 'The first trip around the world',
+      intro: 'Five ships and about 270 men set out to find a western sea route to the Spice Islands. Only one ship would make it home.',
+      stops: [
+        ['Sanlúcar de Barrameda, Spain', -6.35, 36.78, '', 'The fleet left southern Spain in September 1519, paid for by the Spanish king.'],
+        ['Canary Islands', -16.25, 28.47, 'First, a short hop south-west to islands off the coast of Africa.', 'The ships stocked up on water, wood and food before crossing the Atlantic.'],
+        ['Rio de Janeiro, Brazil', -43.17, -22.9, 'Cross the Atlantic to a big bay on the coast of South America.', 'They arrived in December 1519 and traded with the local Tupi people for food.'],
+        ['Río de la Plata', -57.9, -35.0, 'Follow the coast south to a huge, wide river mouth.', 'Magellan hoped this was the passage to the other ocean — but the water turned fresh. It was a river.'],
+        ['Puerto San Julián, Argentina', -67.7, -49.3, 'Keep going south along the cold Patagonian coast.', 'The fleet waited out the winter here. Magellan crushed a mutiny, and one ship was wrecked scouting ahead.'],
+        ['Strait of Magellan', -70.9, -53.5, 'Find the narrow passage near the very tip of South America.', 'It took 38 days to get through the twisting strait. One ship turned back to Spain on the way.'],
+        ['Guam', 144.75, 13.45, 'Cross the enormous ocean on the other side — far, far to the west.', 'After 99 days at sea, with crew dying of scurvy, they finally reached land. Magellan had named the calm ocean the “Pacific”.'],
+        ['Mactan, Philippines', 123.97, 10.3, 'Sail a bit further west to an island group in Southeast Asia.', 'Magellan was killed here in April 1521 in a battle against the chief Lapulapu. He never finished the trip.'],
+        ['Tidore, Spice Islands', 127.4, 0.68, 'Head south to the famous Spice Islands near the equator.', 'At last: cloves! The two remaining ships loaded up with spices worth a fortune in Europe.'],
+        ['Cape of Good Hope', 18.47, -34.35, 'Sail west across the Indian Ocean and round the southern tip of Africa.', 'Juan Sebastián Elcano led the last ship, the Victoria, around Africa, avoiding Portuguese ports.'],
+        ['Sanlúcar de Barrameda, Spain', -6.35, 36.78, 'Head north all the way home.', 'In September 1522, just 18 men on one ship got back to Spain — the first people to sail around the whole world.']
+      ] },
+    { id: 'polo', who: 'Marco Polo', icon: '🐫', years: '1271 – 1295', title: 'Along the Silk Road to China',
+      intro: 'A 17-year-old from Venice set out with his father and uncle to visit Kublai Khan, ruler of the Mongol Empire.',
+      stops: [
+        ['Venice, Italy', 12.33, 45.44, '', 'Marco left Venice in 1271 with his father Niccolò and uncle Maffeo, who had already met the Khan once.'],
+        ['Acre', 35.07, 32.93, 'Sail across the Mediterranean to a port on the coast of the Holy Land.', 'They picked up holy oil from Jerusalem — a gift Kublai Khan had asked for.'],
+        ['Hormuz', 56.45, 27.1, 'Travel overland through Persia to a port on the Persian Gulf.', 'They planned to sail on to China, but the ships looked too flimsy. They chose to go overland instead.'],
+        ['Kashgar', 75.99, 39.47, 'Cross the high Pamir mountains to an oasis city on the Silk Road.', 'A busy trading town at the edge of the Taklamakan desert, full of merchants from everywhere.'],
+        ['Dunhuang', 94.66, 40.14, 'Follow the desert route east to an oasis famous for its cave temples.', 'The edge of the Gobi desert. Marco wrote about strange voices that lured travellers away at night.'],
+        ['Shangdu (Xanadu)', 116.2, 42.36, 'Head on to the Khan’s summer palace north of China.', 'They finally met Kublai Khan in 1275. Marco described the palace’s marble halls and huge parks.'],
+        ['Beijing (Khanbaliq)', 116.4, 39.9, 'Go a little south to the Khan’s great capital city.', 'Marco served the Khan for about 17 years and was amazed by paper money, coal and the postal system.'],
+        ['Quanzhou', 118.6, 24.9, 'Travel south to one of the world’s biggest ports on China’s south-east coast.', 'Around 1291 the Polos sailed from here, escorting a Mongol princess to marry a ruler in Persia.'],
+        ['Sumatra', 95.3, 5.5, 'Sail south-west to a big island in today’s Indonesia.', 'They were stuck for five months waiting for the monsoon winds to change direction.'],
+        ['Venice, Italy', 12.33, 45.44, 'After Persia, travel all the way home.', 'They returned in 1295 after 24 years. Later, in a prison in Genoa, Marco told his story to a writer — and it became a bestseller.']
+      ] },
+    { id: 'zhenghe', who: 'Admiral Zheng He', icon: '🐉', years: '1405 – 1433', title: 'China’s treasure fleets',
+      intro: 'Zheng He led seven giant fleets for the Ming emperor — up to 300 ships and 27,000 sailors, some of the biggest wooden ships ever built.',
+      stops: [
+        ['Nanjing, China', 118.8, 32.06, '', 'The fleets were built and sailed from here, then the capital of Ming China.'],
+        ['Champa (Vietnam)', 109.2, 13.8, 'Sail south along the coast to a kingdom in today’s Vietnam.', 'A friendly kingdom and the first stop on most voyages.'],
+        ['Malacca', 102.25, 2.2, 'Head south-west to a port on the narrow strait between Malaysia and Sumatra.', 'Zheng He built a fortified base and warehouses here. The strait was the gateway to the Indian Ocean.'],
+        ['Galle, Sri Lanka', 80.2, 6.03, 'Cross the Bay of Bengal to the southern tip of a big island.', 'He left a stone here in 1409 with a message written in three languages: Chinese, Tamil and Persian.'],
+        ['Calicut, India', 75.78, 11.25, 'Sail north-west to a pepper port on India’s south-west coast.', 'The main trading stop of the early voyages — pepper, gems and cotton went back to China.'],
+        ['Hormuz', 56.45, 27.1, 'Cross the Arabian Sea to the entrance of the Persian Gulf.', 'A rich market town where traders from Persia and Arabia sold horses, pearls and carpets.'],
+        ['Malindi, Kenya', 40.1, -3.2, 'Sail all the way to the coast of East Africa.', 'Malindi sent a giraffe to the emperor. In China people thought it was a qilin, a lucky mythical animal.']
+      ] },
+    { id: 'battuta', who: 'Ibn Battuta', icon: '🕌', years: '1325 – 1354', title: 'The greatest traveller of the Middle Ages',
+      intro: 'A 21-year-old from Morocco left home to go on pilgrimage to Mecca — and kept travelling for almost 30 years.',
+      stops: [
+        ['Tangier, Morocco', -5.8, 35.77, '', 'He left his home town in 1325, travelling alone on a donkey at first.'],
+        ['Cairo, Egypt', 31.24, 30.04, 'Travel east along the coast of North Africa to a huge city on the Nile.', 'He called Cairo “the mother of cities” — at the time it was one of the biggest cities in the world.'],
+        ['Damascus, Syria', 36.3, 33.5, 'Head north-east into the Levant.', 'He studied here for a few weeks and joined the pilgrim caravan heading south.'],
+        ['Mecca', 39.83, 21.42, 'Follow the pilgrim road south through Arabia.', 'He completed the Hajj — and decided to keep exploring the world.'],
+        ['Kilwa', 39.51, -8.96, 'Sail down the coast of East Africa to a rich island trading city.', 'He called Kilwa one of the most beautiful cities in the world. It grew rich on gold from inland Africa.'],
+        ['Delhi, India', 77.2, 28.6, 'After crossing Central Asia, go to the capital of a sultanate in northern India.', 'The sultan made him a judge. He stayed about seven years, rich but often in danger.'],
+        ['Maldives', 73.5, 4.17, 'Sail to a chain of tiny coral islands in the Indian Ocean.', 'He became the islands’ chief judge and married into local families.'],
+        ['Quanzhou, China', 118.6, 24.9, 'Sail east all the way to a great port in China.', 'He saw huge Chinese junks and was amazed by paper money and porcelain.'],
+        ['Timbuktu, Mali', -3.0, 16.77, 'Back home, cross the Sahara desert to a famous city on the Niger river.', 'In 1352 he visited the Mali Empire, the richest kingdom in West Africa.'],
+        ['Fez, Morocco', -5.0, 34.03, 'Return north to a royal city in Morocco.', 'The sultan asked him to tell his story. His book, the Rihla, describes about 117,000 km of travel.']
+      ] },
+    { id: 'cook', who: 'James Cook', icon: '🧭', years: '1768 – 1771', title: 'The first voyage of the Endeavour',
+      intro: 'A British navy captain set out to watch the planet Venus cross the sun — and to look for a mysterious southern continent.',
+      stops: [
+        ['Plymouth, England', -4.14, 50.37, '', 'The Endeavour left in August 1768 with 94 people, including scientists and artists.'],
+        ['Rio de Janeiro, Brazil', -43.17, -22.9, 'Cross the Atlantic to a big harbour in South America.', 'The Portuguese governor thought they were spies and wouldn’t let the scientists go ashore.'],
+        ['Tahiti', -149.5, -17.5, 'Round Cape Horn and sail deep into the Pacific to a tropical island.', 'On 3 June 1769 they watched Venus pass across the sun to help measure the distance from the Earth to the sun.'],
+        ['New Zealand', 178.0, -38.67, 'Sail south-west to search for the southern land.', 'Cook spent six months mapping both main islands — with remarkable accuracy.'],
+        ['Botany Bay, Australia', 151.2, -34.0, 'Head west across the Tasman Sea.', 'In April 1770 they landed on the east coast of Australia. The scientists found hundreds of new plants.'],
+        ['Great Barrier Reef', 145.25, -15.47, 'Sail north along the coast, inside a giant coral reef.', 'The Endeavour hit the reef and almost sank. The crew spent seven weeks repairing it on the shore.'],
+        ['Batavia (Jakarta)', 106.8, -6.1, 'Sail west to the Dutch trading city on the island of Java.', 'The ship was repaired, but many of the crew caught malaria and dysentery here.'],
+        ['Cape Town, South Africa', 18.42, -33.92, 'Cross the Indian Ocean to the southern tip of Africa.', 'They rested and restocked at the Dutch colony at the Cape.'],
+        ['England', 1.4, 51.22, 'Sail north all the way home.', 'The Endeavour returned in July 1771. Cook was soon sent out again — he made three great voyages in total.']
+      ] },
+    { id: 'columbus', who: 'Christopher Columbus', icon: '🌊', years: '1492 – 1493', title: 'Sailing west to reach Asia',
+      intro: 'Columbus believed he could reach Asia by sailing west. He had three small ships: the Santa María, the Pinta and the Niña.',
+      stops: [
+        ['Palos de la Frontera, Spain', -6.89, 37.23, '', 'The three ships left on 3 August 1492, paid for by Queen Isabella and King Ferdinand of Spain.'],
+        ['La Gomera, Canary Islands', -17.1, 28.1, 'First sail south-west to islands off Africa.', 'They repaired the Pinta’s rudder and took on supplies, then headed into the unknown.'],
+        ['San Salvador, Bahamas', -74.5, 24.05, 'Sail west across the open Atlantic for over a month.', 'On 12 October 1492 they reached an island in the Bahamas. Columbus thought he was near Asia.'],
+        ['Cuba', -75.7, 21.1, 'Head south-west to a large island.', 'Columbus was sure this was part of China or Japan and sent men inland to find the emperor.'],
+        ['Hispaniola', -72.0, 19.7, 'Sail east to the next big island (today Haiti and the Dominican Republic).', 'The Santa María ran aground on Christmas Day. Columbus left 39 men behind in a small fort.'],
+        ['Azores', -25.0, 37.0, 'Sail back north-east across the Atlantic to Portuguese islands.', 'A terrible storm nearly sank the Niña on the way back.'],
+        ['Lisbon, Portugal', -9.14, 38.71, 'Another storm pushes you to a capital city on the Atlantic coast.', 'Columbus met the King of Portugal, who was not pleased that Spain had won the race.'],
+        ['Palos de la Frontera, Spain', -6.89, 37.23, 'Sail the last bit home.', 'He arrived in March 1493 as a hero — though he never accepted that he had found a “New World”.']
+      ] },
+    { id: 'amundsen', who: 'Roald Amundsen', icon: '🐕', years: '1910 – 1912', title: 'The race to the South Pole',
+      intro: 'Everyone thought the Norwegian was heading to the North Pole. Secretly, he was racing the British explorer Robert Scott to the South Pole.',
+      stops: [
+        ['Oslo, Norway', 10.75, 59.9, '', 'The ship Fram left in August 1910 with 19 men and nearly 100 sled dogs.'],
+        ['Madeira', -16.9, 32.65, 'Sail south to an island off the coast of Morocco.', 'Here Amundsen finally told his crew the real plan: the South Pole. He sent Scott a telegram: “Proceeding south”.'],
+        ['Bay of Whales, Antarctica', -164.0, -78.5, 'Sail all the way to the giant Ross Ice Shelf in Antarctica.', 'They built their base, Framheim, on the ice shelf in January 1911 and waited out the dark winter.'],
+        ['South Pole', 0, -90, 'Sledge to the very bottom of the world.', 'On 14 December 1911 they reached the pole — 34 days before Scott, who died on the way back.'],
+        ['Hobart, Tasmania', 147.33, -42.88, 'Sail north to the nearest telegraph to tell the world.', 'In March 1912 Amundsen sent the news of his victory around the world from here.']
+      ] }
+  ];
+  let vy = null;
+  function showVoyagesHome() {
+    stopTimers(); game = null; vy = null;
+    showScreen('voyages');
+    $('#vyPlay').hidden = true; $('#vyHome').hidden = false;
+    const best = store.get('vy:best', {});
+    $('#vyHome').innerHTML = `<p class="tm-lead">Pick a famous journey and follow in the explorer’s footsteps. At every stop you get a clue — click where you think they went next. The closer you are, the more points you get, and you learn what happened there.</p>
+      <div class="tm-eras">${VOYAGES.map(v => {
+        const b = best[v.id], max = (v.stops.length - 1) * 100;
+        return `<button class="tm-era" data-vy="${v.id}"><span class="tm-ic">${v.icon}</span><b>${esc(v.who)}</b><small class="tm-yrs">${v.years}</small><small>${esc(v.title)} · ${v.stops.length - 1} stops</small>
+          <span class="tm-stars">${[1, 2, 3].map(k => `<i class="${b != null && vyStars(b / max) >= k ? 'on' : ''}">★</i>`).join('')}<em>${b != null ? `best ${b} pts` : 'not sailed yet'}</em></span></button>`;
+      }).join('')}</div>`;
+    $$('[data-vy]', $('#vyHome')).forEach(b => b.onclick = () => startVoyage(b.dataset.vy));
+  }
+  const vyStars = f => f >= 0.8 ? 3 : f >= 0.6 ? 2 : f >= 0.35 ? 1 : 0;
+  function startVoyage(id) {
+    const v = VOYAGES.find(x => x.id === id);
+    vy = { v, i: 1, score: 0, start: Date.now(), log: [] };
+    $('#vyHome').hidden = true; $('#vyPlay').hidden = false;
+    $('#vyWho').textContent = `${v.who} · ${v.years}`;
+    MapView.load().then(() => {
+      if (!vy || vy.v !== v) return;
+      MapView.prepare($('#vyMapSlot'), {});
+      MapView.clearFx();
+      MapView.onPoint = vyClick;
+      const s0 = v.stops[0];
+      MapView.drawPoint([s0[1], s0[2]], 'fx-target vy-stop');
+      const lls = v.stops.map(s => [s[1], s[2]]), b = MapView.pointsBounds(lls, 60);
+      if (b[1][0] - b[0][0] < MapView.W * 0.7 && !lls.some(p => p[1] < -80)) MapView.zoomToBounds(b, 4, 0.95); else MapView.resetView('All');
+      vyAsk();
+    });
+    $('#vyStory').innerHTML = `<p class="tm-what">${esc(v.title)}</p><p class="tm-story">${esc(v.intro)}</p><p class="tm-story"><b>Start:</b> ${esc(v.stops[0][0])}. ${esc(v.stops[0][4])}</p>`;
+  }
+  function vyAsk() {
+    const v = vy.v, s = v.stops[vy.i];
+    vy.answered = false;
+    $('#vyCount').textContent = `Stop ${vy.i} of ${v.stops.length - 1}`;
+    $('#vyScore').textContent = `${vy.score} pts`;
+    $('#vyBar').style.width = `${(vy.i - 1) / (v.stops.length - 1) * 100}%`;
+    $('#vyClue').innerHTML = `<p class="eyebrow">Where did they go next?</p><p class="vy-clue">${esc(s[3])}</p><p class="muted vy-tap">Click on the map.</p>`;
+    $('#vyNext').hidden = true;
+  }
+  function vyClick(ll) {
+    if (!vy || vy.answered) return;
+    vy.answered = true;
+    const v = vy.v, s = v.stops[vy.i], prev = v.stops[vy.i - 1], target = [s[1], s[2]], from = [prev[1], prev[2]];
+    const d = haversine(ll, target), leg = haversine(from, target);
+    const tol = Math.min(1500, Math.max(300, leg * 0.3));
+    const pts = d <= tol * 0.2 ? 100 : Math.max(0, Math.round(100 * (1 - (d - tol * 0.2) / (tol * 1.8))));
+    const ok = d <= tol;
+    vy.score += pts; vy.log.push([s, pts, d]);
+    Stats.answer('voyages', ok); Sound.play(pts >= 70 ? 'good' : pts > 0 ? 'soft' : 'bad');
+    MapView.drawClick(ll);
+    MapView.drawLine(ll, target, 'fx-link bad vy-miss');
+    MapView.drawLine(from, target, 'fx-link vy-route');
+    MapView.drawPoint(target, 'fx-target vy-stop');
+    const km = (Math.round(d / 10) * 10).toLocaleString('en-US');
+    $('#vyScore').textContent = `${vy.score} pts`;
+    $('#vyClue').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${pts === 100 ? '🎯 Spot on!' : ok ? `✓ Close — about ${km} km off.` : `✗ About ${km} km off.`} <b>+${pts}</b></p>`;
+    $('#vyStory').innerHTML = `<p class="tm-what">📍 ${esc(s[0])}</p><p class="tm-story">${esc(s[4])}</p>`;
+    $('#vyNext').hidden = false;
+    $('#vyNext').textContent = vy.i + 1 < v.stops.length ? 'Next stop →' : 'Finish the voyage →';
+    $('#vyNext').focus({ preventScroll: true });
+  }
+  $('#vyNext').onclick = () => { if (!vy) return; vy.i++; if (vy.i < vy.v.stops.length) vyAsk(); else vyEnd(); };
+  function vyEnd() {
+    const g = vy, v = g.v, secs = Math.round((Date.now() - g.start) / 1000), max = (v.stops.length - 1) * 100, stars = vyStars(g.score / max);
+    const best = store.get('vy:best', {}), prev = best[v.id], isBest = prev == null || g.score > prev;
+    if (isBest) { best[v.id] = g.score; store.set('vy:best', best); }
+    Events.set('vyDone', VOYAGES.filter(x => best[x.id] != null).length);
+    Events.max('vyBestPct', Math.round(g.score / max * 100));
+    Stats.game('voyages', secs); Events.addMode('voyages');
+    Sound.play('done'); if (stars === 3) Confetti.burst(80);
+    XP.add(8 + Math.round(g.score / 40));
+    $('#rMode').textContent = 'Explorer Voyages';
+    $('#rTitle').textContent = stars === 3 ? `You navigated like ${v.who}!` : stars === 2 ? 'Fine seafaring!' : stars === 1 ? 'You made it home — just about.' : 'Lost at sea… try again!';
+    $('#rBadges').innerHTML = `<span class="r-badge">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>` + (isBest && prev != null ? '<span class="r-badge">New best</span>' : '');
+    $('#rStats').innerHTML = [[g.score, `of ${max} points`], [g.log.filter(x => x[1] >= 70).length, 'great guesses'], [`${Math.round(g.log.reduce((n, x) => n + x[2], 0) / g.log.length).toLocaleString('en-US')} km`, 'average miss'], [fmtDur(secs), 'time']]
+      .map(([val, l]) => `<div class="stat"><b>${val}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'The voyage';
+    $('#rMistakes').innerHTML = g.log.map(([s, pts]) => `<li><span class="vy-pts">${pts}</span><div><b>${esc(s[0])}</b><span>${esc(s[4])}</span></div></li>`).join('');
+    setResultButtons({ again: ['Sail it again', () => { showScreen('voyages'); startVoyage(v.id); }], next: ['Pick another voyage', showVoyagesHome] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    vy = null;
+  }
+  $('#vyQuit').onclick = () => { if (vy) { vy = null; showVoyagesHome(); } else goHome(); };
+  document.addEventListener('keydown', ev => { if (vy && $('#voyages').classList.contains('active') && ev.key === 'Enter' && !$('#vyNext').hidden) { ev.preventDefault(); $('#vyNext').click(); } });
+
+  const TZ_ZONES = {
+    dz: 'Africa/Algiers', ao: 'Africa/Luanda', bj: 'Africa/Porto-Novo', bw: 'Africa/Gaborone', bf: 'Africa/Ouagadougou', bi: 'Africa/Bujumbura', cv: 'Atlantic/Cape_Verde', cm: 'Africa/Douala',
+    cf: 'Africa/Bangui', td: 'Africa/Ndjamena', km: 'Indian/Comoro', cd: 'Africa/Kinshasa', cg: 'Africa/Brazzaville', dj: 'Africa/Djibouti', eg: 'Africa/Cairo', gq: 'Africa/Malabo',
+    er: 'Africa/Asmara', sz: 'Africa/Mbabane', et: 'Africa/Addis_Ababa', ga: 'Africa/Libreville', gm: 'Africa/Banjul', gh: 'Africa/Accra', gn: 'Africa/Conakry', gw: 'Africa/Bissau',
+    ci: 'Africa/Abidjan', ke: 'Africa/Nairobi', ls: 'Africa/Maseru', lr: 'Africa/Monrovia', ly: 'Africa/Tripoli', mg: 'Indian/Antananarivo', mw: 'Africa/Blantyre', ml: 'Africa/Bamako',
+    mr: 'Africa/Nouakchott', mu: 'Indian/Mauritius', ma: 'Africa/Casablanca', mz: 'Africa/Maputo', na: 'Africa/Windhoek', ne: 'Africa/Niamey', ng: 'Africa/Lagos', rw: 'Africa/Kigali',
+    st: 'Africa/Sao_Tome', sn: 'Africa/Dakar', sc: 'Indian/Mahe', sl: 'Africa/Freetown', so: 'Africa/Mogadishu', za: 'Africa/Johannesburg', ss: 'Africa/Juba', sd: 'Africa/Khartoum',
+    tz: 'Africa/Dar_es_Salaam', tg: 'Africa/Lome', tn: 'Africa/Tunis', ug: 'Africa/Kampala', zm: 'Africa/Lusaka', zw: 'Africa/Harare',
+    af: 'Asia/Kabul', am: 'Asia/Yerevan', az: 'Asia/Baku', bh: 'Asia/Bahrain', bd: 'Asia/Dhaka', bt: 'Asia/Thimphu', bn: 'Asia/Brunei', kh: 'Asia/Phnom_Penh', cn: 'Asia/Shanghai',
+    ge: 'Asia/Tbilisi', in: 'Asia/Kolkata', id: 'Asia/Jakarta', ir: 'Asia/Tehran', iq: 'Asia/Baghdad', il: 'Asia/Jerusalem', jp: 'Asia/Tokyo', jo: 'Asia/Amman', kz: 'Asia/Almaty',
+    kw: 'Asia/Kuwait', kg: 'Asia/Bishkek', la: 'Asia/Vientiane', lb: 'Asia/Beirut', my: 'Asia/Kuala_Lumpur', mv: 'Indian/Maldives', mn: 'Asia/Ulaanbaatar', mm: 'Asia/Yangon',
+    np: 'Asia/Kathmandu', kp: 'Asia/Pyongyang', om: 'Asia/Muscat', pk: 'Asia/Karachi', ps: 'Asia/Hebron', ph: 'Asia/Manila', qa: 'Asia/Qatar', sa: 'Asia/Riyadh', sg: 'Asia/Singapore',
+    kr: 'Asia/Seoul', lk: 'Asia/Colombo', sy: 'Asia/Damascus', tw: 'Asia/Taipei', tj: 'Asia/Dushanbe', th: 'Asia/Bangkok', tl: 'Asia/Dili', tr: 'Europe/Istanbul', tm: 'Asia/Ashgabat',
+    ae: 'Asia/Dubai', uz: 'Asia/Tashkent', vn: 'Asia/Ho_Chi_Minh', ye: 'Asia/Aden',
+    al: 'Europe/Tirane', ad: 'Europe/Andorra', at: 'Europe/Vienna', by: 'Europe/Minsk', be: 'Europe/Brussels', ba: 'Europe/Sarajevo', bg: 'Europe/Sofia', hr: 'Europe/Zagreb',
+    cy: 'Asia/Nicosia', cz: 'Europe/Prague', dk: 'Europe/Copenhagen', ee: 'Europe/Tallinn', fi: 'Europe/Helsinki', fr: 'Europe/Paris', de: 'Europe/Berlin', gr: 'Europe/Athens',
+    hu: 'Europe/Budapest', is: 'Atlantic/Reykjavik', ie: 'Europe/Dublin', it: 'Europe/Rome', xk: 'Europe/Belgrade', lv: 'Europe/Riga', li: 'Europe/Vaduz', lt: 'Europe/Vilnius',
+    lu: 'Europe/Luxembourg', mt: 'Europe/Malta', md: 'Europe/Chisinau', mc: 'Europe/Monaco', me: 'Europe/Podgorica', nl: 'Europe/Amsterdam', mk: 'Europe/Skopje', no: 'Europe/Oslo',
+    pl: 'Europe/Warsaw', pt: 'Europe/Lisbon', ro: 'Europe/Bucharest', ru: 'Europe/Moscow', sm: 'Europe/San_Marino', rs: 'Europe/Belgrade', sk: 'Europe/Bratislava', si: 'Europe/Ljubljana',
+    es: 'Europe/Madrid', se: 'Europe/Stockholm', ch: 'Europe/Zurich', ua: 'Europe/Kyiv', gb: 'Europe/London', va: 'Europe/Vatican',
+    ag: 'America/Antigua', bs: 'America/Nassau', bb: 'America/Barbados', bz: 'America/Belize', ca: 'America/Toronto', cr: 'America/Costa_Rica', cu: 'America/Havana', dm: 'America/Dominica',
+    do: 'America/Santo_Domingo', sv: 'America/El_Salvador', gd: 'America/Grenada', gt: 'America/Guatemala', ht: 'America/Port-au-Prince', hn: 'America/Tegucigalpa', jm: 'America/Jamaica',
+    mx: 'America/Mexico_City', ni: 'America/Managua', pa: 'America/Panama', kn: 'America/St_Kitts', lc: 'America/St_Lucia', vc: 'America/St_Vincent', tt: 'America/Port_of_Spain',
+    us: 'America/New_York', ar: 'America/Argentina/Buenos_Aires', bo: 'America/La_Paz', br: 'America/Sao_Paulo', cl: 'America/Santiago', co: 'America/Bogota', ec: 'America/Guayaquil',
+    gy: 'America/Guyana', py: 'America/Asuncion', pe: 'America/Lima', sr: 'America/Paramaribo', uy: 'America/Montevideo', ve: 'America/Caracas',
+    au: 'Australia/Sydney', fj: 'Pacific/Fiji', ki: 'Pacific/Tarawa', mh: 'Pacific/Majuro', fm: 'Pacific/Pohnpei', nr: 'Pacific/Nauru', nz: 'Pacific/Auckland', pw: 'Pacific/Palau',
+    pg: 'Pacific/Port_Moresby', ws: 'Pacific/Apia', sb: 'Pacific/Guadalcanal', to: 'Pacific/Tongatapu', tv: 'Pacific/Funafuti', vu: 'Pacific/Efate'
+  };
+  // =====================================================================
+  // Around the Clock — time zones, day and night
+  // =====================================================================
+  const TZ_ALIAS = { 'Europe/Kyiv': 'Europe/Kiev', 'Asia/Yangon': 'Asia/Rangoon', 'Asia/Kolkata': 'Asia/Calcutta', 'Asia/Ho_Chi_Minh': 'Asia/Saigon', 'Asia/Kathmandu': 'Asia/Katmandu' };
+  const tzCache = {};
+  function tzOffset(zone, date = new Date()) {    // minutes ahead of UTC, null if this browser doesn't know the zone
+    const key = zone + Math.floor(date / 36e5);
+    if (key in tzCache) return tzCache[key];
+    let out = null;
+    for (const z of [zone, TZ_ALIAS[zone]].filter(Boolean)) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(date);
+        const g = t => +parts.find(p => p.type === t).value;
+        const local = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'));
+        out = Math.round((local - Math.floor(date / 6e4) * 6e4) / 9e5) * 15; break;
+      } catch (e) { /* unknown zone in this browser */ }
+    }
+    return (tzCache[key] = out);
+  }
+  const fmtOff = m => `UTC${m < 0 ? '−' : '+'}${Math.floor(Math.abs(m) / 60)}${Math.abs(m) % 60 ? ':' + String(Math.abs(m) % 60).padStart(2, '0') : ''}`;
+  const fmtClock = mins => { const m = ((mins % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const dayShift = mins => mins >= 1440 ? ' (next day)' : mins < 0 ? ' (the day before)' : '';
+  const diffText = m => { const h = Math.floor(Math.abs(m) / 60), r = Math.abs(m) % 60; return `${h ? `${h} hour${h === 1 ? '' : 's'}` : ''}${h && r ? ' and ' : ''}${r ? `${r} minutes` : ''}`; };
+  function sunNow(date = new Date()) {
+    const d = (date - Date.UTC(2000, 0, 1, 12)) / 864e5, rad = Math.PI / 180;
+    const g = (357.529 + 0.98560028 * d) * rad, q = (280.459 + 0.98564736 * d) % 360;
+    const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad, e = (23.439 - 0.00000036 * d) * rad;
+    const RA = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / rad, E = ((q - RA) % 360 + 540) % 360 - 180;
+    const dec = Math.asin(Math.sin(e) * Math.sin(L)) / rad;
+    const utc = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+    return { lon: ((15 * (12 - utc) - E) + 540) % 360 - 180, lat: dec };
+  }
+  function sunAlt([lon, lat], sun) {
+    const r = Math.PI / 180;
+    return Math.asin(Math.sin(lat * r) * Math.sin(sun.lat * r) + Math.cos(lat * r) * Math.cos(sun.lat * r) * Math.cos((lon - sun.lon) * r)) / r;
+  }
+  const isMorning = ([lon], sun) => ((lon - sun.lon + 540) % 360 - 180) < 0;   // west of the sun = it hasn't reached noon yet
+  const TZ_FACTS = [
+    ['How many time zones does China use?', '1', ['1', '3', '5', '4'], 'China is about as wide as five time zones, but the whole country uses Beijing time (UTC+8). In the far west the sun can rise at 10 in the morning!'],
+    ['Which country’s time is 45 minutes off the hour?', 'Nepal', ['Nepal', 'India', 'Iran', 'Japan'], 'Nepal uses UTC+5:45 — 15 minutes ahead of India. Only a few places in the world use a 45-minute offset.'],
+    ['Which country is the first to start each new day?', 'Kiribati', ['Kiribati', 'New Zealand', 'Japan', 'Fiji'], 'Kiribati’s Line Islands are at UTC+14 — the earliest time zone on Earth. They see New Year before anyone else.'],
+    ['Which country has the most time zones (counting overseas territories)?', 'France', ['France', 'Russia', 'United States', 'China'], 'Thanks to islands all over the world, France has 12 time zones. Russia has the most on one piece of land: 11.'],
+    ['How many time zones does Russia have?', '11', ['11', '7', '9', '15'], 'Russia stretches from Kaliningrad (UTC+2) to Kamchatka (UTC+12). When it’s evening in Moscow, it’s already the next morning in the far east.'],
+    ['Which country skipped a whole day in 2011 to move across the date line?', 'Samoa', ['Samoa', 'Tonga', 'Fiji', 'Kiribati'], 'Samoa jumped from 29 to 31 December 2011, so its time would match Australia and New Zealand, its biggest trading partners.'],
+    ['Where is “zero” for the world’s time zones measured from?', 'Greenwich, London', ['Greenwich, London', 'Paris', 'Rome', 'Washington'], 'The prime meridian runs through Greenwich in London. Time zones are counted from there: UTC used to be called GMT, Greenwich Mean Time.'],
+    ['India’s whole country uses which time?', 'UTC+5:30', ['UTC+5:30', 'UTC+5', 'UTC+6', 'UTC+4:30'], 'India uses one half-hour time zone for the whole country, set halfway between its east and west.'],
+    ['What happens when you fly west across the International Date Line?', 'You skip ahead a day', ['You skip ahead a day', 'You go back a day', 'Nothing happens', 'You lose one hour'], 'Going west across the date line (from America to Asia) the date jumps forward a day. Going east, you get to live the same day twice.'],
+    ['Why do countries far from the equator change their clocks in summer?', 'To have more daylight in the evening', ['To have more daylight in the evening', 'Because the Earth spins slower', 'To save fuel for planes', 'Because of the moon'], 'Summer time moves an hour of daylight from the very early morning to the evening. Most countries near the equator don’t bother — their days hardly change.']
+  ];
+  let ck = null;
+  function ckPool() {
+    const now = new Date();
+    return ACTIVE.filter(c => TZ_ZONES[c.a2] && tzOffset(TZ_ZONES[c.a2], now) != null && c.cap);
+  }
+  function startClock() {
+    stopTimers(); game = null;
+    const pool = ckPool(), byPop = pool.slice().sort((a, b) => (b.pop || 0) - (a.pop || 0)), known = byPop.slice(0, 70);
+    if (pool.length < 8) { toast('Your browser doesn’t know enough time zones for this game.'); return; }
+    const plan = shuffle(['convert', 'convert', 'convert', 'ahead', 'now', 'now', 'daynight', 'daynight', 'sun']).concat([]);
+    const facts = shuffle(TZ_FACTS).slice(0, 1);
+    plan.splice(3 + Math.floor(Math.random() * 5), 0, 'fact');
+    ck = { qs: plan.map((k, i) => ({ kind: k, fact: k === 'fact' ? facts[0] : null })), i: 0, right: 0, start: Date.now(), known, pool, log: [] };
+    showScreen('clock');
+    ckAsk();
+  }
+  function ckPair(known, minDiff = 60) {
+    const now = new Date();
+    for (let g = 0; g < 200; g++) {
+      const a = pick(known), b = pick(known);
+      if (a === b) continue;
+      const oa = tzOffset(TZ_ZONES[a.a2], now), ob = tzOffset(TZ_ZONES[b.a2], now);
+      if (Math.abs(oa - ob) >= minDiff) return [a, b, oa, ob];
+    }
+  }
+  function ckBuild(q) {
+    const now = new Date(), K = ck.known, opt = (html, right) => ({ html, right });
+    const city = c => `<b>${esc(c.c)}</b> <span class="ck-country">(${esc(c.n)})</span>`;
+    if (q.kind === 'convert') {
+      const [a, b, oa, ob] = ckPair(K), base = (6 + Math.floor(Math.random() * 15)) * 60 + (Math.random() < .3 ? 30 : 0), diff = ob - oa, ans = base + diff;
+      const wrongs = [base - diff, ans + 60, ans - 60, ans + 120, base].filter(m => fmtClock(m) !== fmtClock(ans));
+      const uniq = [...new Map(wrongs.map(m => [fmtClock(m), m])).values()].slice(0, 3);
+      Object.assign(q, { a, b, prompt: `It’s <b>${fmtClock(base)}</b> in ${city(a)}. What time is it in ${city(b)}?`,
+        options: shuffle([opt(fmtClock(ans) + dayShift(ans), true), ...uniq.map(m => opt(fmtClock(m) + dayShift(m), false))]),
+        correct: fmtClock(ans) + dayShift(ans),
+        story: `Right now ${esc(b.c)} is on ${fmtOff(ob)} and ${esc(a.c)} on ${fmtOff(oa)}, so ${esc(b.c)} is <b>${diffText(diff)} ${diff > 0 ? 'ahead' : 'behind'}</b>.`, map: [a, b] });
+    } else if (q.kind === 'ahead') {
+      let set;
+      for (let g = 0; g < 200; g++) { set = shuffle(K).slice(0, 4); const offs = set.map(c => tzOffset(TZ_ZONES[c.a2], now)); if (new Set(offs).size === 4) break; }
+      const offs = set.map(c => tzOffset(TZ_ZONES[c.a2], now)), top = set[offs.indexOf(Math.max(...offs))];
+      Object.assign(q, { prompt: 'In which of these cities is it <b>latest in the day</b> right now?', options: set.map(c => opt(`${esc(c.c)} <span class="ck-country">(${esc(c.n)})</span>`, c === top)), correct: top.c,
+        story: set.map((c, i) => [c, offs[i]]).sort((x, y) => y[1] - x[1]).map(([c, o]) => `${esc(c.c)}: <b>${fmtClock(Math.floor((now / 6e4 + o) % 1440))}</b> (${fmtOff(o)})`).join('<br>') + '<br>Further east usually means later in the day.', map: set });
+    } else if (q.kind === 'now') {
+      const [a, b, oa, ob] = ckPair(K, 120), nowUtc = Math.floor(now / 6e4) % 1440;
+      const others = shuffle(K.filter(c => c !== a && c !== b && Math.abs(tzOffset(TZ_ZONES[c.a2], now) - ob) >= 60));
+      const picks = [];
+      for (const c of others) { const o = tzOffset(TZ_ZONES[c.a2], now); if (!picks.some(p => Math.abs(tzOffset(TZ_ZONES[p.a2], now) - o) < 60)) picks.push(c); if (picks.length === 3) break; }
+      Object.assign(q, { prompt: `Right now it’s <b>${fmtClock(nowUtc + oa)}</b> in ${city(a)}. In which city is it <b>${fmtClock(nowUtc + ob)}</b>?`,
+        options: shuffle([opt(`${esc(b.c)} <span class="ck-country">(${esc(b.n)})</span>`, true), ...picks.map(c => opt(`${esc(c.c)} <span class="ck-country">(${esc(c.n)})</span>`, false))]), correct: b.c,
+        story: `${esc(b.c)} is on ${fmtOff(ob)}, which is ${diffText(ob - oa)} ${ob > oa ? 'ahead of' : 'behind'} ${esc(a.c)} (${fmtOff(oa)}).`, map: [a, b] });
+    } else if (q.kind === 'daynight') {
+      const sun = sunNow(now);
+      let c, alt;
+      for (let g = 0; g < 50; g++) { c = pick(ck.pool); alt = sunAlt(c.cap, sun); if (Math.abs(alt) > 4) break; }
+      const state = alt > 6 ? 'day' : alt < -6 ? 'night' : 'twilight', local = fmtClock(Math.floor(now / 6e4) % 1440 + tzOffset(TZ_ZONES[c.a2], now));
+      const twi = isMorning(c.cap, sun) ? 'Sunrise' : 'Sunset';
+      Object.assign(q, { c, prompt: `Look at the map. Is it day or night in ${city(c)} right now?`, sunMap: true,
+        options: [opt('☀️ Day', state === 'day'), opt('🌙 Night', state === 'night'), opt(`🌅 ${twi}`, state === 'twilight')], correct: state === 'day' ? 'Day' : state === 'night' ? 'Night' : twi,
+        story: `It’s ${local} in ${esc(c.c)} and the sun is ${alt > 0 ? `${Math.round(alt)}° above` : `${Math.round(-alt)}° below`} the horizon. The dark part of the map is where it’s night right now — the Earth turns towards the east, so the night moves west.`, map: [c] });
+    } else if (q.kind === 'sun') {
+      const rising = Math.random() < .5;
+      Object.assign(q, { rising, prompt: `Click a place on the map where the <b>sun is ${rising ? 'rising' : 'setting'}</b> right now.`, sunMap: true, click: true, options: [] });
+    } else {
+      const [prompt, correct, opts, story] = q.fact;
+      Object.assign(q, { prompt: esc(prompt), options: shuffle(opts.map(o => opt(esc(o), o === correct))), correct, story: esc(story) });
+    }
+    return q;
+  }
+  function ckDrawSun() {
+    const sun = sunNow(), anti = [sun.lon + 180, -sun.lat];
+    MapView.addFx({ t: 'geo', g: d3.geoCircle().center(anti).radius(90)(), cls: 'fx-night' });
+    MapView.addFx({ t: 'geo', g: d3.geoCircle().center(anti).radius(80)(), cls: 'fx-night deep' });
+    MapView.addFx({ t: 'pt', ll: [sun.lon, sun.lat], cls: 'fx-sun' });
+  }
+  function ckAsk() {
+    const q = ckBuild(ck.qs[ck.i]);
+    $('#ckCount').textContent = `Question ${ck.i + 1} of ${ck.qs.length}`;
+    $('#ckBar').style.width = `${ck.i / ck.qs.length * 100}%`;
+    const tick = () => { if (!ck) return; const d = new Date(); $('#ckUtc').textContent = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+    tick(); clearInterval(ck.timer); ck.timer = setInterval(tick, 10000);
+    const box = $('#ckQ');
+    box.innerHTML = `<div class="mini"><p class="mini-q">${q.prompt}</p>${q.click ? '<p class="muted vy-tap">Tip: the sun icon is where it’s noon. Sunrise and sunset happen along the edge of the dark area.</p>' : `<div class="mini-opts ${q.options.length === 3 ? 'three' : ''}">${q.options.map((o, i) => `<button class="mini-opt" data-i="${i}">${o.html}</button>`).join('')}</div>`}</div>`;
+    $('#ckFact').hidden = true;
+    const slot = $('#ckMapSlot');
+    slot.hidden = !q.sunMap;
+    if (q.sunMap) MapView.load().then(() => {
+      if (!ck || ck.qs[ck.i] !== q) return;
+      MapView.prepare(slot, {});
+      MapView.clearFx();
+      ckDrawSun();
+      if (q.click) MapView.onPoint = ll => ckClick(q, ll);
+      MapView.resetView('All');
+    });
+    let done = false;
+    const opts = $('.mini-opts', box);
+    if (opts) opts.onclick = ev => {
+      const b = ev.target.closest('.mini-opt'); if (!b || done) return;
+      done = true;
+      const o = q.options[+b.dataset.i];
+      $$('.mini-opt', box).forEach((el, i) => { el.disabled = true; if (q.options[i].right) el.classList.add('right'); });
+      if (!o.right) b.classList.add('wrong');
+      ckResolve(q, o.right);
+    };
+  }
+  function ckClick(q, ll) {
+    if (q.done) return;
+    q.done = true;
+    const sun = sunNow(), alt = sunAlt(ll, sun), morning = isMorning(ll, sun);
+    const ok = Math.abs(alt) <= 9 && morning === q.rising;
+    MapView.drawClick(ll);
+    const where = alt > 9 ? 'the sun is already high in the sky' : alt < -9 ? 'it’s already dark' : morning ? 'the sun is rising' : 'the sun is setting';
+    q.correct = q.rising ? 'the eastern edge of the dark area' : 'the western edge of the dark area';
+    const sunTxt = Math.abs(alt) < 1 ? 'right on the horizon' : alt > 0 ? `${Math.round(alt)}° above the horizon` : `${Math.round(-alt)}° below the horizon`;
+    q.story = `${ok ? 'Yes — ' : 'Not quite: '}where you clicked, ${where} (the sun is ${sunTxt}). ` + (q.rising
+      ? 'Sunrise happens along the <b>eastern edge of the dark area</b>: the Earth spins towards the east, so places there are just turning into the sunlight.'
+      : 'Sunset happens along the <b>western edge of the dark area</b>: places there are just turning away from the sun as the Earth spins east.');
+    MapView.onPoint = null;
+    ckResolve(q, ok);
+  }
+  function ckResolve(q, ok) {
+    Sound.play(ok ? 'good' : 'bad'); Stats.answer('clock', ok);
+    if (ok) ck.right++;
+    ck.log.push([q, ok]);
+    if (q.map && !q.sunMap) {
+      // after answering, show where the cities are and where it's day or night right now
+      const slot = $('#ckMapSlot'); slot.hidden = false;
+      MapView.load().then(() => {
+        if (!ck || ck.qs[ck.i] !== q) return;
+        MapView.prepare(slot, {}); MapView.clearFx(); ckDrawSun();
+        q.map.forEach(c => MapView.drawPoint(c.cap, 'fx-target'));
+        MapView.resetView('All');
+      });
+    }
+    $('#ckFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? '✓ Correct!' : `✗ ${q.click ? 'Not quite.' : `It was <b>${esc(q.correct)}</b>.`}`}</p><div class="tm-card"><p class="tm-story">${q.story}</p></div>
+      <button class="btn primary" id="ckNext">${ck.i + 1 < ck.qs.length ? 'Next →' : 'See results →'}</button>`;
+    $('#ckFact').hidden = false;
+    $('#ckNext').onclick = () => { ck.i++; if (ck.i < ck.qs.length) ckAsk(); else ckEnd(); };
+    $('#ckNext').focus({ preventScroll: true });
+  }
+  function ckEnd() {
+    const g = ck; clearInterval(g.timer);
+    const secs = Math.round((Date.now() - g.start) / 1000), best = store.get('best:clock', 0), isBest = g.right > best;
+    if (isBest) store.set('best:clock', g.right);
+    Stats.game('clock', secs); Events.addMode('clock'); Events.max('clockBest', g.right);
+    Sound.play('done'); if (g.right >= 9) Confetti.burst(80);
+    XP.add(6 + g.right * 2);
+    $('#rMode').textContent = 'Around the Clock';
+    $('#rTitle').textContent = g.right >= 9 ? 'You’re a human world clock!' : g.right >= 7 ? 'Great sense of time!' : g.right >= 5 ? 'Getting there — time zones are tricky.' : 'Time to practise more!';
+    $('#rBadges').innerHTML = isBest && best ? '<span class="r-badge">New best</span>' : '';
+    $('#rStats').innerHTML = [[`${g.right}/${g.qs.length}`, 'correct'], [fmtDur(secs), 'time']].map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    const miss = g.log.filter(x => !x[1]);
+    $('#mistakesTitle').textContent = miss.length ? 'Worth remembering' : 'Not a single mistake!';
+    $('#rMistakes').innerHTML = miss.map(([q]) => `<li><span class="vy-pts">🕒</span><div><b>${q.prompt.replace(/<[^>]+>/g, '')}</b><span>${q.story.replace(/<br>/g, ' · ').replace(/<[^>]+>/g, '')}</span></div></li>`).join('');
+    setResultButtons({ again: ['Play again', startClock] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    ck = null;
+  }
+  $('#ckQuit').onclick = () => { if (ck) clearInterval(ck.timer); ck = null; goHome(); };
+  document.addEventListener('keydown', ev => {
+    if (!ck || !$('#clock').classList.contains('active')) return;
+    if (!$('#ckFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#ckNext').click(); return; }
+    const n = +ev.key; if (n >= 1 && n <= 4 && $('#ckFact').hidden) { const b = $$('#ckQ .mini-opt')[n - 1]; if (b) b.click(); }
+  });
 
   // =====================================================================
   // Time Machine — countries and names from the past

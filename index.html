@@ -248,6 +248,37 @@
       </div>
     </section>
 
+    <!-- EXPLORER VOYAGES -->
+    <section id="voyages" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Explorer Voyages</p><h2 class="r-title">Follow the explorers</h2></div>
+        <button class="btn ghost small" id="vyQuit">Quit</button>
+      </div>
+      <div id="vyHome"></div>
+      <div id="vyPlay" hidden>
+        <div class="tm-dial"><div><small id="vyWho"></small><small id="vyCount"></small></div><span class="vy-score" id="vyScore">0 pts</span></div>
+        <div class="tm-progress"><i id="vyBar"></i></div>
+        <div class="tm-grid vy-grid">
+          <div class="card tm-qcard"><div id="vyClue"></div><div class="tm-card" id="vyStory"></div><button class="btn primary" id="vyNext" hidden>Next stop →</button></div>
+          <div class="map-slot tm-map" id="vyMapSlot"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AROUND THE CLOCK -->
+    <section id="clock" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Around the Clock</p><h2 class="r-title">What time is it there?</h2></div>
+        <button class="btn ghost small" id="ckQuit">Quit</button>
+      </div>
+      <div class="tm-dial"><div><small>Around the Clock</small><small id="ckCount"></small></div><span class="ck-utc"><small>UTC now</small><b id="ckUtc">--:--</b></span></div>
+      <div class="tm-progress"><i id="ckBar"></i></div>
+      <div class="tm-grid">
+        <div class="card tm-qcard"><div id="ckQ"></div><div id="ckFact" hidden></div></div>
+        <div class="map-slot tm-map" id="ckMapSlot" hidden></div>
+      </div>
+    </section>
+
     <!-- TIME MACHINE -->
     <section id="timemachine" class="screen">
       <div class="cq-head">

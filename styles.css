@@ -1625,3 +1625,30 @@ main { padding: clamp(16px, 4vw, 40px); max-width: 1280px; margin: 0 auto; }
 @media (max-width: 760px) { .tm-grid:has(.tm-map:not([hidden])) { grid-template-columns: minmax(0, 1fr); } .tm-map { order: -1; } }
 #tmFact, .tm-card { text-align: left; }
 #tmFact .btn { display: block; margin: 0 auto; min-width: 160px; }
+
+/* v2.11 explorer voyages + around the clock */
+.vy-score { font: 700 clamp(26px, 4.5vw, 38px)/1 'JetBrains Mono', ui-monospace, monospace; color: #f4c95d; font-variant-numeric: tabular-nums; }
+.vy-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) !important; align-items: start; }
+.vy-clue { font-size: 18px; line-height: 1.45; margin: 4px 0 6px; font-family: var(--serif, Fraunces, serif); }
+.vy-tap { font-size: 13px; margin: 0 0 12px; }
+#vyStory { margin: 12px 0; text-align: left; }
+#vyNext { display: block; margin: 0 auto; min-width: 180px; }
+#vyClue { text-align: left; }
+.fx-target.vy-stop { fill: var(--good); }
+.fx-link.vy-route { stroke: var(--accent); stroke-dasharray: none; stroke-width: 2.5; opacity: .85; }
+.fx-link.vy-miss { stroke-width: 1.5; opacity: .7; }
+.vy-pts { display: grid; place-items: center; min-width: 38px; height: 26px; border-radius: 6px; background: var(--paper-2); font-weight: 700; font-size: 13px; }
+.ck-utc { display: grid; justify-items: end; gap: 2px; }
+.ck-utc small { font-size: 11px; opacity: .75; text-transform: uppercase; letter-spacing: .05em; }
+.ck-utc b { font: 700 clamp(26px, 4.5vw, 38px)/1 'JetBrains Mono', ui-monospace, monospace; color: #f4c95d; }
+.ck-country { color: var(--ink-3); font-weight: 400; }
+.mini-q .ck-country { color: var(--ink-2); }
+#ckQ .mini-q { text-align: left; }
+.mini-opts.three { grid-template-columns: repeat(3, 1fr); }
+.fx-night { fill: #0b1530; opacity: .22; stroke: none; pointer-events: none; }
+.fx-night.deep { opacity: .18; }
+.fx-sun { fill: #f4c430; stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; r: 9px; filter: drop-shadow(0 0 6px rgba(244,196,48,.8)); pointer-events: none; }
+.ck-dim { opacity: .9; }
+#ckFact { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); text-align: left; }
+#ckFact .btn { display: block; margin: 0 auto; min-width: 160px; }
+@media (max-width: 760px) { .vy-grid { grid-template-columns: minmax(0, 1fr) !important; } .vy-grid .tm-map { order: -1; } .mini-opts.three { grid-template-columns: 1fr; } }
