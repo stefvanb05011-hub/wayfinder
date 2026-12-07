@@ -3,6 +3,12 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.12.0', date: '2026-12-07', title: 'Weather & food', items: [
+    ['Climate Detective: read a city’s climate chart — temperature and rain month by month — and work out where in the world it is. Learn what deserts, monsoons and the southern hemisphere look like.', 'mode:climate'],
+    ['World Kitchen: run a restaurant for the whole world. Serve the right dishes before customers lose patience, earn tips and fill your cookbook with 75 dishes.', 'mode:kitchen'],
+    ['Three new achievements: Weather expert, Head chef and Master chef.', 'profile:ach'],
+    ['The year bar in Time Machine and the other new modes is easier to read in dark mode.', null]
+  ] },
   { v: '2.11.0', date: '2026-12-07', title: 'Explorers & time zones', items: [
     ['Explorer Voyages: follow Magellan, Marco Polo, Zheng He, Ibn Battuta, Captain Cook, Columbus and Amundsen stop by stop — click where they went next and learn what happened there.', 'mode:voyages'],
     ['Around the Clock: time zones with real, live times. Work out what time it is in Tokyo, read the day-and-night map and find where the sun is rising right now.', 'mode:clock'],

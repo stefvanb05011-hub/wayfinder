@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.11.0';
+  const APP_VERSION = '2.12.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -557,6 +557,9 @@
     ['vyall', 'Seven seas', 'Sail all 7 Explorer Voyages', x => (x.e.vyDone || 0) >= 7],
     ['vynav', 'Navigator', 'Score 80% or more on an Explorer Voyage', x => (x.e.vyBestPct || 0) >= 80],
     ['clock9', 'World clock', 'Get 9 or more right in Around the Clock', x => (x.e.clockBest || 0) >= 9],
+    ['clim8', 'Weather expert', 'Get 8 or more right in Climate Detective', x => (x.e.climateBest || 0) >= 8],
+    ['chef25', 'Head chef', 'Collect 25 dishes in your World Kitchen cookbook', x => (x.e.wkBook || 0) >= 25],
+    ['chefall', 'Master chef', 'Collect every dish in your World Kitchen cookbook', x => (x.e.wkBook || 0) >= DISHES.length],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -1081,6 +1084,8 @@
     features: { group: 'learn', type: 'feature', title: 'Rivers, Mountains & Seas', tag: 'Map', allRegions: true, blurb: 'Find the Nile, the Alps, the Sahara, the Caspian Sea and more on the map.' },
     voyages: { group: 'learn', title: 'Explorer Voyages', tag: 'History', blurb: 'Follow Magellan, Marco Polo, Zheng He and other explorers stop by stop. Click where they went next and learn what happened.' },
     clock: { group: 'learn', title: 'Around the Clock', tag: 'Time zones', blurb: 'Time zones, day and night, the date line. What time is it in Tokyo right now — and where is the sun rising?' },
+    climate: { group: 'learn', title: 'Climate Detective', tag: 'Weather', blurb: 'Read a city’s climate chart — temperature and rain month by month — and work out where in the world it is.' },
+    kitchen: { group: 'learn', title: 'World Kitchen', tag: 'Food', blurb: 'Run a restaurant for the whole world: serve the right dishes before customers lose patience and fill your cookbook.' },
     timemachine: { group: 'learn', title: 'Time Machine', tag: 'History', blurb: 'Travel back in time: countries that no longer exist, old names and borders that changed. Five eras from 1900 to today.' },
     outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     courses: { group: 'learn', title: 'Courses', tag: 'Learn step by step', allRegions: true, blurb: 'Short learning paths like the Balkans or the Caribbean. Study 5 countries, then a quiz — and earn a badge for each course.' },
@@ -1141,6 +1146,8 @@
     features: '<path d="M2 19l6-10 4 6 3-4 7 8z"/><path d="M3 22c3-1.5 5 1.5 9 0s6 1.5 9 0"/>',
     voyages: '<path d="M3 18h18l-2 3H5z"/><path d="M12 3v13"/><path d="M12 4l6 9h-6"/><path d="M11 6l-5 7h5"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M3 12h2M19 12h2"/>',
+    climate: '<path d="M7 18a4 4 0 0 1-.6-7.95A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M9 21l1-2M13 21l1-2"/>',
+    kitchen: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-1.5 1-2 1-3.5M13 8c0-1.5 1-2 1-3.5"/>',
     timemachine: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
     outline: '<path d="M6 4l5 2 4-1 4 4-1 5 2 4-5 2-4-2-5 2-2-5 2-4z" stroke-dasharray="2.5 2"/>',
     cards: '<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
@@ -1214,6 +1221,8 @@
     if (id === 'passport') return `<b>${ACTIVE.filter(c => Progress.data[c.a2] && Progress.data[c.a2].m).length}</b> of ${ACTIVE.length} stamps collected`;
     if (id === 'voyages') { const b = store.get('vy:best', {}), n = Object.keys(b).length; return n ? `<b>${n}</b> of ${VOYAGES.length} voyages sailed` : `${VOYAGES.length} voyages to sail`; }
     if (id === 'clock') { const b = store.get('best:clock', 0); return b ? `Best: <b>${b}</b>/10` : 'Not played yet'; }
+    if (id === 'climate') { const b = store.get('best:climate', 0); return b ? `Best: <b>${b}</b>/10` : `${CLIMATES.length} cities to crack`; }
+    if (id === 'kitchen') { const n = store.get('wk:book', []).length; return n ? `<b>${n}</b> of ${DISHES.length} dishes in your cookbook` : `${DISHES.length} dishes to discover`; }
     if (id === 'timemachine') { const b = store.get('tm:best', {}), eras = TM_ERAS.filter(e => e.id !== 'mixed'), st = eras.reduce((n, e) => n + tmStars(b[e.id] || 0), 0); return st ? `<b>${st}</b> of ${eras.length * 3} stars` : `${eras.length} eras to explore`; }
     if (id === 'courses') { const d = COURSES.filter(courseDone).length; return d ? `<b>${d}</b> of ${COURSES.length} courses finished` : `${COURSES.length} courses to explore`; }
     if (id === 'travels') { const n = Travels.count('v'); return n ? `<b>${n}</b> ${n === 1 ? 'country' : 'countries'} visited` : 'Start your travel map'; }
@@ -1670,6 +1679,8 @@
     if (mode === 'travels') return showTravels();
     if (mode === 'courses') return showCourses();
     if (mode === 'timemachine') return showTimeHome();
+    if (mode === 'climate') return startClimate();
+    if (mode === 'kitchen') return showKitchen();
     if (mode === 'voyages') return showVoyagesHome();
     if (mode === 'clock') return startClock();
     if (mode === 'alphabet') return startAlphabet();
@@ -4308,6 +4319,369 @@
     if (!ck || !$('#clock').classList.contains('active')) return;
     if (!$('#ckFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#ckNext').click(); return; }
     const n = +ev.key; if (n >= 1 && n <= 4 && $('#ckFact').hidden) { const b = $$('#ckQ .mini-opt')[n - 1]; if (b) b.click(); }
+  });
+
+  // =====================================================================
+  // Climate Detective — guess the city from its climate chart
+  // =====================================================================
+  // [city, a2, lon, lat, climate type, monthly mean temperature °C, monthly rainfall mm, fact] — rounded long-term averages
+  const CLIMATES = [
+    ['London', 'gb', -0.13, 51.5, 'Oceanic', [5, 5, 8, 10, 13, 16, 19, 18, 16, 12, 8, 6], [55, 41, 42, 44, 49, 45, 45, 50, 49, 69, 59, 55], 'Mild all year and some rain every month — the Atlantic Ocean keeps winters soft and summers cool.'],
+    ['Moscow', 'ru', 37.6, 55.75, 'Continental', [-6, -6, -1, 7, 13, 17, 19, 17, 11, 6, -1, -4], [53, 44, 39, 37, 61, 77, 84, 78, 66, 70, 52, 51], 'Far from the ocean, so winters are freezing and summers warm. Most rain falls in summer.'],
+    ['Cairo', 'eg', 31.24, 30.04, 'Hot desert', [14, 15, 18, 22, 25, 28, 29, 29, 27, 24, 19, 16], [5, 4, 4, 1, 0, 0, 0, 0, 0, 1, 3, 6], 'Almost no rain at all — Egypt depends on the Nile for its water.'],
+    ['Singapore', 'sg', 103.82, 1.35, 'Tropical rainforest', [27, 27, 28, 28, 29, 29, 28, 28, 28, 28, 27, 27], [220, 150, 170, 160, 170, 135, 155, 170, 165, 160, 255, 290], 'Right next to the equator: hot and wet every single month, with no real seasons.'],
+    ['Mumbai', 'in', 72.88, 19.08, 'Tropical monsoon', [24, 25, 27, 29, 30, 29, 28, 27, 28, 29, 28, 26], [1, 0, 0, 1, 12, 520, 840, 580, 330, 85, 15, 4], 'The monsoon: almost all of the year’s rain falls between June and September.'],
+    ['Sydney', 'au', 151.21, -33.87, 'Humid subtropical', [23, 23, 22, 19, 16, 14, 13, 14, 17, 19, 20, 22], [92, 130, 120, 125, 100, 130, 70, 80, 60, 75, 85, 75], 'Warmest in January and coolest in July — the seasons are flipped in the southern hemisphere.'],
+    ['Rome', 'it', 12.5, 41.9, 'Mediterranean', [8, 9, 11, 14, 18, 22, 25, 25, 22, 17, 12, 9], [67, 73, 58, 81, 53, 34, 19, 37, 73, 113, 111, 81], 'Hot, dry summers and mild, wet winters: the classic Mediterranean climate.'],
+    ['Reykjavík', 'is', -21.9, 64.15, 'Subpolar oceanic', [0, 0, 0, 3, 6, 9, 11, 11, 8, 5, 1, 0], [90, 85, 85, 58, 44, 50, 52, 62, 67, 86, 73, 80], 'Surprisingly mild winters for so far north, thanks to the warm Gulf Stream — but the summers stay cool.'],
+    ['Dubai', 'ae', 55.27, 25.2, 'Hot desert', [20, 21, 24, 28, 32, 34, 35, 35, 33, 30, 25, 21], [19, 25, 22, 7, 0, 0, 1, 0, 0, 1, 3, 16], 'Scorching summers above 40 °C in the day, and the little rain there is falls in winter.'],
+    ['Yakutsk', 'ru', 129.7, 62.03, 'Extreme subarctic', [-39, -34, -20, -5, 8, 16, 20, 15, 6, -8, -27, -38], [8, 6, 5, 7, 13, 31, 41, 38, 23, 15, 12, 8], 'The coldest big city on Earth: −39 °C in January but around 20 °C in July — a swing of almost 60 degrees.'],
+    ['Manaus', 'br', -60.02, -3.12, 'Tropical rainforest', [27, 26, 27, 27, 27, 27, 27, 28, 28, 28, 28, 27], [265, 290, 300, 290, 225, 115, 90, 65, 85, 125, 185, 230], 'In the middle of the Amazon rainforest: always hot, with a very wet season and a slightly drier one.'],
+    ['Lima', 'pe', -77.03, -12.05, 'Coastal desert', [23, 23, 23, 21, 19, 17, 16, 16, 16, 17, 19, 21], [1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0], 'One of the driest capitals on Earth. A cold ocean current keeps it cool and grey but almost rainless.'],
+    ['Nairobi', 'ke', 36.82, -1.29, 'Subtropical highland', [20, 20, 21, 20, 19, 17, 16, 17, 18, 20, 19, 19], [60, 45, 75, 160, 140, 35, 15, 20, 25, 55, 130, 85], 'Almost on the equator but 1,800 m high, so it’s pleasantly cool. It has two rainy seasons: the “long rains” and the “short rains”.'],
+    ['New York', 'us', -74.0, 40.71, 'Humid subtropical', [1, 2, 6, 12, 17, 22, 25, 25, 21, 15, 9, 4], [92, 80, 110, 105, 100, 110, 115, 105, 100, 100, 90, 100], 'Cold winters with snow, hot and humid summers, and rain spread evenly through the year.'],
+    ['Bangkok', 'th', 100.5, 13.75, 'Tropical savanna', [27, 28, 30, 31, 30, 30, 29, 29, 28, 28, 28, 27], [13, 20, 42, 91, 248, 200, 206, 221, 334, 292, 48, 10], 'Hot all year with a long rainy season from May to October and a dry season in winter.'],
+    ['Ulaanbaatar', 'mn', 106.92, 47.92, 'Cold semi-arid', [-22, -17, -7, 1, 8, 15, 17, 15, 9, 0, -11, -19], [1, 2, 3, 9, 16, 49, 73, 58, 24, 8, 4, 2], 'The coldest capital city in the world — high up, far inland and very dry.'],
+    ['Cape Town', 'za', 18.42, -33.92, 'Mediterranean', [21, 21, 20, 18, 15, 13, 13, 13, 14, 16, 18, 20], [15, 17, 20, 41, 69, 93, 82, 77, 40, 30, 14, 17], 'A Mediterranean climate in the southern hemisphere: so the rainy winter is in June and July.'],
+    ['Buenos Aires', 'ar', -58.38, -34.6, 'Humid subtropical', [25, 24, 22, 18, 15, 12, 11, 13, 15, 18, 21, 23], [140, 130, 140, 125, 90, 60, 75, 70, 75, 125, 120, 120], 'Hot, humid summers around January and mild winters around July.'],
+    ['Tokyo', 'jp', 139.69, 35.69, 'Humid subtropical', [5, 6, 9, 14, 19, 22, 26, 27, 23, 18, 13, 8], [52, 56, 118, 125, 138, 168, 154, 168, 210, 198, 93, 51], 'A rainy season in June, typhoons in September and dry, sunny winters.'],
+    ['New Delhi', 'in', 77.21, 28.61, 'Semi-arid / monsoon', [14, 17, 23, 29, 34, 35, 31, 30, 30, 26, 20, 15], [19, 20, 15, 7, 25, 70, 240, 250, 125, 15, 5, 8], 'Blazing hot in May and June before the monsoon rains arrive in July and cool things down a little.'],
+    ['Oslo', 'no', 10.75, 59.91, 'Humid continental', [-3, -3, 0, 5, 11, 15, 17, 16, 11, 6, 1, -2], [49, 36, 47, 41, 53, 65, 81, 89, 90, 84, 73, 55], 'Cold, snowy winters and short, mild summers with very long days.'],
+    ['Madrid', 'es', -3.7, 40.42, 'Hot-summer Mediterranean', [6, 8, 11, 13, 17, 22, 26, 25, 21, 15, 10, 7], [33, 35, 25, 45, 50, 20, 11, 10, 25, 60, 55, 50], 'High up in the middle of Spain: hot, very dry summers and chilly winters.'],
+    ['Riyadh', 'sa', 46.72, 24.71, 'Hot desert', [15, 17, 22, 27, 33, 35, 36, 36, 33, 28, 21, 16], [15, 8, 25, 30, 5, 0, 0, 0, 0, 1, 10, 15], 'Deep in the Arabian desert: extremely hot summers and no rain at all from June to October.'],
+    ['Kinshasa', 'cd', 15.27, -4.44, 'Tropical savanna', [26, 26, 27, 27, 26, 24, 23, 24, 25, 26, 26, 26], [140, 150, 195, 220, 155, 10, 4, 5, 50, 130, 240, 150], 'Hot all year, with a dry season from June to August — winter in the southern hemisphere.'],
+    ['Quito', 'ec', -78.47, -0.18, 'Subtropical highland', [14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14], [100, 110, 140, 170, 110, 45, 25, 30, 75, 120, 105, 100], 'On the equator but 2,850 m high: the same spring-like 14 °C every month of the year.'],
+    ['La Paz', 'bo', -68.15, -16.5, 'Cold highland', [9, 9, 9, 8, 6, 5, 5, 6, 7, 8, 9, 9], [115, 105, 70, 30, 10, 5, 7, 15, 30, 35, 50, 90], 'Around 3,600 m up in the Andes — cool all year, with rain in the southern summer.'],
+    ['Wellington', 'nz', 174.78, -41.29, 'Oceanic', [17, 17, 16, 14, 12, 10, 9, 10, 11, 12, 14, 16], [80, 80, 90, 100, 115, 120, 135, 120, 100, 105, 90, 90], 'Mild and windy, with its wettest months in the southern winter (June–July).'],
+    ['Mexico City', 'mx', -99.13, 19.43, 'Subtropical highland', [14, 16, 18, 19, 19, 18, 17, 18, 17, 16, 15, 14], [8, 5, 10, 25, 55, 135, 170, 160, 135, 55, 10, 5], 'In the tropics but 2,240 m high, so it’s mild all year. Afternoon thunderstorms bring rain in summer.'],
+    ['Hanoi', 'vn', 105.85, 21.03, 'Humid subtropical', [16, 17, 20, 24, 27, 29, 29, 29, 28, 25, 22, 18], [20, 25, 45, 90, 190, 240, 290, 320, 260, 130, 45, 20], 'A cool, drizzly winter and a hot, rainy summer with the monsoon.'],
+    ['Beijing', 'cn', 116.4, 39.9, 'Monsoon continental', [-3, 0, 7, 15, 21, 25, 27, 26, 21, 14, 5, -1], [3, 5, 10, 25, 35, 80, 185, 160, 45, 22, 10, 3], 'Freezing, bone-dry winters and hot summers when the monsoon brings almost all the rain.'],
+    ['Athens', 'gr', 23.73, 37.98, 'Mediterranean', [10, 11, 13, 16, 21, 26, 28, 28, 25, 20, 15, 12], [55, 45, 45, 25, 15, 5, 5, 5, 15, 50, 60, 70], 'Long, hot, almost rainless summers — and the rain comes in winter.'],
+    ['Darwin', 'au', 130.84, -12.46, 'Tropical savanna', [28, 28, 28, 28, 27, 25, 25, 26, 28, 29, 29, 29], [425, 370, 315, 100, 20, 1, 1, 5, 15, 70, 140, 250], 'Just two seasons: “the wet” (December–March) and “the dry” (May–September).'],
+    ['Niamey', 'ne', 2.11, 13.51, 'Hot semi-arid', [24, 27, 31, 34, 34, 32, 29, 28, 29, 31, 28, 25], [0, 0, 5, 8, 35, 70, 140, 190, 90, 15, 1, 0], 'In the Sahel, on the edge of the Sahara: one of the hottest cities on Earth, with a short summer rainy season.'],
+    ['Helsinki', 'fi', 24.94, 60.17, 'Humid continental', [-4, -5, -1, 4, 11, 15, 18, 16, 12, 6, 2, -2], [53, 37, 36, 32, 37, 57, 63, 80, 57, 76, 70, 58], 'Long, dark, freezing winters — the sea next to the city sometimes freezes over.'],
+    ['Ottawa', 'ca', -75.7, 45.42, 'Humid continental', [-10, -8, -2, 6, 14, 19, 21, 20, 15, 8, 2, -6], [65, 55, 65, 75, 80, 90, 90, 85, 90, 85, 80, 75], 'One of the coldest capitals: winters around −10 °C, but warm, humid summers.'],
+    ['Kabul', 'af', 69.17, 34.53, 'Cold semi-arid', [-2, -1, 6, 13, 17, 23, 25, 24, 20, 13, 6, 1], [35, 60, 70, 70, 25, 1, 5, 2, 2, 5, 20, 25], 'High in the mountains: snowy winters, dry hot summers, and most rain in spring.'],
+    ['Bogotá', 'co', -74.07, 4.71, 'Subtropical highland', [13, 14, 14, 14, 14, 14, 13, 13, 13, 14, 14, 13], [40, 55, 80, 110, 100, 55, 45, 45, 60, 115, 100, 60], 'Near the equator and 2,640 m high: cool all year, with two rainier periods.'],
+    ['Suva', 'fj', 178.44, -18.14, 'Tropical rainforest', [27, 27, 27, 26, 25, 24, 23, 23, 24, 24, 25, 26], [300, 290, 370, 350, 260, 170, 130, 160, 190, 220, 250, 310], 'A tropical island: warm and wet all year, wettest during the southern summer cyclone season.']
+  ].map(([city, a2, lon, lat, type, t, r, fact]) => ({ city, a2, ll: [lon, lat], type, t, r, fact, c: BY_A2.get(a2) })).filter(x => x.c);
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function climateChart(x) {
+    const W = 520, padL = 34, padR = 8, cw = (W - padL - padR) / 12;
+    const tMin = Math.min(0, Math.floor((Math.min(...x.t) - 2) / 5) * 5), tMax = Math.max(25, Math.ceil((Math.max(...x.t) + 2) / 5) * 5);
+    const rMax = Math.max(100, Math.ceil(Math.max(...x.r) / 50) * 50);
+    const H1 = 130, H2 = 110, gap = 34, top = 18;
+    const ty = v => top + (tMax - v) / (tMax - tMin) * H1;
+    const y2 = top + H1 + gap, ry = v => y2 + H2 - v / rMax * H2;
+    const cx = i => padL + cw * i + cw / 2;
+    const tStep = (tMax - tMin) > 50 ? 20 : 10, tTicks = []; for (let v = Math.ceil(tMin / tStep) * tStep; v <= tMax; v += tStep) tTicks.push(v);
+    const rTicks = [0, rMax / 2, rMax];
+    const bar = (i) => { const v = x.r[i], h = Math.max(0, v / rMax * H2), w = cw - 6, x0 = cx(i) - w / 2, y0 = y2 + H2 - h, rr = Math.min(4, h, w / 2);
+      return h < 0.5 ? '' : `<path class="cl-bar" d="M${x0},${y2 + H2}V${y0 + rr}Q${x0},${y0} ${x0 + rr},${y0}H${x0 + w - rr}Q${x0 + w},${y0} ${x0 + w},${y0 + rr}V${y2 + H2}Z"/>`; };
+    return `<svg class="cl-chart" viewBox="0 0 ${W} ${y2 + H2 + 22}" role="img" aria-label="Climate chart: monthly average temperature and rainfall">
+      <text class="cl-title" x="${padL}" y="11">Average temperature (°C)</text>
+      ${tTicks.map(v => `<line class="cl-gl ${v === 0 ? 'zero' : ''}" x1="${padL}" x2="${W - padR}" y1="${ty(v)}" y2="${ty(v)}"/><text class="cl-ax" x="${padL - 6}" y="${ty(v) + 3.5}">${v}</text>`).join('')}
+      <path class="cl-line" d="${x.t.map((v, i) => `${i ? 'L' : 'M'}${cx(i)},${ty(v)}`).join('')}"/>
+      ${x.t.map((v, i) => `<circle class="cl-dot" cx="${cx(i)}" cy="${ty(v)}" r="4"/>`).join('')}
+      <text class="cl-title" x="${padL}" y="${y2 - 9}">Average rainfall (mm)</text>
+      ${rTicks.map(v => `<line class="cl-gl" x1="${padL}" x2="${W - padR}" y1="${ry(v)}" y2="${ry(v)}"/><text class="cl-ax" x="${padL - 6}" y="${ry(v) + 3.5}">${v}</text>`).join('')}
+      ${x.r.map((_, i) => bar(i)).join('')}
+      ${MONTHS.map((m, i) => `<text class="cl-mon" x="${cx(i)}" y="${y2 + H2 + 15}">${m[0]}</text>`).join('')}
+      ${MONTHS.map((m, i) => `<rect class="cl-hit" x="${padL + cw * i}" y="${top}" width="${cw}" height="${y2 + H2 - top}" data-m="${i}"/>`).join('')}
+    </svg><div class="cl-tip" hidden></div>
+    <details class="cl-table"><summary>Show as numbers</summary><table><tr><th></th>${MONTHS.map(m => `<th>${m}</th>`).join('')}</tr><tr><th>°C</th>${x.t.map(v => `<td>${v}</td>`).join('')}</tr><tr><th>mm</th>${x.r.map(v => `<td>${v}</td>`).join('')}</tr></table></details>`;
+  }
+  function wireClimateChart(box, x) {
+    const tip = $('.cl-tip', box), svg = $('.cl-chart', box);
+    $$('.cl-hit', box).forEach(r => {
+      r.addEventListener('pointerenter', () => {
+        const i = +r.dataset.m; $$('.cl-hit', box).forEach(h => h.classList.toggle('on', h === r));
+        tip.innerHTML = `<b>${MONTHS[i]}</b> ${x.t[i]} °C · ${x.r[i]} mm`; tip.hidden = false;
+        const br = svg.getBoundingClientRect(), rr = r.getBoundingClientRect();
+        tip.style.left = `${Math.min(br.width - 120, Math.max(0, rr.left - br.left + rr.width / 2 - 60))}px`;
+      });
+    });
+    svg.addEventListener('pointerleave', () => { tip.hidden = true; $$('.cl-hit', box).forEach(h => h.classList.remove('on')); });
+  }
+  function climateClues(x) {
+    const warm = x.t.indexOf(Math.max(...x.t)), cold = x.t.indexOf(Math.min(...x.t)), total = x.r.reduce((a, b) => a + b, 0);
+    const range = Math.max(...x.t) - Math.min(...x.t), wet = Math.max(...x.r), dryMonths = x.r.filter(v => v < 20).length;
+    const out = [];
+    if (range <= 3) out.push(`The temperature hardly changes (only ${range}° between the warmest and coolest month) — a sign of being near the equator or high in the mountains.`);
+    else if ([11, 0, 1].includes(warm)) out.push(`The warmest month is ${MONTHS[warm]} and the coldest is ${MONTHS[cold]} — summer around January means the <b>southern hemisphere</b>.`);
+    else out.push(`The warmest month is ${MONTHS[warm]} and the coldest is ${MONTHS[cold]} — a <b>northern hemisphere</b> pattern.`);
+    if (total < 150) out.push(`Only about ${total} mm of rain in a whole year — that’s a desert.`);
+    else if (wet > total / 12 * 3) out.push(`Most of the ${total.toLocaleString('en-US')} mm of yearly rain falls in a few months: a strong rainy season.`);
+    else if (dryMonths === 0 && total > 1500) out.push(`Lots of rain every month (${total.toLocaleString('en-US')} mm a year).`);
+    else out.push(`About ${total.toLocaleString('en-US')} mm of rain a year${dryMonths ? `, with ${dryMonths} very dry month${dryMonths === 1 ? '' : 's'}` : ''}.`);
+    return out;
+  }
+  const clDist = (a, b) => a.t.reduce((s, v, i) => s + (v - b.t[i]) ** 2, 0) + a.r.reduce((s, v, i) => s + ((v - b.r[i]) / 25) ** 2, 0);
+  let cl = null;
+  function startClimate() {
+    stopTimers(); game = null;
+    const picks = shuffle(CLIMATES).slice(0, 10);
+    cl = { qs: picks.map(x => {
+      const near = CLIMATES.filter(o => o !== x && o.c !== x.c).sort((a, b) => clDist(a, x) - clDist(b, x));
+      const opts = [x, near[1 + Math.floor(Math.random() * 3)], ...shuffle(near.slice(6)).slice(0, 2)];
+      return { x, options: shuffle(opts) };
+    }), i: 0, right: 0, start: Date.now(), log: [] };
+    showScreen('climate');
+    clAsk();
+  }
+  function clAsk() {
+    const q = cl.qs[cl.i], x = q.x;
+    $('#clCount').textContent = `City ${cl.i + 1} of ${cl.qs.length}`;
+    $('#clBar').style.width = `${cl.i / cl.qs.length * 100}%`;
+    $('#clScore').textContent = `${cl.right} correct`;
+    $('#clChart').innerHTML = climateChart(x);
+    wireClimateChart($('#clChart'), x);
+    $('#clQ').innerHTML = `<p class="mini-q">Which city has this climate?</p><div class="mini-opts">${q.options.map((o, i) => `<button class="mini-opt cl-opt" data-i="${i}"><img src="${flagUrl(o.c)}" alt="">${esc(o.city)}<small>${esc(o.c.n)}</small></button>`).join('')}</div>`;
+    $('#clFact').hidden = true; $('#clMapSlot').hidden = true;
+    let done = false;
+    $('#clQ .mini-opts').onclick = ev => {
+      const b = ev.target.closest('.mini-opt'); if (!b || done) return;
+      done = true;
+      const o = q.options[+b.dataset.i], ok = o === x;
+      $$('#clQ .mini-opt').forEach((el, i) => { el.disabled = true; if (q.options[i] === x) el.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      Sound.play(ok ? 'good' : 'bad'); Stats.answer('climate', ok);
+      if (ok) cl.right++;
+      cl.log.push([x, ok]);
+      $('#clScore').textContent = `${cl.right} correct`;
+      $('#clFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? '✓ Correct!' : `✗ It was <b>${esc(x.city)}</b>, ${esc(x.c.n)}.`}</p>
+        <div class="tm-card"><p class="tm-what">${esc(x.city)} · <span class="cl-type">${esc(x.type)}</span></p><ul class="cl-clues">${climateClues(x).map(t => `<li>${t}</li>`).join('')}</ul><p class="tm-story">${esc(x.fact)}</p></div>
+        <button class="btn primary" id="clNext">${cl.i + 1 < cl.qs.length ? 'Next city →' : 'See results →'}</button>`;
+      $('#clFact').hidden = false;
+      const slot = $('#clMapSlot'); slot.hidden = false;
+      MapView.load().then(() => {
+        if (!cl || cl.qs[cl.i] !== q) return;
+        MapView.prepare(slot, {}); MapView.clearFx();
+        if (!ok) MapView.drawPoint(o.ll, 'fx-click');
+        MapView.drawPoint(x.ll, 'fx-target');
+        MapView.zoomToBounds(MapView.pointsBounds(ok ? [x.ll] : [x.ll, o.ll], 120), 3, 0.8);
+      });
+      $('#clNext').onclick = () => { cl.i++; if (cl.i < cl.qs.length) clAsk(); else clEnd(); };
+      $('#clNext').focus({ preventScroll: true });
+    };
+  }
+  function clEnd() {
+    const g = cl, secs = Math.round((Date.now() - g.start) / 1000), best = store.get('best:climate', 0), isBest = g.right > best;
+    if (isBest) store.set('best:climate', g.right);
+    Stats.game('climate', secs); Events.addMode('climate'); Events.max('climateBest', g.right);
+    Sound.play('done'); if (g.right >= 8) Confetti.burst(80);
+    XP.add(6 + g.right * 2);
+    $('#rMode').textContent = 'Climate Detective';
+    $('#rTitle').textContent = g.right >= 9 ? 'A true weather expert!' : g.right >= 7 ? 'Great climate reading!' : g.right >= 5 ? 'Not bad — you’re getting the hang of it.' : 'Climates are tricky — try again!';
+    $('#rBadges').innerHTML = isBest && best ? '<span class="r-badge">New best</span>' : '';
+    $('#rStats').innerHTML = [[`${g.right}/${g.qs.length}`, 'correct'], [fmtDur(secs), 'time']].map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'The cities';
+    $('#rMistakes').innerHTML = g.log.map(([x, ok]) => `<li><img src="${flagUrl(x.c)}" alt="" style="width:30px;height:22px;border-radius:3px;object-fit:cover"><div><b>${ok ? '✓' : '✗'} ${esc(x.city)} — ${esc(x.type)}</b><span>${esc(x.fact)}</span></div></li>`).join('');
+    setResultButtons({ again: ['Play again', startClimate] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    cl = null;
+  }
+  $('#clQuit').onclick = () => { cl = null; goHome(); };
+  document.addEventListener('keydown', ev => {
+    if (!cl || !$('#climate').classList.contains('active')) return;
+    if (!$('#clFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#clNext').click(); return; }
+    const n = +ev.key; if (n >= 1 && n <= 4 && $('#clFact').hidden) { const b = $$('#clQ .mini-opt')[n - 1]; if (b) b.click(); }
+  });
+
+  // =====================================================================
+  // World Kitchen — serve dishes from around the world, fill your cookbook
+  // =====================================================================
+  // [dish, a2, emoji, what it is]
+  const DISHES = [
+    ['Paella', 'es', '🥘', 'Saffron rice cooked in a wide, flat pan with seafood or chicken — from Valencia.'],
+    ['Pierogi', 'pl', '🥟', 'Half-moon dumplings filled with potato and cheese, meat or cabbage.'],
+    ['Moussaka', 'gr', '🍆', 'Layers of aubergine and spiced minced meat, topped with creamy béchamel and baked.'],
+    ['Goulash', 'hu', '🍲', 'A hearty beef and paprika stew — paprika is the spice of Hungary.'],
+    ['Cheese fondue', 'ch', '🧀', 'Melted cheese in a pot, eaten by dipping bread on long forks.'],
+    ['Smørrebrød', 'dk', '🥪', 'Open sandwiches on dark rye bread, piled with herring, egg or roast beef.'],
+    ['Haggis', 'gb', '🍽️', 'Scotland’s national dish: sheep’s heart, liver and lungs mixed with oats and spices.'],
+    ['Stroopwafel', 'nl', '🧇', 'Two thin waffles stuck together with a layer of syrup — from Gouda.'],
+    ['Pastel de nata', 'pt', '🥧', 'A crispy custard tart, first made by monks in Lisbon.'],
+    ['Borscht', 'ua', '🥣', 'A deep-red beetroot soup, often served with sour cream. It’s on UNESCO’s list as Ukrainian heritage.'],
+    ['Wiener schnitzel', 'at', '🍖', 'A thin slice of veal, breaded and fried — Wien is the German name for Vienna.'],
+    ['Pizza Margherita', 'it', '🍕', 'Tomato, mozzarella and basil — the colours of the Italian flag. Named after a queen, in Naples.'],
+    ['Ratatouille', 'fr', '🥗', 'Stewed summer vegetables from Provence: aubergine, courgette, peppers and tomato.'],
+    ['Bratwurst', 'de', '🌭', 'A grilled pork sausage — there are dozens of regional kinds.'],
+    ['Pelmeni', 'ru', '🥟', 'Small meat dumplings, often frozen to last through the long winter.'],
+    ['Moules-frites', 'be', '🦪', 'A pot of steamed mussels served with fries.'],
+    ['Köttbullar', 'se', '🧆', 'Meatballs with creamy sauce, lingonberry jam and potatoes.'],
+    ['Karelian pie', 'fi', '🥧', 'A thin rye crust filled with rice porridge, topped with egg butter.'],
+    ['Khachapuri', 'ge', '🧀', 'A boat-shaped bread filled with melted cheese and a runny egg on top.'],
+    ['Irish stew', 'ie', '🍲', 'Lamb or mutton slowly cooked with potatoes, onions and carrots.'],
+    ['Sushi', 'jp', '🍣', 'Vinegared rice with raw fish or vegetables, often rolled in seaweed.'],
+    ['Pho', 'vn', '🍜', 'A fragrant noodle soup with beef or chicken and fresh herbs.'],
+    ['Pad thai', 'th', '🍝', 'Stir-fried rice noodles with egg, tofu or shrimp, peanuts and lime.'],
+    ['Kimchi', 'kr', '🥬', 'Spicy fermented cabbage — served with almost every meal.'],
+    ['Peking duck', 'cn', '🦆', 'Roast duck with crispy skin, wrapped in thin pancakes — from Beijing.'],
+    ['Biryani', 'in', '🍛', 'Fragrant layered rice with spices and meat, cooked slowly in one pot.'],
+    ['Rendang', 'id', '🍛', 'Beef slow-cooked for hours in coconut milk and spices — from Sumatra.'],
+    ['Adobo', 'ph', '🍗', 'Chicken or pork simmered in vinegar, soy sauce, garlic and bay leaves.'],
+    ['Nasi lemak', 'my', '🍚', 'Rice cooked in coconut milk with sambal, peanuts, egg and tiny fried fish.'],
+    ['Hainanese chicken rice', 'sg', '🍗', 'Poached chicken with rice cooked in chicken stock — a favourite at hawker centres.'],
+    ['Momo', 'np', '🥟', 'Steamed dumplings with spicy dipping sauce, loved all over the Himalayas.'],
+    ['Plov', 'uz', '🍚', 'Rice cooked with lamb, carrots and onions in a big cauldron called a kazan.'],
+    ['Döner kebab', 'tr', '🥙', 'Meat roasted on a turning spit, sliced thin — “döner” means “turning”.'],
+    ['Mansaf', 'jo', '🍖', 'Lamb cooked in a sauce of dried yoghurt, served on rice — the national dish.'],
+    ['Kabsa', 'sa', '🍗', 'Spiced rice with chicken or lamb, flavoured with cardamom and dried lime.'],
+    ['Tahdig', 'ir', '🍚', 'The crispy, golden layer of rice from the bottom of the pot — the best part!'],
+    ['Laap', 'la', '🥗', 'A minced meat salad with lime, mint and toasted rice — the national dish.'],
+    ['Fish amok', 'kh', '🐟', 'Fish steamed in coconut curry inside a banana-leaf cup.'],
+    ['Beshbarmak', 'kz', '🍖', 'Boiled meat on flat noodles — the name means “five fingers”, because it’s eaten by hand.'],
+    ['Buuz', 'mn', '🥟', 'Steamed dumplings filled with mutton — eaten by the hundreds at Lunar New Year.'],
+    ['Mohinga', 'mm', '🍜', 'A fish and rice-noodle soup, usually eaten for breakfast.'],
+    ['Injera', 'et', '🫓', 'A spongy sourdough flatbread made from teff — you use it to scoop up stews.'],
+    ['Tagine', 'ma', '🍲', 'A slow-cooked stew named after the cone-shaped clay pot it’s made in.'],
+    ['Bobotie', 'za', '🥧', 'Spiced minced meat baked with an egg topping.'],
+    ['Koshari', 'eg', '🍝', 'Rice, lentils and pasta topped with tomato sauce and crispy onions — street food in Cairo.'],
+    ['Thieboudienne', 'sn', '🐟', 'Fish and rice cooked in tomato sauce with vegetables — the national dish.'],
+    ['Kelewele', 'gh', '🍌', 'Spicy fried plantain with ginger and chilli — a popular street snack.'],
+    ['Nyama choma', 'ke', '🍖', 'Grilled meat — usually goat — shared with friends. It means “roasted meat” in Swahili.'],
+    ['Romazava', 'mg', '🍲', 'A beef and leafy-greens stew — the national dish.'],
+    ['Brik', 'tn', '🥟', 'A crispy, deep-fried pastry with a whole egg inside.'],
+    ['Egusi soup', 'ng', '🥣', 'A thick soup made with ground melon seeds and leafy vegetables.'],
+    ['Ndolé', 'cm', '🥬', 'A stew of bitterleaf greens, peanuts and fish or meat — the national dish.'],
+    ['Matoke', 'ug', '🍌', 'Green bananas steamed and mashed — eaten almost every day.'],
+    ['Tacos al pastor', 'mx', '🌮', 'Pork roasted on a spit with pineapple, served in small corn tortillas.'],
+    ['Poutine', 'ca', '🍟', 'Fries topped with cheese curds and gravy — from Québec.'],
+    ['Ceviche', 'pe', '🐟', 'Raw fish “cooked” in lime juice with onion and chilli.'],
+    ['Feijoada', 'br', '🫘', 'A black bean stew with pork, served with rice and orange slices.'],
+    ['Asado', 'ar', '🥩', 'A barbecue of beef and sausages, cooked slowly over wood embers.'],
+    ['Pabellón criollo', 've', '🍛', 'Shredded beef, black beans, rice and fried plantain — the national dish.'],
+    ['Bandeja paisa', 'co', '🍳', 'A huge platter of beans, rice, meat, egg, avocado and plantain.'],
+    ['Jerk chicken', 'jm', '🍗', 'Chicken marinated with fiery Scotch bonnet peppers and allspice, then smoked.'],
+    ['Pupusa', 'sv', '🫓', 'A thick corn tortilla stuffed with cheese, beans or pork.'],
+    ['Ropa vieja', 'cu', '🥩', 'Shredded beef in tomato sauce — the name means “old clothes”.'],
+    ['Buffalo wings', 'us', '🍗', 'Spicy chicken wings with blue-cheese dip, first made in Buffalo, New York.'],
+    ['Chivito', 'uy', '🥪', 'A giant steak sandwich with ham, cheese, egg and more — the national sandwich.'],
+    ['Salteña', 'bo', '🥟', 'A juicy, slightly sweet baked pastry filled with meat stew.'],
+    ['Curanto', 'cl', '🦪', 'Seafood, meat and potatoes cooked in a pit in the ground — from the island of Chiloé.'],
+    ['Sopa paraguaya', 'py', '🍞', 'A “soup” that is actually a solid cornbread with cheese and onion.'],
+    ['Griot', 'ht', '🍖', 'Marinated pork, fried until crispy, with spicy pickled cabbage.'],
+    ['Mangú', 'do', '🍌', 'Mashed green plantains with pickled red onions — a classic breakfast.'],
+    ['Doubles', 'tt', '🫓', 'Two pieces of fried flatbread filled with curried chickpeas — street-food breakfast.'],
+    ['Hāngī', 'nz', '🔥', 'A Māori way of cooking meat and vegetables in an oven dug into the ground, with hot stones.'],
+    ['Meat pie', 'au', '🥧', 'A hand-sized pie filled with minced meat and gravy — a classic at football matches.'],
+    ['Lovo', 'fj', '🔥', 'Food wrapped in leaves and cooked in an earth oven for special occasions.'],
+    ['Palusami', 'ws', '🥬', 'Taro leaves filled with coconut cream and baked.']
+  ].map(([n, a2, e, d]) => ({ n, a2, e, d, c: BY_A2.get(a2) })).filter(x => x.c);
+  const WK_LEN = 10, WK_TIME = 15;
+  let wk = null;
+  const wkBook = () => new Set(store.get('wk:book', []));
+  function showKitchen() {
+    stopTimers(); game = null; wk = null;
+    showScreen('kitchen');
+    $('#wkPlay').hidden = true; $('#wkHome').hidden = false;
+    const book = wkBook(), coins = store.get('wk:coins', 0), groups = REGIONS.filter(r => r !== 'All');
+    $('#wkHome').innerHTML = `<div class="wk-hero card"><div><p class="tm-lead">Customers from all over the world walk into your restaurant. Serve each order before they lose patience — the faster you are, the bigger the tip. Every dish you get right goes into your cookbook.</p>
+        <p class="wk-stats"><span>📖 <b>${book.size}</b> / ${DISHES.length} dishes</span><span>🪙 <b>${coins}</b> tips earned</span></p></div>
+        <button class="btn primary wk-open" id="wkOpen">Open the restaurant</button></div>
+      <h3 class="wr-h">Your cookbook</h3>
+      ${groups.map(r => { const ds = DISHES.filter(d => d.c.r === r); if (!ds.length) return '';
+        return `<div class="wk-region"><p class="wk-rname">${r} <small>${ds.filter(d => book.has(d.n)).length}/${ds.length}</small></p><div class="wk-book">${ds.map(d => book.has(d.n)
+          ? `<div class="wk-dish got" title="${esc(d.d)}"><span class="wk-e">${d.e}</span><b>${esc(d.n)}</b><small><img src="${flagUrl(d.c)}" alt="">${esc(d.c.n)}</small></div>`
+          : `<div class="wk-dish"><span class="wk-e">❔</span><b>???</b><small>Not cooked yet</small></div>`).join('')}</div></div>`; }).join('')}`;
+    $('#wkOpen').onclick = startKitchen;
+  }
+  function wkOrder(d) {
+    const sameRegion = DISHES.filter(x => x !== d && x.c !== d.c && x.c.r === d.c.r);
+    if (Math.random() < 0.6) {
+      // which country is this dish from?
+      const pool = shuffle(ACTIVE.filter(c => c.r === d.c.r && c !== d.c));
+      const wrong = shuffle(sameRegion.map(x => x.c)).concat(pool).filter((c, i, a) => a.indexOf(c) === i).slice(0, 3);
+      return { d, kind: 'country', prompt: `“One <b>${esc(d.n)}</b>, please!” Where is this dish from?`, sub: `<span class="wk-dishe">${d.e}</span>`,
+        options: shuffle([d.c, ...wrong]).map(c => ({ html: `<img src="${flagUrl(c)}" alt="">${esc(c.n)}`, right: c === d.c })) };
+    }
+    const wrong = shuffle(sameRegion).concat(shuffle(DISHES.filter(x => x.c !== d.c))).filter((x, i, a) => a.indexOf(x) === i && x.c !== d.c).slice(0, 3);
+    return { d, kind: 'dish', prompt: `A customer from <b>${esc(d.c.n)}</b> wants a taste of home. What do you serve?`, flag: d.c,
+      options: shuffle([d, ...wrong]).map(x => ({ html: `<span class="wk-oe">${x.e}</span>${esc(x.n)}`, right: x === d })) };
+  }
+  function startKitchen() {
+    const book = wkBook();
+    // mix dishes you don't have yet with some you know
+    const fresh = shuffle(DISHES.filter(d => !book.has(d.n))), known = shuffle(DISHES.filter(d => book.has(d.n)));
+    const picks = fresh.slice(0, 7).concat(known).concat(fresh.slice(7)).slice(0, WK_LEN);
+    wk = { qs: shuffle(picks).map(wkOrder), i: 0, right: 0, coins: 0, fresh: [], start: Date.now(), log: [] };
+    $('#wkHome').hidden = true; $('#wkPlay').hidden = false;
+    wkAsk();
+  }
+  function wkAsk() {
+    const q = wk.qs[wk.i];
+    $('#wkCount').textContent = `Order ${wk.i + 1} of ${wk.qs.length}`;
+    $('#wkCoins').textContent = `🪙 ${wk.coins}`;
+    $('#wkBar').style.width = `${wk.i / wk.qs.length * 100}%`;
+    const guest = pick(['🧑', '👩', '👨', '🧓', '👵', '👴', '🧑‍🦱', '👩‍🦰', '👨‍🦳', '🧔']);
+    $('#wkQ').innerHTML = `<div class="wk-order"><span class="wk-guest">${guest}</span><div class="wk-bubble"><p class="mini-q">${q.prompt}</p>${q.sub ? `<p class="wk-sub">${q.sub}</p>` : ''}${q.flag ? `<img class="wk-flag" src="${flagUrl(q.flag)}" alt="">` : ''}</div></div>
+      <div class="wk-patience"><i></i><span>Patience</span></div>
+      <div class="mini-opts wk-opts">${q.options.map((o, i) => `<button class="mini-opt" data-i="${i}">${o.html}</button>`).join('')}</div>`;
+    $('#wkFact').hidden = true;
+    const bar = $('.wk-patience i'), t0 = performance.now();
+    q.done = false;
+    const tick = t => {
+      if (!wk || wk.qs[wk.i] !== q || q.done) return;
+      const left = Math.max(0, 1 - (t - t0) / (WK_TIME * 1000));
+      bar.style.width = `${left * 100}%`; bar.classList.toggle('low', left < .3);
+      q.left = left;
+      if (left <= 0) return wkAnswer(q, -1);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    $('.wk-opts').onclick = ev => { const b = ev.target.closest('.mini-opt'); if (b) wkAnswer(q, +b.dataset.i); };
+  }
+  function wkAnswer(q, i) {
+    if (q.done) return;
+    q.done = true;
+    const ok = i >= 0 && q.options[i].right, d = q.d;
+    $$('.wk-opts .mini-opt').forEach((el, k) => { el.disabled = true; if (q.options[k].right) el.classList.add('right'); });
+    if (i >= 0 && !ok) $$('.wk-opts .mini-opt')[i].classList.add('wrong');
+    const tip = ok ? 10 + Math.round((q.left || 0) * 15) : 0;
+    Sound.play(ok ? 'good' : 'bad'); Stats.answer('kitchen', ok);
+    let isNew = false;
+    if (ok) {
+      wk.right++; wk.coins += tip;
+      const book = wkBook(); if (!book.has(d.n)) { book.add(d.n); store.set('wk:book', [...book]); wk.fresh.push(d); isNew = true; }
+    }
+    wk.log.push([d, ok]);
+    $('#wkCoins').textContent = `🪙 ${wk.coins}`;
+    $('#wkFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? `✓ Happy customer! +${tip} 🪙 tip${isNew ? ' · <span class="wk-new">New in your cookbook!</span>' : ''}` : i < 0 ? '⏰ Too slow — the customer walked out.' : `✗ That’s not it — they wanted <b>${esc(d.n)}</b> from ${esc(d.c.n)}.`}</p>
+      <div class="tm-card wk-card"><span class="wk-big">${d.e}</span><div><p class="tm-what">${esc(d.n)} <img src="${flagUrl(d.c)}" alt=""> <small>${esc(d.c.n)}</small></p><p class="tm-story">${esc(d.d)}</p></div></div>
+      <button class="btn primary" id="wkNext">${wk.i + 1 < wk.qs.length ? 'Next order →' : 'Close the kitchen →'}</button>`;
+    $('#wkFact').hidden = false;
+    $('#wkNext').onclick = () => { wk.i++; if (wk.i < wk.qs.length) wkAsk(); else wkEnd(); };
+    $('#wkNext').focus({ preventScroll: true });
+  }
+  function wkEnd() {
+    const g = wk, secs = Math.round((Date.now() - g.start) / 1000);
+    store.set('wk:coins', store.get('wk:coins', 0) + g.coins);
+    const best = store.get('best:kitchen', 0), isBest = g.coins > best;
+    if (isBest) store.set('best:kitchen', g.coins);
+    const book = wkBook();
+    Stats.game('kitchen', secs); Events.addMode('kitchen'); Events.set('wkBook', book.size);
+    Sound.play('done'); if (g.right >= 9) Confetti.burst(80);
+    XP.add(6 + g.right * 2);
+    $('#rMode').textContent = 'World Kitchen';
+    $('#rTitle').textContent = g.right >= 9 ? 'Five-star restaurant!' : g.right >= 7 ? 'The customers loved it!' : g.right >= 5 ? 'A decent shift in the kitchen.' : 'Rough night in the kitchen — try again!';
+    $('#rBadges').innerHTML = (isBest && best ? '<span class="r-badge">Best shift yet</span>' : '') + (g.fresh.length ? `<span class="r-badge">+${g.fresh.length} new ${g.fresh.length === 1 ? 'dish' : 'dishes'}</span>` : '');
+    $('#rStats').innerHTML = [[`${g.right}/${g.qs.length}`, 'happy customers'], [g.coins, 'tips'], [`${book.size}/${DISHES.length}`, 'in your cookbook'], [fmtDur(secs), 'time']].map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'Tonight’s orders';
+    $('#rMistakes').innerHTML = g.log.map(([d, ok]) => `<li><span class="vy-pts">${d.e}</span><div><b>${ok ? '✓' : '✗'} ${esc(d.n)} — ${esc(d.c.n)}</b><span>${esc(d.d)}</span></div></li>`).join('');
+    setResultButtons({ again: ['Another shift', () => { showScreen('kitchen'); startKitchen(); }], next: ['Open the cookbook', showKitchen] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    wk = null;
+  }
+  $('#wkQuit').onclick = () => { if (wk) { wk = null; showKitchen(); } else goHome(); };
+  document.addEventListener('keydown', ev => {
+    if (!wk || !$('#kitchen').classList.contains('active')) return;
+    if (!$('#wkFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#wkNext').click(); return; }
+    const n = +ev.key; if (n >= 1 && n <= 4 && $('#wkFact').hidden) { const b = $$('.wk-opts .mini-opt')[n - 1]; if (b) b.click(); }
   });
 
   // =====================================================================
