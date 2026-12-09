@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.13.0';
+  const APP_VERSION = '3.0.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -1101,7 +1101,8 @@
     progress: { group: 'study', title: 'Your Progress', tag: 'Stats', blurb: 'Your world mastery map, accuracy per region and your hardest countries.' },
     profile: { group: 'study', title: 'Achievements', tag: 'Badges', blurb: 'Your level, XP and every badge you can unlock.' }
   };
-  const GROUPS = [['classic', 'Classic'], ['map', 'On the map'], ['play', 'Puzzles & games'], ['challenge', 'Challenges'], ['topics', 'More topics'], ['learn', 'Learn more'], ['study', 'Study & stats']];
+  const GROUPS = [['classic', 'Quick quizzes'], ['map', 'On the map'], ['play', 'Games & adventures'], ['learn', 'Learn & discover'], ['challenge', 'Challenges'], ['topics', 'More topics'], ['study', 'You & your stats']];
+  const NEW_MODES = ['festivals', 'records', 'climate', 'kitchen', 'voyages', 'clock'];   // shown with a “New” badge
   const ICONS = {
     daily: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-4"/>',
     capitals: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
@@ -1316,22 +1317,110 @@
     </button>`);
 
     renderForYou();
-    $('#modeGroups').innerHTML = GROUPS.map(([g, label]) => `
-      <div class="group">
-        <h3 class="group-title">${label}</h3>
-        <div class="modes">${Object.entries(MODES).filter(([, m]) => m.group === g).map(([id, m]) => `
-          <button class="mode-card" data-mode="${id}">
-            <span class="mode-icon"><svg viewBox="0 0 24 24">${ICONS[id]}</svg></span>
-            <span class="mode-tag">${m.tag}</span>
-            <span class="mode-title">${m.title}</span>
-            <span class="mode-blurb">${m.blurb}</span>
-            <span class="mode-best">${bestText(id)}</span>
-          </button>`).join('')}
-        </div>
-      </div>`).join('');
+    renderWorld();
+    // the quiz settings, folded into one line
+    const lenTxt = settings.length === 'all' ? 'all questions' : `${settings.length} questions`;
+    $('#qsSum').textContent = `${settings.region === 'All' ? 'All regions' : settings.region} · ${lenTxt} · ${settings.difficulty[0].toUpperCase() + settings.difficulty.slice(1)} · ${settings.timer ? `${settings.timer}s timer` : 'no timer'}`;
+    renderModeCards();
   }
+  const homeView = { filter: 'all', q: '' };
+  const favModes = () => new Set(store.get('favModes', []));
+  const triedModes = () => new Set([...(Events.data.modes || []), ...Object.keys(Stats.data.modes || {})]);
+  function renderModeCards() {
+    const favs = favModes(), tried = triedModes(), q = norm(homeView.q.trim());
+    const all = Object.entries(MODES).filter(([, m]) => GROUPS.some(([g]) => g === m.group));
+    const untried = all.filter(([id, m]) => m.group !== 'study' && !tried.has(id));
+    $('#modeSearch').placeholder = `Search ${all.length} modes…`;
+    $('#modeFilters').innerHTML = [['all', 'All'], ['fav', `★ Favourites${favs.size ? ` (${favs.size})` : ''}`], ['new', `Not tried yet (${untried.length})`], ...GROUPS]
+      .map(([k, l]) => `<button class="chip ${homeView.filter === k ? 'on' : ''}" data-hf="${k}" role="tab" aria-selected="${homeView.filter === k}">${l}</button>`).join('');
+    const match = ([id, m]) => {
+      if (q && !norm(`${m.title} ${m.tag} ${m.blurb}`).includes(q)) return false;
+      if (homeView.filter === 'fav') return favs.has(id);
+      if (homeView.filter === 'new') return m.group !== 'study' && !tried.has(id);
+      if (homeView.filter !== 'all') return m.group === homeView.filter;
+      return true;
+    };
+    const card = ([id, m]) => `
+      <button class="mode-card v3 ${favs.has(id) ? 'is-fav' : ''}" data-mode="${id}">
+        <span class="mode-icon"><svg viewBox="0 0 24 24">${ICONS[id]}</svg></span>
+        <span class="mode-main"><span class="mode-title">${m.title}${NEW_MODES.includes(id) ? '<span class="mode-new">New</span>' : ''}</span>
+          <span class="mode-blurb">${m.blurb}</span><span class="mode-best">${bestText(id)}</span></span>
+        <span class="mode-tag">${m.tag}</span>
+        <span class="fav-btn" role="button" tabindex="0" data-fav="${id}" aria-label="${favs.has(id) ? 'Remove from favourites' : 'Add to favourites'}" title="${favs.has(id) ? 'Remove from favourites' : 'Add to favourites'}">${favs.has(id) ? '★' : '☆'}</span>
+      </button>`;
+    const showFavRow = homeView.filter === 'all' && !q && favs.size;
+    const sections = (showFavRow ? [['__fav', '★ Your favourites', all.filter(([id]) => favs.has(id))]] : [])
+      .concat(GROUPS.map(([g, label]) => [g, label, all.filter(e => e[1].group === g && match(e))]));
+    const html = sections.filter(x => x[2].length).map(([g, label, list]) => `
+      <div class="group" data-group="${g}">
+        <h3 class="group-title">${label} <small>${list.length}</small></h3>
+        <div class="modes">${list.map(card).join('')}</div>
+      </div>`).join('');
+    $('#modeGroups').innerHTML = html;
+    $('#modeEmpty').hidden = !!html;
+    $('#modeEmpty').innerHTML = homeView.filter === 'fav' && !q ? 'No favourites yet — tap the ☆ on any mode to pin it here.' : homeView.filter === 'new' && !q ? 'You’ve tried every mode. Impressive! 🎉' : 'No modes match your search. <button class="link" id="mfClear" type="button">Show all modes</button>';
+    const clr = $('#mfClear'); if (clr) clr.onclick = () => { homeView.q = ''; homeView.filter = 'all'; $('#modeSearch').value = ''; renderModeCards(); };
+  }
+  function homeShowAll() { homeView.q = ''; homeView.filter = 'all'; const i = $('#modeSearch'); if (i) i.value = ''; renderModeCards(); }
+  // ---------- “Your world”: every collection in one place ----------
+  function worldTiles() {
+    const tried = triedModes(), playable = Object.entries(MODES).filter(([, m]) => GROUPS.some(([g]) => g === m.group) && m.group !== 'study');
+    const book = store.get('wk:book', []).length, fest = store.get('fe:stamps', []).length, vyb = store.get('vy:best', {}), tmb = store.get('tm:best', {});
+    const tmEras = TM_ERAS.filter(e => e.id !== 'mixed');
+    let cards = 0, cardsAll = 0; try { cards = tcOwned().length; cardsAll = tcAll().length; } catch (e) { /* not ready */ }
+    return [
+      ['countries', '🌍', 'Countries mastered', ACTIVE.filter(c => Progress.level(c) === 3).length, ACTIVE.length, 'mode:progress'],
+      ['stamps', '🛂', 'Passport stamps', stampCount(), COUNTRIES.length, 'mode:passport'],
+      ['tour', '🧭', 'World Tour stars', Tour.stars(), TOUR_TOTAL, 'mode:tour'],
+      ['ach', '🏆', 'Achievements', Object.keys(Achievements.got).length, ACHIEVEMENTS.length, 'profile:ach'],
+      ['modes', '🎮', 'Modes tried', playable.filter(([id]) => tried.has(id)).length, playable.length, 'filter:new'],
+      ['book', '🍲', 'Cookbook dishes', book, DISHES.length, 'mode:kitchen'],
+      ['fest', '🎉', 'Festival stamps', fest, FESTIVALS.length, 'mode:festivals'],
+      ['voy', '⛵', 'Voyages sailed', VOYAGES.filter(v => vyb[v.id] != null).length, VOYAGES.length, 'mode:voyages'],
+      ['tm', '⏳', 'Time Machine stars', tmEras.reduce((n, e) => n + tmStars(tmb[e.id] || 0), 0), tmEras.length * 3, 'mode:timemachine'],
+      ['cards', '🃏', 'Country cards', cards, cardsAll || 1, 'mode:trumps']
+    ];
+  }
+  function renderWorld() {
+    const tiles = worldTiles(), pct = Math.round(tiles.reduce((n, t) => n + Math.min(1, t[3] / t[4]), 0) / tiles.length * 100);
+    const R = 30, C = 2 * Math.PI * R;
+    $('#worldRing').innerHTML = `<svg viewBox="0 0 72 72" aria-hidden="true"><circle class="wr-track" cx="36" cy="36" r="${R}"/><circle class="wr-fill" cx="36" cy="36" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg>
+      <span class="wr-pct"><b>${pct}%</b><small>world explorer</small></span>`;
+    $('#worldSub').textContent = `${pct}% of everything collected`;
+    $('#worldTiles').innerHTML = tiles.map(([k, ic, label, n, of, go]) => { const f = Math.min(1, n / of);
+      return `<button class="wp-tile ${f >= 1 ? 'full' : ''}" data-go="${go}" type="button"><span class="wp-ic">${ic}</span><span class="wp-txt"><b>${n}<small> / ${of}</small></b><small>${label}</small></span><span class="wp-bar"><i style="width:${(f * 100).toFixed(1)}%"></i></span></button>`; }).join('');
+  }
+  $('#worldTiles').addEventListener('click', e => {
+    const t = e.target.closest('[data-go]'); if (!t) return;
+    const go = t.dataset.go;
+    if (go === 'filter:new') { homeView.q = ''; homeView.filter = 'new'; $('#modeSearch').value = ''; renderModeCards(); $('#modeFinder').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (go.startsWith('mode:')) { const id = go.slice(5); if (SETUP[id]) openSetup(id); else startGame(id); return; }
+    goTo(go);
+  });
+  $('#worldRing').onclick = () => $('#worldPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#modeSearch').addEventListener('input', e => { homeView.q = e.target.value; renderModeCards(); });
+  $('#modeSearch').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); e.target.value = ''; homeView.q = ''; renderModeCards(); e.target.blur(); }
+    if (e.key === 'Enter') { const first = $('#modeGroups [data-mode]'); if (first) first.click(); }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || !$('#home').classList.contains('active')) return;
+    const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    e.preventDefault(); $('#modeSearch').focus();
+  });
+  $('#modeGroups').addEventListener('keydown', e => { const f = e.target.closest('[data-fav]'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); f.click(); } });
+  $('#modeFilters').addEventListener('click', e => { const b = e.target.closest('[data-hf]'); if (!b) return; homeView.filter = b.dataset.hf; renderModeCards(); });
 
   $('#home').addEventListener('click', e => {
+    const fav = e.target.closest('[data-fav]');
+    if (fav) {
+      e.preventDefault(); e.stopPropagation();
+      const f = favModes(), id = fav.dataset.fav;
+      if (f.has(id)) f.delete(id); else f.add(id);
+      store.set('favModes', [...f]); Sound.play('soft'); renderModeCards();
+      return;
+    }
+    if (e.target.closest('[data-hf], #worldTiles, #worldRing, .mf-search, #mfClear')) return;
     const chip = e.target.closest('.chip');
     if (chip) { if (handleChip(chip)) renderHome(); return; }
     const card = e.target.closest('[data-mode]');
@@ -6979,12 +7068,12 @@
   function goTo(spec) {
     const [k, arg] = spec.split(':');
     if (k === 'mode' || k === 'home') {
-      goHome();
+      goHome(); homeShowAll();
       spotlight(arg === 'daily' ? $('#dailyCard [data-mode="daily"]') : $(`#modeGroups [data-mode="${arg}"]`));
     } else if (k === 'tour') { goHome(); spotlight($('#dailyCard [data-mode="tour"]')); }
     else if (k === 'archive') { goHome(); spotlight($('#arcOpen')); }
     else if (spec === 'home:foryou') { goHome(); spotlight($('#forYou')); }
-    else if (k === 'passport') { goHome(); spotlight($('#modeGroups [data-mode="passport"]')); }
+    else if (k === 'passport') { goHome(); homeShowAll(); spotlight($('#modeGroups [data-mode="passport"]')); }
     else if (k === 'profile') { startGame('profile'); spotlight(arg === 'collection' ? $('#colTitle') : $('#achTitle')); }
     else if (k === 'settings') spotlight($('#set-' + arg));
   }

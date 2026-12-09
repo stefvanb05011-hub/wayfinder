@@ -47,22 +47,41 @@
   <main>
     <!-- HOME -->
     <section id="home" class="screen active">
-      <div class="hero">
-        <p class="eyebrow">Geography practice</p>
-        <h1>Know the world,<br><em>one country at a time.</em></h1>
-        <p class="lede" id="lede"></p>
-      </div>
-
-      <div class="settings">
-        <div class="setting"><span class="setting-label">Region</span><div class="chips" id="regionChips"></div></div>
-        <div class="setting"><span class="setting-label">Questions</span><div class="chips" id="lengthChips"></div></div>
-        <div class="setting"><span class="setting-label">Difficulty</span><div class="chips" id="difficultyChips"></div></div>
-        <div class="setting"><span class="setting-label">Timer per question</span><div class="chips" id="timerChips"></div></div>
+      <div class="hero v3-hero">
+        <div>
+          <p class="eyebrow">Geography practice</p>
+          <h1>Know the world, <em>one country at a time.</em></h1>
+          <p class="lede" id="lede"></p>
+        </div>
+        <button class="world-ring" id="worldRing" type="button" aria-label="Your world progress"></button>
       </div>
 
       <div id="dailyCard"></div>
       <div class="for-you" id="forYou" hidden></div>
+
+      <section class="world-panel" id="worldPanel" aria-labelledby="worldTitle">
+        <div class="wp-head"><h3 class="group-title" id="worldTitle">Your world</h3><small class="muted" id="worldSub"></small></div>
+        <div class="wp-tiles" id="worldTiles"></div>
+      </section>
+
+      <div class="mode-finder" id="modeFinder">
+        <label class="mf-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="modeSearch" type="search" placeholder="Search modes…" autocomplete="off" spellcheck="false" aria-label="Search modes"><kbd>/</kbd></label>
+        <div class="mf-chips" id="modeFilters" role="tablist" aria-label="Show modes"></div>
+      </div>
+
+      <details class="quiz-settings" id="quizSettings">
+        <summary><span class="qs-label">Quiz settings</span><span class="qs-sum" id="qsSum"></span><span class="qs-change">Change</span></summary>
+        <div class="settings">
+          <div class="setting"><span class="setting-label">Region</span><div class="chips" id="regionChips"></div></div>
+          <div class="setting"><span class="setting-label">Questions</span><div class="chips" id="lengthChips"></div></div>
+          <div class="setting"><span class="setting-label">Difficulty</span><div class="chips" id="difficultyChips"></div></div>
+          <div class="setting"><span class="setting-label">Timer per question</span><div class="chips" id="timerChips"></div></div>
+        </div>
+      </details>
+
       <div id="modeGroups"></div>
+      <p class="mf-empty" id="modeEmpty" hidden>No modes match your search. <button class="link" id="mfClear" type="button">Show all modes</button></p>
 
       <p class="foot">Keyboard: <kbd>1</kbd>–<kbd>4</kbd> to answer · <kbd>Enter</kbd> for next · <kbd>Esc</kbd> to quit. Works offline — keep all files and folders together.</p>
     </section>

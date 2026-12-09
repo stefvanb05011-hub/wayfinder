@@ -3,6 +3,13 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.0.0', date: '2026-12-09', title: 'Wayfinder 3: a new home', items: [
+    ['A brand-new home screen: compact mode cards, clearer sections and a much shorter page — especially on your phone.', 'home:foryou'],
+    ['Search all modes at once — press / on your keyboard to jump straight to the search box.', 'home:foryou'],
+    ['Star your favourite modes to pin them to the top, or filter to the modes you haven’t tried yet.', 'home:foryou'],
+    ['Your world: one overview of everything you’ve collected — countries mastered, stamps, stars, dishes, festivals, voyages and cards — with an overall “world explorer” score.', 'home:foryou'],
+    ['Quiz settings (region, questions, difficulty, timer) now fold into one line until you need them.', 'home:foryou']
+  ] },
   { v: '2.13.0', date: '2026-12-09', title: 'Festivals & records', items: [
     ['Festivals of the World: travel through a year of celebrations, from Chinese New Year to Hogmanay, and collect a stamp for every festival you get right.', 'mode:festivals'],
     ['Record Breakers: find the highest, deepest, driest and tallest places on Earth on the map — and learn what comes second.', 'mode:records'],
