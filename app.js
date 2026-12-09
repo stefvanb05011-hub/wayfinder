@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '2.12.0';
+  const APP_VERSION = '2.13.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -560,6 +560,9 @@
     ['clim8', 'Weather expert', 'Get 8 or more right in Climate Detective', x => (x.e.climateBest || 0) >= 8],
     ['chef25', 'Head chef', 'Collect 25 dishes in your World Kitchen cookbook', x => (x.e.wkBook || 0) >= 25],
     ['chefall', 'Master chef', 'Collect every dish in your World Kitchen cookbook', x => (x.e.wkBook || 0) >= DISHES.length],
+    ['fe20', 'Party traveller', 'Collect 20 festival stamps', x => (x.e.feStamps || 0) >= 20],
+    ['feall', 'Festival legend', 'Collect every festival stamp', x => (x.e.feStamps || 0) >= FESTIVALS.length],
+    ['rb800', 'Record breaker', 'Score 800 or more in Record Breakers', x => (x.e.rbBest || 0) >= 800],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -1086,6 +1089,8 @@
     clock: { group: 'learn', title: 'Around the Clock', tag: 'Time zones', blurb: 'Time zones, day and night, the date line. What time is it in Tokyo right now — and where is the sun rising?' },
     climate: { group: 'learn', title: 'Climate Detective', tag: 'Weather', blurb: 'Read a city’s climate chart — temperature and rain month by month — and work out where in the world it is.' },
     kitchen: { group: 'learn', title: 'World Kitchen', tag: 'Food', blurb: 'Run a restaurant for the whole world: serve the right dishes before customers lose patience and fill your cookbook.' },
+    festivals: { group: 'learn', title: 'Festivals of the World', tag: 'Culture', blurb: 'Travel through a year of celebrations — Holi, Songkran, King’s Day, Día de los Muertos — and collect festival stamps.' },
+    records: { group: 'map', title: 'Record Breakers', tag: 'Extremes', blurb: 'The highest, deepest, driest and tallest places on Earth. Find each record on the map and learn what comes second.' },
     timemachine: { group: 'learn', title: 'Time Machine', tag: 'History', blurb: 'Travel back in time: countries that no longer exist, old names and borders that changed. Five eras from 1900 to today.' },
     outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     courses: { group: 'learn', title: 'Courses', tag: 'Learn step by step', allRegions: true, blurb: 'Short learning paths like the Balkans or the Caribbean. Study 5 countries, then a quiz — and earn a badge for each course.' },
@@ -1148,6 +1153,8 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M3 12h2M19 12h2"/>',
     climate: '<path d="M7 18a4 4 0 0 1-.6-7.95A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M9 21l1-2M13 21l1-2"/>',
     kitchen: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-1.5 1-2 1-3.5M13 8c0-1.5 1-2 1-3.5"/>',
+    festivals: '<path d="M4 21l5-14 8 8z"/><path d="M14 3v2M19 5l-1.5 1.5M21 10h-2M16 8l1-1"/>',
+    records: '<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
     timemachine: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
     outline: '<path d="M6 4l5 2 4-1 4 4-1 5 2 4-5 2-4-2-5 2-2-5 2-4z" stroke-dasharray="2.5 2"/>',
     cards: '<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
@@ -1223,6 +1230,8 @@
     if (id === 'clock') { const b = store.get('best:clock', 0); return b ? `Best: <b>${b}</b>/10` : 'Not played yet'; }
     if (id === 'climate') { const b = store.get('best:climate', 0); return b ? `Best: <b>${b}</b>/10` : `${CLIMATES.length} cities to crack`; }
     if (id === 'kitchen') { const n = store.get('wk:book', []).length; return n ? `<b>${n}</b> of ${DISHES.length} dishes in your cookbook` : `${DISHES.length} dishes to discover`; }
+    if (id === 'festivals') { const n = store.get('fe:stamps', []).length; return n ? `<b>${n}</b> of ${FESTIVALS.length} festival stamps` : `${FESTIVALS.length} festivals to discover`; }
+    if (id === 'records') { const b = store.get('best:records', 0); return b ? `Best: <b>${b}</b> points` : `${RECORDS.length} world records`; }
     if (id === 'timemachine') { const b = store.get('tm:best', {}), eras = TM_ERAS.filter(e => e.id !== 'mixed'), st = eras.reduce((n, e) => n + tmStars(b[e.id] || 0), 0); return st ? `<b>${st}</b> of ${eras.length * 3} stars` : `${eras.length} eras to explore`; }
     if (id === 'courses') { const d = COURSES.filter(courseDone).length; return d ? `<b>${d}</b> of ${COURSES.length} courses finished` : `${COURSES.length} courses to explore`; }
     if (id === 'travels') { const n = Travels.count('v'); return n ? `<b>${n}</b> ${n === 1 ? 'country' : 'countries'} visited` : 'Start your travel map'; }
@@ -1679,6 +1688,8 @@
     if (mode === 'travels') return showTravels();
     if (mode === 'courses') return showCourses();
     if (mode === 'timemachine') return showTimeHome();
+    if (mode === 'festivals') return showFestivals();
+    if (mode === 'records') return startRecords();
     if (mode === 'climate') return startClimate();
     if (mode === 'kitchen') return showKitchen();
     if (mode === 'voyages') return showVoyagesHome();
@@ -4683,6 +4694,278 @@
     if (!$('#wkFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#wkNext').click(); return; }
     const n = +ev.key; if (n >= 1 && n <= 4 && $('#wkFact').hidden) { const b = $$('.wk-opts .mini-opt')[n - 1]; if (b) b.click(); }
   });
+
+  // =====================================================================
+  // Festivals of the World — a year of celebrations, month by month
+  // =====================================================================
+  // [festival, a2, month 1–12, moves (date changes every year), emoji, what it is — never says the name]
+  const FESTIVALS = [
+    ['Chinese New Year', 'cn', 1, true, '🧧', 'The biggest holiday of the year: red lanterns, dragon dances, fireworks and envelopes of money for children. The date follows the moon, so it falls in January or February.'],
+    ['Up Helly Aa', 'gb', 1, false, '🔥', 'On the Shetland Islands, people dressed as Vikings march with flaming torches and set a Viking longship on fire.'],
+    ['Timkat', 'et', 1, false, '✝️', 'An Orthodox Christian celebration of Jesus’s baptism, with colourful processions and water blessings. It lasts three days.'],
+    ['Vodun Day', 'bj', 1, false, '🥁', 'A national holiday for the traditional Vodun religion, with drumming, dancing and ceremonies on the beach at Ouidah.'],
+    ['Rio Carnival', 'br', 2, true, '💃', 'Huge samba school parades with giant floats and glittering costumes, held just before Lent.'],
+    ['Venice Carnival', 'it', 2, true, '🎭', 'People wander the canals in elegant masks and costumes, a tradition that goes back hundreds of years.'],
+    ['Sapporo Snow Festival', 'jp', 2, false, '❄️', 'Giant sculptures made of snow and ice — some as big as buildings — fill the parks of a northern city.'],
+    ['Waitangi Day', 'nz', 2, false, '🛶', 'The national day remembers the treaty signed in 1840 between the British and Māori chiefs. Waka (canoes) are paddled to the treaty grounds.'],
+    ['Holi', 'in', 3, true, '🌈', 'The festival of colours: people throw coloured powder and water at each other to welcome spring.'],
+    ['St Patrick’s Day', 'ie', 3, false, '☘️', 'On 17 March the country’s patron saint is celebrated with parades, music and everything in green.'],
+    ['Las Fallas', 'es', 3, false, '🎆', 'In Valencia, enormous papier-mâché figures are put up in the streets — and then all burned on the last night.'],
+    ['Nowruz', 'ir', 3, false, '🌱', 'Persian New Year, on the first day of spring (around 20–21 March). Families set a table with seven symbolic items.'],
+    ['King’s Day', 'nl', 4, false, '👑', 'On 27 April the whole country dresses in orange to celebrate the king’s birthday, with street markets and parties everywhere.'],
+    ['Songkran', 'th', 4, false, '💦', 'New Year from 13 to 15 April — celebrated with the biggest water fight in the world.'],
+    ['Hanami', 'jp', 4, false, '🌸', 'Picnics under the cherry blossom trees, which bloom for only a week or two in spring.'],
+    ['Syttende Mai', 'no', 5, false, '🇳🇴', 'On 17 May, the national day, children march in parades with flags, and many people wear their traditional costume, the bunad.'],
+    ['Vesak', 'lk', 5, true, '🪷', 'Buddhists celebrate the birth, enlightenment and death of the Buddha with thousands of lanterns and lights.'],
+    ['Midsummer', 'se', 6, false, '🌼', 'Around the longest day of the year people dance around a flower-covered pole, wear flower crowns and eat herring and strawberries.'],
+    ['Inti Raymi', 'pe', 6, false, '☀️', 'The Festival of the Sun, from the time of the Inca, is re-enacted every 24 June at Cusco.'],
+    ['Gnaoua Festival', 'ma', 6, false, '🎶', 'A music festival in the coastal town of Essaouira celebrating Gnaoua music, with roots in West Africa.'],
+    ['San Fermín', 'es', 7, false, '🐂', 'In Pamplona, people in white with red scarves run through the streets in front of bulls, every morning from 7 to 14 July.'],
+    ['Bastille Day', 'fr', 7, false, '🎇', 'The national day on 14 July remembers the storming of a prison in 1789, at the start of the revolution. There’s a military parade and fireworks.'],
+    ['Naadam', 'mn', 7, false, '🏹', 'The “three games of men”: wrestling, horse racing and archery, held every July since the time of Genghis Khan.'],
+    ['Crop Over', 'bb', 8, false, '🎉', 'A summer festival that started as a celebration of the end of the sugar-cane harvest, ending in a huge costume parade.'],
+    ['La Tomatina', 'es', 8, false, '🍅', 'On the last Wednesday of August, thousands of people in the town of Buñol throw tomatoes at each other for an hour.'],
+    ['Obon', 'jp', 8, false, '🏮', 'A Buddhist festival to honour the spirits of ancestors, with lanterns floating on rivers and bon-odori dances.'],
+    ['Oktoberfest', 'de', 9, false, '🍺', 'A giant folk festival in Munich with beer tents and traditional clothes. Despite its name, it mostly takes place in September!'],
+    ['Mid-Autumn Festival', 'cn', 9, true, '🥮', 'Families gather to look at the full moon and eat mooncakes. The date follows the moon: September or early October.'],
+    ['Independence Day (El Grito)', 'mx', 9, false, '🔔', 'On the night of 15 September, the president rings a bell and shouts “¡Viva!” to remember the call for independence in 1810.'],
+    ['Balloon Fiesta', 'us', 10, false, '🎈', 'Every October, hundreds of hot-air balloons rise together into the sky over Albuquerque, New Mexico.'],
+    ['Diwali', 'in', 10, true, '🪔', 'The festival of lights: houses are lit with oil lamps and fireworks to celebrate the victory of light over darkness. October or November.'],
+    ['Day of the Dead', 'mx', 11, false, '💀', 'On 1–2 November families build colourful altars with marigolds, sugar skulls and photos to remember loved ones who have died.'],
+    ['Guy Fawkes Night', 'gb', 11, false, '🎆', 'Bonfires and fireworks on 5 November remember a failed plot to blow up Parliament in 1605.'],
+    ['Loy Krathong', 'th', 11, true, '🕯️', 'People float little baskets made of banana leaves, with candles and flowers, on rivers under the full moon.'],
+    ['Thanksgiving', 'us', 11, false, '🥧', 'A big family dinner with turkey and pumpkin pie on the fourth Thursday of November.'],
+    ['Sinterklaas', 'nl', 12, false, '🎁', 'On the evening of 5 December, children get presents and poems from a bishop with a long white beard who arrives by steamboat.'],
+    ['St Lucia’s Day', 'se', 12, false, '🕯️', 'On 13 December, in the darkest time of the year, girls in white dresses with candles on their heads sing in processions.'],
+    ['Junkanoo', 'bs', 12, false, '🪘', 'A street parade with cowbells, drums and huge colourful costumes, held on Boxing Day (26 December) and New Year’s Day.'],
+    ['Hogmanay', 'gb', 12, false, '🥃', 'The Scottish New Year’s Eve, with street parties, fireworks and a tradition called “first-footing” — being the first guest of the new year.']
+  ].map(([n, a2, m, moves, e, d]) => ({ n, a2, m, moves, e, d, c: BY_A2.get(a2) })).filter(x => x.c);
+  // countries that celebrate the same (or almost the same) festival — never offered as a wrong answer
+  const FE_ALSO = { 'Chinese New Year': ['tw', 'sg', 'vn', 'kr', 'my'], Timkat: ['er'], Holi: ['np'], Nowruz: ['af', 'tj', 'az', 'kz', 'uz', 'tm', 'kg', 'iq'], Songkran: ['la', 'kh', 'mm'],
+    Vesak: ['th', 'mm', 'np', 'in', 'sg', 'my', 'kh', 'la', 'bt'], Midsummer: ['fi', 'no', 'dk', 'ee', 'lv', 'lt'], 'Mid-Autumn Festival': ['tw', 'vn', 'sg', 'my'], Diwali: ['np', 'lk', 'sg', 'my', 'fj', 'mu', 'gy', 'tt'],
+    'Day of the Dead': ['gt'], 'Loy Krathong': ['la', 'mm'], 'St Lucia’s Day': ['no', 'fi', 'dk'], Thanksgiving: ['ca'], 'Rio Carnival': ['tt'] };
+  const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  let fe = null;
+  const feStamps = () => new Set(store.get('fe:stamps', []));
+  function showFestivals() {
+    stopTimers(); game = null; fe = null;
+    showScreen('festivals');
+    $('#fePlay').hidden = true; $('#feHome').hidden = false;
+    const got = feStamps();
+    $('#feHome').innerHTML = `<div class="wk-hero card"><div><p class="tm-lead">Travel through one whole year, from January to December. Every month brings a festival somewhere in the world — work out where it is celebrated or which festival it is. Get it right and you collect its stamp.</p>
+        <p class="wk-stats"><span>🎟️ <b>${got.size}</b> / ${FESTIVALS.length} festival stamps</span></p></div>
+        <button class="btn primary wk-open" id="feStart">Start the year</button></div>
+      <h3 class="wr-h">Your festival calendar</h3>
+      <div class="fe-cal">${MONTH_NAMES.map((mn, i) => { const fs = FESTIVALS.filter(f => f.m === i + 1);
+        return `<div class="fe-month"><p>${mn}</p><div>${fs.map(f => got.has(f.n) ? `<span class="fe-stamp got" title="${esc(f.n)} — ${esc(f.c.n)}">${f.e}<small>${esc(f.n)}</small></span>` : '<span class="fe-stamp" title="Not collected yet">❔<small>???</small></span>').join('')}</div></div>`; }).join('')}</div>`;
+    $('#feStart').onclick = startFestivals;
+  }
+  function feQuestion(f) {
+    // no “which month?” question: the year goes month by month, so the calendar would give it away
+    const kinds = ['country', 'country', 'which'];
+    const kind = pick(kinds), opt = (html, right) => ({ html, right });
+    if (kind === 'country') {
+      const also = FE_ALSO[f.n] || [];
+      const near = shuffle(FESTIVALS.filter(x => x.c !== f.c).map(x => x.c)).concat(shuffle(ACTIVE.filter(c => c.r === f.c.r && c !== f.c)));
+      const wrong = [...new Set(near)].filter(c => c !== f.c && !also.includes(c.a2)).slice(0, 3);
+      return { f, kind, prompt: `Where in the world is <b>${esc(f.n)}</b> celebrated?`, options: shuffle([f.c, ...wrong]).map(c => opt(`<img src="${flagUrl(c)}" alt="">${esc(c.n)}`, c === f.c)) };
+    }
+    if (kind === 'which') {
+      const wrong = shuffle(FESTIVALS.filter(x => x !== f && x.c !== f.c)).slice(0, 3);
+      return { f, kind, prompt: `In <b>${esc(f.c.n)}</b>: ${esc(f.d)} <br><br>Which festival is this?`, options: shuffle([f, ...wrong]).map(x => opt(`<span class="wk-oe">${x.e}</span>${esc(x.n)}`, x === f)) };
+    }
+    const others = shuffle([...Array(12).keys()].map(i => i + 1).filter(m => Math.abs(m - f.m) >= 2 && Math.abs(m - f.m) <= 10)).slice(0, 3);
+    return { f, kind, prompt: `In which month is <b>${esc(f.n)}</b> (${esc(f.c.n)})?`, options: shuffle([f.m, ...others]).map(m => opt(MONTH_NAMES[m - 1], m === f.m)) };
+  }
+  function startFestivals() {
+    const got = feStamps();
+    // one festival for every month — new stamps first
+    const qs = MONTH_NAMES.map((_, i) => { const fs = FESTIVALS.filter(f => f.m === i + 1); const fresh = fs.filter(f => !got.has(f.n)); return feQuestion(pick(fresh.length ? fresh : fs)); });
+    fe = { qs, i: 0, right: 0, fresh: [], start: Date.now(), log: [] };
+    $('#feHome').hidden = true; $('#fePlay').hidden = false;
+    feAsk();
+  }
+  function feStrip() {
+    $('#feStrip').innerHTML = MONTH_NAMES.map((m, i) => { const r = fe.log[i]; return `<i class="${i === fe.i ? 'now' : r ? (r[1] ? 'ok' : 'no') : ''}" title="${m}">${r ? (r[1] ? r[0].e : '✗') : m.slice(0, 3)}</i>`; }).join('');
+  }
+  function feAsk() {
+    const q = fe.qs[fe.i];
+    $('#feMonth').textContent = MONTH_NAMES[fe.i];
+    $('#feCount').textContent = `Month ${fe.i + 1} of 12`;
+    feStrip();
+    $('#feQ').innerHTML = `<div class="mini"><p class="mini-q">${q.prompt}</p><div class="mini-opts wk-opts">${q.options.map((o, i) => `<button class="mini-opt" data-i="${i}">${o.html}</button>`).join('')}</div></div>`;
+    $('#feFact').hidden = true;
+    let done = false;
+    $('#feQ .mini-opts').onclick = ev => {
+      const b = ev.target.closest('.mini-opt'); if (!b || done) return;
+      done = true;
+      const o = q.options[+b.dataset.i], ok = o.right, f = q.f;
+      $$('#feQ .mini-opt').forEach((el, i) => { el.disabled = true; if (q.options[i].right) el.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      Sound.play(ok ? 'good' : 'bad'); Stats.answer('festivals', ok);
+      let isNew = false;
+      if (ok) { fe.right++; const got = feStamps(); if (!got.has(f.n)) { got.add(f.n); store.set('fe:stamps', [...got]); fe.fresh.push(f); isNew = true; } }
+      fe.log.push([f, ok]);
+      feStrip();
+      $('#feFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? `✓ Correct!${isNew ? ' <span class="wk-new">New stamp collected!</span>' : ''}` : '✗ Not quite.'}</p>
+        <div class="tm-card wk-card"><span class="wk-big">${f.e}</span><div><p class="tm-what">${esc(f.n)} <img src="${flagUrl(f.c)}" alt=""> <small>${esc(f.c.n)}</small></p>
+        <p class="tm-when">${f.moves ? `Usually in ${MONTH_NAMES[f.m - 1]} — the date changes every year` : MONTH_NAMES[f.m - 1]}</p><p class="tm-story">${esc(f.d)}</p></div></div>
+        <button class="btn primary" id="feNext">${fe.i + 1 < 12 ? `On to ${MONTH_NAMES[fe.i + 1]} →` : 'Finish the year →'}</button>`;
+      $('#feFact').hidden = false;
+      $('#feNext').onclick = () => { fe.i++; if (fe.i < 12) feAsk(); else feEnd(); };
+      $('#feNext').focus({ preventScroll: true });
+    };
+  }
+  function feEnd() {
+    const g = fe, secs = Math.round((Date.now() - g.start) / 1000), got = feStamps();
+    const best = store.get('best:festivals', 0), isBest = g.right > best;
+    if (isBest) store.set('best:festivals', g.right);
+    Stats.game('festivals', secs); Events.addMode('festivals'); Events.set('feStamps', got.size);
+    Sound.play('done'); if (g.right >= 11) Confetti.burst(80);
+    XP.add(6 + g.right * 2);
+    $('#rMode').textContent = 'Festivals of the World';
+    $('#rTitle').textContent = g.right >= 11 ? 'What a year of celebrations!' : g.right >= 8 ? 'You’re a real party traveller!' : g.right >= 5 ? 'A decent year of festivals.' : 'So many parties to discover — try again!';
+    $('#rBadges').innerHTML = (isBest && best ? '<span class="r-badge">New best</span>' : '') + (g.fresh.length ? `<span class="r-badge">+${g.fresh.length} new ${g.fresh.length === 1 ? 'stamp' : 'stamps'}</span>` : '');
+    $('#rStats').innerHTML = [[`${g.right}/12`, 'correct'], [`${got.size}/${FESTIVALS.length}`, 'stamps collected'], [fmtDur(secs), 'time']].map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'Your year';
+    $('#rMistakes').innerHTML = g.log.map(([f, ok], i) => `<li><span class="vy-pts">${f.e}</span><div><b>${ok ? '✓' : '✗'} ${MONTH_NAMES[i]}: ${esc(f.n)} — ${esc(f.c.n)}</b><span>${esc(f.d)}</span></div></li>`).join('');
+    setResultButtons({ again: ['Another year', () => { showScreen('festivals'); startFestivals(); }], next: ['See your calendar', showFestivals] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    fe = null;
+  }
+  $('#feQuit').onclick = () => { if (fe) { fe = null; showFestivals(); } else goHome(); };
+  document.addEventListener('keydown', ev => {
+    if (!fe || !$('#festivals').classList.contains('active')) return;
+    if (!$('#feFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#feNext').click(); return; }
+    const n = +ev.key; if (n >= 1 && n <= 4 && $('#feFact').hidden) { const b = $$('#feQ .mini-opt')[n - 1]; if (b) b.click(); }
+  });
+
+  // =====================================================================
+  // Record Breakers — the extremes of the Earth, found on the map
+  // =====================================================================
+  // { q: question, a: answer, e: emoji, cat, pts: [[lon,lat],…] (any of these counts) or a2 for a whole country, story, next: runner-up }
+  const RECORDS = [
+    { cat: 'nature', e: '🏔️', q: 'the highest mountain on Earth', a: 'Mount Everest', pts: [[86.93, 27.99]], story: 'Everest is 8,849 m high, on the border of Nepal and China (Tibet). It’s still growing by a few millimetres a year as India pushes into Asia.', next: 'K2 in Pakistan and China, 8,611 m' },
+    { cat: 'nature', e: '🌊', q: 'the deepest point in the ocean', a: 'Challenger Deep, Mariana Trench', pts: [[142.2, 11.35]], story: 'The Challenger Deep in the western Pacific is almost 11 km deep — Everest would fit inside with 2 km of water to spare.', next: 'the Tonga Trench in the South Pacific' },
+    { cat: 'nature', e: '💧', q: 'the deepest lake in the world', a: 'Lake Baikal', pts: [[108.2, 53.5], [104.9, 51.9], [109.5, 55.3]], story: 'Lake Baikal in Siberia is 1,642 m deep and about 25 million years old. It holds around a fifth of all the unfrozen fresh water on Earth.', next: 'Lake Tanganyika in Africa, 1,470 m' },
+    { cat: 'nature', e: '🗺️', q: 'the largest lake in the world (by area)', a: 'Caspian Sea', pts: [[50.5, 41.7], [51, 45], [51.5, 38.5]], story: 'The Caspian Sea is called a sea, but it’s a lake with no outlet to the ocean. It’s bigger than Germany.', next: 'Lake Superior in North America' },
+    { cat: 'nature', e: '🌈', q: 'the tallest waterfall in the world', a: 'Angel Falls', pts: [[-62.54, 5.97]], story: 'Angel Falls in Venezuela drops 979 m from a flat-topped mountain. The water turns into mist before it reaches the ground.', next: 'Tugela Falls in South Africa' },
+    { cat: 'nature', e: '🏜️', q: 'the driest non-polar desert on Earth', a: 'Atacama Desert', pts: [[-69.3, -24.5], [-69.8, -21], [-70, -27]], story: 'Some weather stations in Chile’s Atacama have never recorded rain. NASA tests Mars rovers there because the soil is so similar.', next: 'parts of the Sahara and the Namib' },
+    { cat: 'nature', e: '🐪', q: 'the largest hot desert in the world', a: 'Sahara', pts: [[13, 23], [0, 24], [25, 24], [-8, 22], [8, 28], [20, 18]], story: 'The Sahara covers about 9 million km² — almost as big as the United States. (The biggest desert of all is Antarctica, a cold desert.)', next: 'the Arabian Desert' },
+    { cat: 'nature', e: '🔥', q: 'the hottest air temperature ever recorded', a: 'Death Valley, USA', pts: [[-116.87, 36.46]], story: 'Furnace Creek in Death Valley, California, measured 56.7 °C in July 1913. It’s also the lowest point in North America.', next: 'Kebili in Tunisia, about 55 °C' },
+    { cat: 'nature', e: '🥶', q: 'the coldest temperature ever recorded', a: 'Vostok Station, Antarctica', pts: [[106.84, -78.46]], story: 'A Russian research station in the middle of Antarctica measured −89.2 °C in July 1983. Satellites have spotted even colder spots nearby.', next: 'Oymyakon and Verkhoyansk in Siberia, about −68 °C' },
+    { cat: 'nature', e: '🐊', q: 'the longest river in the world', a: 'Nile', pts: [[31.2, 30], [32.9, 24.1], [32.5, 15.6], [31.6, 9.5], [31.6, 4.8], [32.9, 0.4]], story: 'The Nile flows about 6,650 km north through 11 countries to the Mediterranean. Some scientists argue the Amazon is actually a little longer.', next: 'the Amazon, about 6,400 km' },
+    { cat: 'nature', e: '🧊', q: 'the largest island in the world', a: 'Greenland', pts: [[-41, 72], [-45, 64], [-38, 78], [-30, 70], [-52, 69], [-60, 77]], story: 'Greenland is the biggest island (Australia counts as a continent). About 80% of it is covered by an ice sheet up to 3 km thick.', next: 'New Guinea' },
+    { cat: 'nature', e: '🌳', q: 'the largest rainforest on Earth', a: 'Amazon rainforest', pts: [[-62, -4], [-55, -3], [-70, -6], [-60, -10], [-52, 0], [-73, -1]], story: 'The Amazon covers about 5.5 million km² across nine countries — around 60% of it is in Brazil.', next: 'the Congo rainforest in Central Africa' },
+    { cat: 'nature', e: '☔', q: 'the wettest place on Earth', a: 'Mawsynram, India', pts: [[91.58, 25.3]], story: 'Mawsynram, in the hills of north-east India, gets almost 12 m of rain a year — most of it during the monsoon.', next: 'nearby Cherrapunji' },
+    { cat: 'nature', e: '🐠', q: 'the biggest coral reef in the world', a: 'Great Barrier Reef', pts: [[145.5, -15], [147, -18.5], [150, -21.5], [152.5, -23.5], [144, -12]], story: 'The Great Barrier Reef stretches over 2,300 km along the coast of Queensland, Australia. You can see it from space.', next: 'the Mesoamerican Reef off Belize and Mexico' },
+    { cat: 'nature', e: '🧂', q: 'the lowest point on land', a: 'The Dead Sea', pts: [[35.5, 31.5]], story: 'The shore of the Dead Sea, between Israel, the West Bank and Jordan, is about 430 m below sea level. The water is so salty you float.', next: 'Lake Assal in Djibouti, −155 m' },
+    { cat: 'nature', e: '🌋', q: 'the largest active volcano on Earth', a: 'Mauna Loa, Hawaii', pts: [[-155.6, 19.48]], story: 'Mauna Loa makes up half of Hawaii’s Big Island. Measured from the sea floor it’s taller than Everest.', next: 'Kīlauea, right next to it' },
+    { cat: 'nature', e: '⛰️', q: 'the longest mountain range on land', a: 'The Andes', pts: [[-75, 5], [-77, -10], [-69, -18], [-70, -30], [-71, -40], [-72, -48]], story: 'The Andes run about 7,000 km down the west of South America, through seven countries.', next: 'the Rocky Mountains' },
+    { cat: 'nature', e: '🪨', q: 'the largest salt flat in the world', a: 'Salar de Uyuni', pts: [[-67.5, -20.2]], story: 'Bolivia’s Salar de Uyuni is over 10,000 km² of white salt. After rain it becomes the world’s biggest mirror.', next: 'Salar de Atacama in Chile' },
+    { cat: 'nature', e: '🕳️', q: 'the biggest cave passage in the world', a: 'Sơn Đoòng Cave, Vietnam', pts: [[106.29, 17.46]], story: 'Sơn Đoòng was only explored in 2009. It’s so big it has its own jungle, river and clouds inside.', next: 'Deer Cave in Malaysia' },
+    { cat: 'nature', e: '🌲', q: 'the tallest tree in the world', a: 'Hyperion, California', pts: [[-124.02, 41.3]], story: 'A coast redwood nicknamed Hyperion is about 116 m tall. Its exact location is kept secret to protect it.', next: 'other coast redwoods nearby' },
+    { cat: 'nature', e: '🏝️', q: 'the most remote inhabited island', a: 'Tristan da Cunha', pts: [[-12.28, -37.11]], story: 'About 250 people live on Tristan da Cunha in the South Atlantic. The nearest town is over 2,400 km away and there’s no airport.', next: 'Easter Island in the Pacific' },
+    { cat: 'nature', e: '🥶', q: 'the coldest town where people live all year', a: 'Oymyakon, Russia', pts: [[143.2, 63.46]], story: 'Around 500 people live in Oymyakon in Siberia, where it once reached −67.7 °C. Kids only stay home from school below about −52 °C.', next: 'Verkhoyansk, also in Siberia' },
+    { cat: 'nature', e: '🏞️', q: 'the longest river in Europe', a: 'Volga', pts: [[37.5, 57], [44, 56.3], [49, 55.8], [48.5, 53], [46.5, 49], [47.9, 46.3]], story: 'The Volga flows about 3,500 km through Russia into the Caspian Sea. Russians call it “Mother Volga”.', next: 'the Danube' },
+    { cat: 'nature', e: '🛶', q: 'the highest lake that big ships can sail on', a: 'Lake Titicaca', pts: [[-69.3, -15.8]], story: 'Lake Titicaca lies 3,812 m high between Peru and Bolivia. People live on floating islands made of reeds.', next: 'smaller lakes in the Himalayas' },
+    { cat: 'nature', e: '🌏', q: 'the largest river delta in the world', a: 'Ganges–Brahmaputra Delta', pts: [[89.5, 22.5], [90.5, 23], [88.5, 22]], story: 'The delta of the Ganges and Brahmaputra covers most of Bangladesh and part of India. It’s home to the Bengal tigers of the Sundarbans.', next: 'the Amazon delta' },
+    { cat: 'country', e: '🇷🇺', q: 'the biggest country in the world', a: 'Russia', a2: 'ru', story: 'Russia covers about 17 million km² — more than a ninth of all the land on Earth — and has 11 time zones.', next: 'Canada' },
+    { cat: 'country', e: '⛪', q: 'the smallest country in the world', a: 'Vatican City', pts: [[12.45, 41.9]], story: 'Vatican City, inside Rome, is only 0.44 km² — you can walk around it in under an hour. It’s ruled by the Pope.', next: 'Monaco' },
+    { cat: 'country', e: '👥', q: 'the country with the most people', a: 'India', a2: 'in', story: 'India passed China in 2023 and now has over 1.4 billion people.', next: 'China' },
+    { cat: 'country', e: '🌊', q: 'the country with the longest coastline', a: 'Canada', a2: 'ca', story: 'With all its islands, Canada has over 200,000 km of coastline — enough to go around the Earth five times.', next: 'Norway (with all its fjords) and Indonesia' },
+    { cat: 'country', e: '✈️', q: 'the country with the most tourists', a: 'France', a2: 'fr', story: 'France gets around 100 million international visitors a year — more than its own population.', next: 'Spain' },
+    { cat: 'country', e: '🧭', q: 'the northernmost capital city of a country', a: 'Reykjavík', pts: [[-21.9, 64.15]], story: 'Iceland’s capital is at 64° north. In June the sun barely sets; in December there are only about four hours of daylight.', next: 'Helsinki' },
+    { cat: 'country', e: '🧭', q: 'the southernmost capital city of a country', a: 'Wellington', pts: [[174.78, -41.29]], story: 'New Zealand’s capital is at 41° south, and it’s also famous as one of the windiest cities in the world.', next: 'Canberra' },
+    { cat: 'country', e: '🥶', q: 'the coldest capital city in the world', a: 'Ulaanbaatar', pts: [[106.92, 47.92]], story: 'Mongolia’s capital averages about −22 °C in January. Almost half of the country’s people live there.', next: 'Astana in Kazakhstan' },
+    { cat: 'country', e: '🏘️', q: 'the highest town in the world', a: 'La Rinconada, Peru', pts: [[-69.45, -14.63]], story: 'About 5,100 m up in the Andes, tens of thousands of people live in La Rinconada, mostly working in gold mines.', next: 'towns on the Tibetan Plateau' },
+    { cat: 'built', e: '🏙️', q: 'the tallest building in the world', a: 'Burj Khalifa, Dubai', pts: [[55.27, 25.2]], story: 'The Burj Khalifa in Dubai is 828 m tall, with 163 floors. On a clear day you can see it from 95 km away.', next: 'Merdeka 118 in Kuala Lumpur, 679 m' },
+    { cat: 'built', e: '🧱', q: 'the longest wall ever built', a: 'Great Wall of China', pts: [[116.57, 40.43], [113, 40.3], [110, 38.5], [106, 37.8], [102, 37.5], [98.2, 39.8]], story: 'All its sections together are over 21,000 km long. It was built and rebuilt over about 2,000 years.', next: 'nothing comes close!' },
+    { cat: 'built', e: '🌉', q: 'the longest bridge in the world', a: 'Danyang–Kunshan Grand Bridge', pts: [[120.0, 31.6], [119.5, 32], [120.9, 31.4]], story: 'This railway bridge in China, near Shanghai, is about 164 km long. It carries high-speed trains between Beijing and Shanghai.', next: 'another high-speed rail bridge in China' },
+    { cat: 'built', e: '🚂', q: 'the longest railway line in the world', a: 'Trans-Siberian Railway', pts: [[37.6, 55.75], [60.6, 56.8], [82.9, 55], [104.3, 52.3], [113.5, 52], [127.5, 50.3], [131.9, 43.1]], story: 'It runs about 9,300 km from Moscow to Vladivostok across 8 time zones. The journey takes about a week.', next: 'other routes across Russia and China' },
+    { cat: 'built', e: '🏟️', q: 'the biggest stadium in the world', a: 'Narendra Modi Stadium, India', pts: [[72.6, 23.09]], story: 'This cricket stadium in Ahmedabad holds about 132,000 people.', next: 'the Rungrado May Day Stadium in Pyongyang' },
+    { cat: 'built', e: '🛕', q: 'the largest religious monument in the world', a: 'Angkor Wat', pts: [[103.87, 13.41]], story: 'Built in the 1100s in Cambodia, Angkor Wat covers about 160 hectares. It’s even on Cambodia’s flag.', next: 'Borobudur in Indonesia' },
+    { cat: 'built', e: '⚓', q: 'the busiest container port in the world', a: 'Shanghai', pts: [[121.8, 31.0]], story: 'Shanghai handles well over 40 million shipping containers a year — it has been number one since 2010.', next: 'Singapore' }
+  ];
+  const RB_LEN = 10, RB_CATS = { nature: 'Nature', country: 'Countries & cities', built: 'Built by people' };
+  let rb = null;
+  function rbDistance(r, ll) {
+    if (r.a2) {
+      const c = BY_A2.get(r.a2);
+      if (c && c.feats.some(f => d3.geoContains(f, ll))) return 0;
+      return c && c.cap ? Math.max(0, haversine(ll, c.ll || c.cap) - 800) : 9999;
+    }
+    return Math.min(...r.pts.map(p => haversine(ll, p)));
+  }
+  function startRecords() {
+    stopTimers(); game = null;
+    rb = { qs: shuffle(RECORDS).slice(0, RB_LEN), i: 0, score: 0, start: Date.now(), log: [] };
+    showScreen('records');
+    MapView.load().then(() => {
+      if (!rb) return;
+      MapView.prepare($('#rbMapSlot'), {});
+      rbAsk();
+    });
+  }
+  function rbAsk() {
+    const r = rb.qs[rb.i];
+    rb.answered = false;
+    $('#rbCount').textContent = `Record ${rb.i + 1} of ${rb.qs.length}`;
+    $('#rbScore').textContent = `${rb.score} pts`;
+    $('#rbBar').style.width = `${rb.i / rb.qs.length * 100}%`;
+    $('#rbQ').innerHTML = `<p class="eyebrow">${RB_CATS[r.cat]}</p><p class="rb-q"><span class="rb-e">${r.e}</span>Where is <b>${esc(r.q)}</b>?</p><p class="muted vy-tap">Click on the map. ${r.a2 ? 'Anywhere in the right country counts.' : ''}</p>`;
+    $('#rbFact').hidden = true;
+    MapView.clearFx(); MapView.clearMarks();
+    MapView.resetView('All');
+    MapView.onPoint = ll => rbClick(r, ll);
+  }
+  function rbClick(r, ll) {
+    if (!rb || rb.answered) return;
+    rb.answered = true;
+    MapView.onPoint = null;
+    const d = rbDistance(r, ll), full = r.a2 ? 0 : 350, zero = 2500;
+    const pts = d <= full ? 100 : Math.max(0, Math.round(100 * (1 - (d - full) / (zero - full))));
+    rb.score += pts; rb.log.push([r, pts, d]);
+    Stats.answer('records', pts >= 50); Sound.play(pts >= 70 ? 'good' : pts > 0 ? 'soft' : 'bad');
+    MapView.drawClick(ll);
+    if (r.a2) { const c = BY_A2.get(r.a2); if (c) MapView.mark(c, 'target'); }
+    else {
+      const near = r.pts.reduce((b, p) => haversine(ll, p) < haversine(ll, b) ? p : b, r.pts[0]);
+      r.pts.forEach(p => MapView.drawPoint(p, 'fx-target'));
+      if (d > 50) MapView.drawLine(ll, near, 'fx-link bad vy-miss');
+    }
+    const km = (Math.round(d / 10) * 10).toLocaleString('en-US');
+    $('#rbScore').textContent = `${rb.score} pts`;
+    $('#rbFact').innerHTML = `<p class="tm-verdict ${pts >= 70 ? 'ok' : 'no'}">${pts === 100 ? '🎯 Spot on!' : pts >= 70 ? `✓ Close — about ${km} km off.` : `✗ About ${km} km off.`} <b>+${pts}</b></p>
+      <div class="tm-card"><p class="tm-what">${r.e} ${esc(r.a)}</p><p class="tm-story">${esc(r.story)}</p><p class="tm-now">🥈 Runner-up: ${esc(r.next)}</p></div>
+      <button class="btn primary" id="rbNext">${rb.i + 1 < rb.qs.length ? 'Next record →' : 'See results →'}</button>`;
+    $('#rbFact').hidden = false;
+    $('#rbNext').onclick = () => { rb.i++; if (rb.i < rb.qs.length) rbAsk(); else rbEnd(); };
+    $('#rbNext').focus({ preventScroll: true });
+  }
+  function rbEnd() {
+    const g = rb, secs = Math.round((Date.now() - g.start) / 1000), max = g.qs.length * 100;
+    const best = store.get('best:records', 0), isBest = g.score > best;
+    if (isBest) store.set('best:records', g.score);
+    Stats.game('records', secs); Events.addMode('records'); Events.max('rbBest', g.score);
+    Sound.play('done'); if (g.score >= 800) Confetti.burst(80);
+    XP.add(6 + Math.round(g.score / 50));
+    $('#rMode').textContent = 'Record Breakers';
+    $('#rTitle').textContent = g.score >= 850 ? 'A record-breaking score!' : g.score >= 650 ? 'Impressive — you know your extremes!' : g.score >= 400 ? 'Not bad at all.' : 'The Earth is full of surprises — try again!';
+    $('#rBadges').innerHTML = isBest && best ? '<span class="r-badge">New best</span>' : '';
+    $('#rStats').innerHTML = [[g.score, `of ${max} points`], [g.log.filter(x => x[1] >= 70).length, 'great guesses'], [fmtDur(secs), 'time']].map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'The records';
+    $('#rMistakes').innerHTML = g.log.map(([r, pts]) => `<li><span class="vy-pts">${pts}</span><div><b>${r.e} ${esc(r.a)} — ${esc(r.q)}</b><span>${esc(r.story)}</span></div></li>`).join('');
+    setResultButtons({ again: ['Play again', startRecords] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    rb = null;
+  }
+  $('#rbQuit').onclick = () => { rb = null; goHome(); };
+  document.addEventListener('keydown', ev => { if (rb && $('#records').classList.contains('active') && ev.key === 'Enter' && !$('#rbFact').hidden) { ev.preventDefault(); $('#rbNext').click(); } });
 
   // =====================================================================
   // Time Machine — countries and names from the past

@@ -3,6 +3,11 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '2.13.0', date: '2026-12-09', title: 'Festivals & records', items: [
+    ['Festivals of the World: travel through a year of celebrations, from Chinese New Year to Hogmanay, and collect a stamp for every festival you get right.', 'mode:festivals'],
+    ['Record Breakers: find the highest, deepest, driest and tallest places on Earth on the map — and learn what comes second.', 'mode:records'],
+    ['Three new achievements: Party traveller, Festival legend and Record breaker.', 'profile:ach']
+  ] },
   { v: '2.12.0', date: '2026-12-07', title: 'Weather & food', items: [
     ['Climate Detective: read a city’s climate chart — temperature and rain month by month — and work out where in the world it is. Learn what deserts, monsoons and the southern hemisphere look like.', 'mode:climate'],
     ['World Kitchen: run a restaurant for the whole world. Serve the right dishes before customers lose patience, earn tips and fill your cookbook with 75 dishes.', 'mode:kitchen'],

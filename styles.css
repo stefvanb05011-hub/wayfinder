@@ -1731,3 +1731,24 @@ main { padding: clamp(16px, 4vw, 40px); max-width: 1280px; margin: 0 auto; }
 .wk-dish:not(.got) .wk-e { font-size: 16px; }
 .wk-dish:not(.got) small { display: none; }
 @media (max-width: 640px) { .wk-book { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wk-dish b { font-size: 12px; } .wk-dish .wk-e { font-size: 22px; } }
+
+/* v2.13 festivals + record breakers */
+.fe-cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.fe-month { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.fe-month p { margin: 0 0 8px; font-weight: 700; font-size: 14px; }
+.fe-month > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.fe-stamp { display: grid; justify-items: center; gap: 1px; width: 76px; padding: 6px 4px; border-radius: 10px; border: 1px dashed var(--line); background: var(--paper-2); font-size: 20px; color: var(--ink-3); text-align: center; }
+.fe-stamp small { font-size: 10.5px; line-height: 1.2; }
+.fe-stamp.got { border: 2px solid var(--accent); background: var(--card); color: var(--ink); transform: rotate(-3deg); }
+.fe-stamp.got:nth-child(even) { transform: rotate(2deg); }
+.fe-strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-bottom: 14px; }
+.fe-strip i { font-style: normal; display: grid; place-items: center; height: 32px; border-radius: 8px; background: var(--paper-2); border: 1px solid var(--line); font: 600 11px Inter, system-ui, sans-serif; color: var(--ink-3); }
+.fe-strip i.now { border: 2px solid var(--accent); color: var(--ink); background: var(--card); }
+.fe-strip i.ok { background: color-mix(in srgb, var(--good) 15%, var(--card)); font-size: 16px; }
+.fe-strip i.no { background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad); }
+#feQ .mini-q, #rbQ { text-align: left; }
+#feFact, #rbFact { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); text-align: left; }
+#feFact .btn, #rbFact .btn { display: block; margin: 0 auto; min-width: 170px; }
+.rb-q { font-size: 19px; line-height: 1.4; margin: 4px 0 6px; font-family: var(--serif, Fraunces, serif); }
+.rb-e { font-size: 28px; margin-right: 8px; vertical-align: -4px; }
+@media (max-width: 640px) { .fe-strip { gap: 2px; } .fe-strip i { height: 28px; font-size: 9px; } .fe-cal { grid-template-columns: 1fr 1fr; } .fe-stamp { width: 64px; } }
