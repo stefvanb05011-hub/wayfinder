@@ -3,6 +3,11 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.3.0', date: '2026-12-10', title: 'Country of the Day', items: [
+    ['Country of the Day: a new country every day, with its key facts, map, food, festivals, symbols and history — then a five-question memory quiz.', 'mode:cotd'],
+    ['Do it every day to build a streak, and tap any day in the calendar to look back at that day’s country.', 'mode:cotd'],
+    ['Your world now counts the countries you’ve visited, plus two new achievements: Daily explorer and Globe-trotting calendar.', 'home:foryou']
+  ] },
   { v: '3.2.0', date: '2026-12-10', title: 'Pack your bags', items: [
     ['Ready to Travel: pack your bag for three trips — which side of the road, which plug, the phone code, the web address and how to say hello. Pack perfectly to earn travel stickers.', 'mode:ready'],
     ['Time Machine has a new era, Moving capitals: from Rio to Brasília and Istanbul to Ankara, and why countries move their capital.', 'mode:timemachine'],

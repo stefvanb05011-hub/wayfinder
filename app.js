@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '3.2.0';
+  const APP_VERSION = '3.3.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -566,6 +566,8 @@
     ['ns30', 'Symbol hunter', 'Collect 30 national symbols in your album', x => (x.e.nsAlbum || 0) >= 30],
     ['nsall', 'Keeper of symbols', 'Collect every national symbol', x => (x.e.nsAlbum || 0) >= SYMBOLS.length],
     ['rt10', 'Seasoned traveller', 'Collect 10 travel stickers in Ready to Travel', x => (x.e.rtStickers || 0) >= 10],
+    ['cotd7', 'Daily explorer', 'Do Country of the Day 7 days in a row', x => (x.e.cotdStreak || 0) >= 7],
+    ['cotd30', 'Globe-trotting calendar', 'Visit 30 different Countries of the Day', x => (x.e.cotdVisited || 0) >= 30],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -1096,6 +1098,7 @@
     kitchen: { group: 'learn', title: 'World Kitchen', tag: 'Food', blurb: 'Run a restaurant for the whole world: serve the right dishes before customers lose patience and fill your cookbook.' },
     festivals: { group: 'learn', title: 'Festivals of the World', tag: 'Culture', blurb: 'Travel through a year of celebrations — Holi, Songkran, King’s Day, Día de los Muertos — and collect festival stamps.' },
     records: { group: 'map', title: 'Record Breakers', tag: 'Extremes', blurb: 'The highest, deepest, driest and tallest places on Earth. Find each record on the map and learn what comes second.' },
+    cotd: { group: 'learn', title: 'Country of the Day', tag: 'Daily', blurb: 'A new country every day: its facts, food, festivals and symbols — then a five-question memory quiz to keep your streak going.' },
     timemachine: { group: 'learn', title: 'Time Machine', tag: 'History', blurb: 'Travel back in time: countries that no longer exist, old names and borders that changed. Six eras, from old empires to capitals that moved.' },
     outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     courses: { group: 'learn', title: 'Courses', tag: 'Learn step by step', allRegions: true, blurb: 'Short learning paths like the Balkans or the Caribbean. Study 5 countries, then a quiz — and earn a badge for each course.' },
@@ -1107,7 +1110,7 @@
     profile: { group: 'study', title: 'Achievements', tag: 'Badges', blurb: 'Your level, XP and every badge you can unlock.' }
   };
   const GROUPS = [['classic', 'Quick quizzes'], ['map', 'On the map'], ['play', 'Games & adventures'], ['learn', 'Learn & discover'], ['challenge', 'Challenges'], ['topics', 'More topics'], ['study', 'You & your stats']];
-  const NEW_MODES = ['ready', 'symbols', 'festivals', 'records', 'climate', 'kitchen'];   // shown with a “New” badge
+  const NEW_MODES = ['cotd', 'ready', 'symbols', 'festivals', 'records', 'climate'];   // shown with a “New” badge
   const ICONS = {
     daily: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-4"/>',
     capitals: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
@@ -1163,6 +1166,7 @@
     kitchen: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-1.5 1-2 1-3.5M13 8c0-1.5 1-2 1-3.5"/>',
     festivals: '<path d="M4 21l5-14 8 8z"/><path d="M14 3v2M19 5l-1.5 1.5M21 10h-2M16 8l1-1"/>',
     records: '<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+    cotd: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M10 14l1.5 1.5L15 12"/>',
     timemachine: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
     outline: '<path d="M6 4l5 2 4-1 4 4-1 5 2 4-5 2-4-2-5 2-2-5 2-4z" stroke-dasharray="2.5 2"/>',
     cards: '<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
@@ -1242,6 +1246,7 @@
     if (id === 'records') { const b = store.get('best:records', 0); return b ? `Best: <b>${b}</b> points` : `${RECORDS.length} world records`; }
     if (id === 'ready') { const n = store.get('rt:stickers', []).length; return n ? `<b>${n}</b> travel ${n === 1 ? 'sticker' : 'stickers'} collected` : 'Not packed yet'; }
     if (id === 'symbols') { const n = store.get('ns:album', []).length; return n ? `<b>${n}</b> of ${SYMBOLS.length} symbols in your album` : `${SYMBOLS.length} symbols to collect`; }
+    if (id === 'cotd') { const s = cotdStreak(); return `Today: <b>${esc(cotdFor(dayKey()).n)}</b>${s ? ` · 🔥 ${s} day streak` : ''}`; }
     if (id === 'timemachine') { const b = store.get('tm:best', {}), eras = TM_ERAS.filter(e => e.id !== 'mixed'), st = eras.reduce((n, e) => n + tmStars(b[e.id] || 0), 0); return st ? `<b>${st}</b> of ${eras.length * 3} stars` : `${eras.length} eras to explore`; }
     if (id === 'courses') { const d = COURSES.filter(courseDone).length; return d ? `<b>${d}</b> of ${COURSES.length} courses finished` : `${COURSES.length} courses to explore`; }
     if (id === 'travels') { const n = Travels.count('v'); return n ? `<b>${n}</b> ${n === 1 ? 'country' : 'countries'} visited` : 'Start your travel map'; }
@@ -1324,6 +1329,15 @@
       </span>
       <span class="daily-side"><b>${Tour.stars()}</b><small>of ${TOUR_TOTAL} stars</small></span>
     </button>`);
+    { const cc = cotdFor(dayKey()), done = store.get('cotd:log', {})[dayKey()], st = cotdStreak();
+      $('#dailyCard').insertAdjacentHTML('beforeend', `<button class="daily-card tour-card cotd-card" data-mode="cotd">
+      <span class="mode-icon cotd-flag"><img src="${flagUrl(cc)}" alt=""></span>
+      <span>
+        <span class="daily-title">Country of the Day: ${esc(cc.n)}</span>
+        <span class="daily-sub">${done ? `Done today: ${done.right}/${done.of} — come back tomorrow for a new country` : 'Discover today’s country, then take the five-question quiz'}</span>
+      </span>
+      <span class="daily-side"><b>${st}</b><small>day streak</small></span>
+    </button>`); }
 
     renderForYou();
     renderWorld();
@@ -1389,7 +1403,8 @@
       ['tm', '⏳', 'Time Machine stars', tmEras.reduce((n, e) => n + tmStars(tmb[e.id] || 0), 0), tmEras.length * 3, 'mode:timemachine'],
       ['cards', '🃏', 'Country cards', cards, cardsAll || 1, 'mode:trumps'],
       ['sym', '🦅', 'National symbols', store.get('ns:album', []).length, SYMBOLS.length, 'mode:symbols'],
-      ['rt', '🧳', 'Travel stickers', store.get('rt:stickers', []).length, rtPool().length, 'mode:ready']
+      ['rt', '🧳', 'Travel stickers', store.get('rt:stickers', []).length, rtPool().length, 'mode:ready'],
+      ['cotd', '📅', 'Countries of the Day', new Set(Object.values(store.get('cotd:log', {})).map(x => x.a2)).size, COUNTRIES.length, 'mode:cotd']
     ];
   }
   function renderWorld() {
@@ -1788,6 +1803,7 @@
     if (mode === 'travels') return showTravels();
     if (mode === 'courses') return showCourses();
     if (mode === 'timemachine') return showTimeHome();
+    if (mode === 'cotd') return showCotd();
     if (mode === 'symbols') return showSymbols();
     if (mode === 'ready') return showReady();
     if (mode === 'festivals') return showFestivals();
@@ -5430,6 +5446,164 @@
     if (!rt || !$('#ready').classList.contains('active')) return;
     if (ev.key === 'Enter') { const b = $('#rtNext') && !$('#rtFact').hidden ? $('#rtNext') : $('#rtGo'); if (b) { ev.preventDefault(); b.click(); } return; }
     const n = +ev.key; if (n >= 1 && n <= 4 && $('#rtFact').hidden) { const b = $$('#rtQ .mini-opt')[n - 1]; if (b) b.click(); }
+  });
+
+  // =====================================================================
+  // Country of the Day — a daily spotlight with a short memory quiz
+  // =====================================================================
+  const COTD_START = new Date(2026, 0, 1);
+  const COTD_ORDER = (() => { const r = seeded('wayfinder-country-of-the-day'), a = [...COUNTRIES]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
+  const cotdDayNum = key => { const [y, m, d] = key.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - COTD_START) / 864e5); };
+  const cotdFor = key => COTD_ORDER[((cotdDayNum(key) % COTD_ORDER.length) + COTD_ORDER.length) % COTD_ORDER.length];
+  const cotdLog = () => store.get('cotd:log', {});   // { 'YYYY-MM-DD': { a2, right, of, onDay } }
+  function cotdStreak() {
+    const log = cotdLog();
+    const done = k => log[k] && log[k].onDay;
+    let n = 0; const d = new Date();
+    if (!done(dayKey(d))) d.setDate(d.getDate() - 1);   // today not done yet: the streak still counts up to yesterday
+    while (done(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  const fmtBig = n => n == null ? '—' : n >= 1e9 ? `${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)} billion` : n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million` : n.toLocaleString('en-US');
+  let cd = null;
+  // the world map is shared by every mode: move it out before this page's content is replaced, or it would be thrown away
+  const cotdParkMap = () => { const w = $('#mapWrap'), body = $('#cdBody'); if (w && body && body.contains(w)) $('#quizMapSlot').appendChild(w); };
+  function showCotd(key = dayKey()) {
+    cotdParkMap();
+    stopTimers(); game = null;
+    const c = cotdFor(key), isToday = key === dayKey(), log = cotdLog();
+    cd = { key, c, isToday };
+    showScreen('cotd');
+    const [y, m, dd] = key.split('-').map(Number), dateTxt = new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('#cdDate').textContent = isToday ? `Country of the Day · ${dateTxt}` : `Country of ${dateTxt}`;
+    $('#cdName').innerHTML = `<img src="${flagUrl(c)}" alt="">${esc(c.n)}`;
+    $('#cdStreak').innerHTML = `<b>${cotdStreak()}</b><small>day streak</small>`;
+    // facts
+    const left = RT_LEFT.has(c.a2), hi = RT_HELLO[c.a2], plug = RT_PLUG[c.a2], phone = RT_PHONE[c.a2];
+    const facts = [
+      ['🏛️', 'Capital', c.c], ['🌍', 'Continent', c.r], ['👥', 'Population', fmtBig(c.pop)], ['📐', 'Area', c.area ? `${fmtBig(Math.round(c.area))} km²` : '—'],
+      ['💰', 'Currency', c.cur.length ? c.cur.join(', ') : '—'], ['🗣️', 'Languages', c.langs.length ? c.langs.slice(0, 4).join(', ') : '—'],
+      ['🚗', 'Drives on the', left ? 'left' : 'right'], ['📱', 'Phone code', phone ? `+${phone}` : '—'], ['💻', 'Web address', c.a2 === 'xk' ? '—' : `.${rtTld(c)}`],
+      ...(hi ? [['👋', 'Hello', `${hi[0]} (${hi[1]})`]] : []), ...(plug ? [['🔌', 'Plug', RT_PLUG_TYPES[plug][0]]] : [])
+    ];
+    const nb = c.nb.length ? c.nb.map(x => `<span class="cd-chip"><img src="${flagUrl(x)}" alt="">${esc(x.n)}</span>`).join('') : '<span class="muted">None — it has no land borders.</span>';
+    // everything else Wayfinder knows about it
+    const extra = [
+      ...DISHES.filter(x => x.c === c).map(x => [x.e, 'Food', x.n, x.d]),
+      ...FESTIVALS.filter(x => x.c === c).map(x => [x.e, `Festival · ${MONTH_NAMES[x.m - 1]}`, x.n, x.d]),
+      ...SYMBOLS.filter(x => x.c === c).map(x => [x.e, NS_KIND[x.kind], x.n, x.d]),
+      ...CLIMATES.filter(x => x.c === c).map(x => ['🌦️', `Climate · ${x.type}`, x.city, x.fact]),
+      ...TM_DATA.filter(x => x.lands.includes(c) && x.kind !== 'split').map(x => ['⏳', 'History', `${x.old} → ${x.kind === 'city' || x.kind === 'capital' ? x.nowCity : x.lands[0].n}`, x.fact]),
+      ...TM_DATA.filter(x => x.lands.includes(c) && x.kind === 'split').map(x => ['⏳', 'History', `Once part of ${x.old}`, x.fact]),
+      ...RECORDS.filter(x => x.a2 === c.a2).map(x => [x.e, 'World record', `${x.q[0].toUpperCase()}${x.q.slice(1)}`, x.story])
+    ];
+    const done = log[key];
+    $('#cdBody').innerHTML = `
+      <div class="cd-grid">
+        <div class="cd-facts card">${facts.map(([ic, l, v]) => `<div class="cd-fact"><span>${ic}</span><small>${l}</small><b>${esc(String(v))}</b></div>`).join('')}
+          <div class="cd-fact wide"><span>🧭</span><small>Neighbours</small><div class="cd-chips">${nb}</div></div></div>
+        <div class="map-slot cd-map" id="cdMapSlot"></div>
+      </div>
+      ${extra.length ? `<h3 class="wr-h cd-h">More about ${esc(c.n)} in Wayfinder</h3><div class="cd-extra">${extra.map(([e, k, t, d]) => `<div class="cd-x"><span class="wk-e">${e}</span><div><small>${esc(k)}</small><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join('')}</div>` : ''}
+      <div class="cd-quizbox card">
+        ${done ? `<p class="cd-done">✓ ${done.onDay ? 'Done' : 'Played'}: <b>${done.right}/${done.of}</b> on the quiz${done.onDay ? '' : ' (played later, so it doesn’t count for the streak)'}</p>` : ''}
+        <p><b>Ready?</b> Five quick questions about ${esc(c.n)} — the facts above will be hidden, so take a good look first.</p>
+        <button class="btn primary" id="cdQuiz">${done ? 'Take the quiz again' : 'Take today’s quiz'}</button>
+      </div>
+      <h3 class="wr-h cd-h">Your calendar</h3><div id="cdCal"></div>`;
+    $('#cdQuiz').onclick = cotdQuiz;
+    cotdCalendar();
+    MapView.load().then(() => {
+      if (!cd || cd.c !== c || !$('#cotd').classList.contains('active')) return;
+      MapView.prepare($('#cdMapSlot'), {});
+      MapView.clearFx(); MapView.clearMarks();
+      MapView.mark(c, 'target');
+      requestAnimationFrame(() => MapView.zoomToBounds(tmBounds([c]), c.area && c.area < 3000 ? 10 : 6, 0.55));
+    });
+  }
+  function cotdCalendar() {
+    const log = cotdLog(), now = new Date(), y = now.getFullYear(), m = now.getMonth(), first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push('<i class="cd-day empty"></i>');
+    for (let d = 1; d <= days; d++) {
+      const key = dayKey(new Date(y, m, d)), c = cotdFor(key), r = log[key], future = key > dayKey();
+      cells.push(future ? `<i class="cd-day future"><em>${d}</em></i>` : `<button class="cd-day ${r ? (r.onDay ? 'done' : 'late') : ''} ${key === cd.key ? 'sel' : ''}" data-day="${key}" title="${esc(c.n)}"><em>${d}</em><img src="${flagUrl(c)}" alt="${esc(c.n)}"></button>`);
+    }
+    $('#cdCal').innerHTML = `<p class="cd-month">${now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</p><div class="cd-cal">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<b>${d}</b>`).join('')}${cells.join('')}</div>
+      <p class="muted cd-legend">Tap a day to look back at that country. Only quizzes done on the day itself count for your streak.</p>`;
+    $$('[data-day]', $('#cdCal')).forEach(b => b.onclick = () => { showCotd(b.dataset.day); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  }
+  function cotdQuestions(c) {
+    const opt = (html, right) => ({ html, right }), region = ACTIVE.length > 20 ? COUNTRIES.filter(x => x.r === c.r && x !== c) : COUNTRIES.filter(x => x !== c);
+    const gens = [];
+    gens.push(() => ({ prompt: `What is the capital of ${esc(c.n)}?`, correct: c.c, options: shuffle([opt(esc(c.c), true), ...shuffle(region).slice(0, 3).map(x => opt(esc(x.c), false))]) }));
+    if (c.nb.length) gens.push(() => { const r = pick(c.nb), w = shuffle(region.filter(x => !c.nb.includes(x))).slice(0, 3); return w.length < 3 ? null : { prompt: `Which of these countries borders ${esc(c.n)}?`, correct: r.n, options: shuffle([opt(esc(r.n), true), ...w.map(x => opt(esc(x.n), false))]) }; });
+    else gens.push(() => ({ prompt: `How many countries share a land border with ${esc(c.n)}?`, correct: 'None', options: shuffle(['None', '1', '2', '3'].map(v => opt(v, v === 'None'))) }));
+    if (c.cur.length) gens.push(() => { const w = [...new Set(shuffle(COUNTRIES).flatMap(x => x.cur.slice(0, 1)))].filter(v => !c.cur.includes(v)).slice(0, 3); return { prompt: `Which currency do people pay with in ${esc(c.n)}?`, correct: c.cur[0], options: shuffle([opt(esc(c.cur[0]), true), ...w.map(v => opt(esc(v), false))]) }; });
+    if (c.langs.length) gens.push(() => { const w = [...new Set(shuffle(region.concat(shuffle(COUNTRIES).slice(0, 40))).flatMap(x => x.langs.slice(0, 1)))].filter(v => !c.langs.includes(v)).slice(0, 3); return w.length < 3 ? null : { prompt: `Which of these is an official language of ${esc(c.n)}?`, correct: c.langs[0], options: shuffle([opt(esc(c.langs[0]), true), ...w.map(v => opt(esc(v), false))]) }; });
+    if (c.pop) gens.push(() => { const vals = [c.pop, c.pop * 10, c.pop / 10, c.pop * (Math.random() < .5 ? 3.5 : 1 / 3.5)].map(v => Math.max(1000, v)); const lbl = vals.map(fmtBig); return new Set(lbl).size < 4 ? null : { prompt: `About how many people live in ${esc(c.n)}?`, correct: lbl[0], options: shuffle(lbl.map((l, i) => opt(l, i === 0))) }; });
+    gens.push(() => ({ prompt: `Which side of the road do cars drive on in ${esc(c.n)}?`, correct: RT_LEFT.has(c.a2) ? 'The left' : 'The right', options: [opt('⬅️ The left', RT_LEFT.has(c.a2)), opt('The right ➡️', !RT_LEFT.has(c.a2))] }));
+    const dish = DISHES.find(x => x.c === c);
+    if (dish) gens.push(() => ({ prompt: `Which of these dishes comes from ${esc(c.n)}?`, correct: dish.n, options: shuffle([opt(`${dish.e} ${esc(dish.n)}`, true), ...shuffle(DISHES.filter(x => x.c !== c)).slice(0, 3).map(x => opt(`${x.e} ${esc(x.n)}`, false))]) }));
+    const sym = SYMBOLS.find(x => x.c === c);
+    if (sym) gens.push(() => ({ prompt: `Which of these is a national symbol of ${esc(c.n)}?`, correct: sym.n, options: shuffle([opt(`${sym.e} ${esc(sym.n)}`, true), ...shuffle(SYMBOLS.filter(x => x.a2 !== c.a2 && !x.also.includes(c.a2) && !sym.also.includes(x.a2))).slice(0, 3).map(x => opt(`${x.e} ${esc(x.n)}`, false))]) }));
+    const fest = FESTIVALS.find(x => x.c === c);
+    if (fest) gens.push(() => ({ prompt: `Which festival is celebrated in ${esc(c.n)}?`, correct: fest.n, options: shuffle([opt(`${fest.e} ${esc(fest.n)}`, true), ...shuffle(FESTIVALS.filter(x => x.c !== c && !(FE_ALSO[x.n] || []).includes(c.a2))).slice(0, 3).map(x => opt(`${x.e} ${esc(x.n)}`, false))]) }));
+    const [first, ...rest] = gens;
+    const out = [first()];
+    for (const g of shuffle(rest)) { if (out.length >= 5) break; const q = g(); if (q && new Set(q.options.map(o => o.html)).size === q.options.length) out.push(q); }
+    return out;
+  }
+  function cotdQuiz() {
+    const c = cd.c;
+    cd.qs = cotdQuestions(c); cd.i = 0; cd.right = 0;
+    cotdParkMap();
+    $('#cdBody').innerHTML = `<div class="card tm-qcard wk-play cd-quiz"><div class="tm-progress"><i id="cdBar"></i></div><div id="cdQ"></div><div id="cdFact" hidden></div></div>`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    cotdAsk();
+  }
+  function cotdAsk() {
+    const q = cd.qs[cd.i];
+    $('#cdBar').style.width = `${cd.i / cd.qs.length * 100}%`;
+    $('#cdQ').innerHTML = `<div class="mini"><p class="mini-title">Question ${cd.i + 1} of ${cd.qs.length}</p><p class="mini-q">${q.prompt}</p><div class="mini-opts wk-opts ${q.options.length === 2 ? 'rt-two' : ''}">${q.options.map((o, i) => `<button class="mini-opt" data-i="${i}">${o.html}</button>`).join('')}</div></div>`;
+    $('#cdFact').hidden = true;
+    let done = false;
+    $('#cdQ .mini-opts').onclick = ev => {
+      const b = ev.target.closest('.mini-opt'); if (!b || done) return;
+      done = true;
+      const ok = q.options[+b.dataset.i].right;
+      $$('#cdQ .mini-opt').forEach((el, i) => { el.disabled = true; if (q.options[i].right) el.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      Sound.play(ok ? 'good' : 'bad'); Stats.answer('cotd', ok);
+      if (ok) cd.right++;
+      $('#cdFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? '✓ Correct!' : `✗ It’s <b>${esc(q.correct)}</b>.`}</p><button class="btn primary" id="cdNext">${cd.i + 1 < cd.qs.length ? 'Next →' : 'Finish →'}</button>`;
+      $('#cdFact').hidden = false;
+      $('#cdNext').onclick = () => { cd.i++; if (cd.i < cd.qs.length) cotdAsk(); else cotdEnd(); };
+      $('#cdNext').focus({ preventScroll: true });
+    };
+  }
+  function cotdEnd() {
+    const g = cd, log = cotdLog(), prev = log[g.key], onDay = g.isToday || !!(prev && prev.onDay);
+    if (!prev || g.right >= prev.right || (g.isToday && !prev.onDay)) log[g.key] = { a2: g.c.a2, right: Math.max(g.right, prev ? prev.right : 0), of: g.qs.length, onDay };
+    store.set('cotd:log', log);
+    const streak = cotdStreak(), visited = new Set(Object.values(log).map(x => x.a2)).size;
+    Events.max('cotdStreak', streak); Events.set('cotdVisited', visited); Events.addMode('cotd'); Stats.game('cotd', 0);
+    Sound.play(g.right === g.qs.length ? 'streak' : 'done'); if (g.right === g.qs.length) Confetti.burst(60);
+    XP.add(4 + g.right * 2);
+    $('#cdBody').innerHTML = `<div class="card cd-result"><img src="${flagUrl(g.c)}" alt=""><h2>${g.right}/${g.qs.length} about ${esc(g.c.n)}</h2>
+      <p>${g.right === g.qs.length ? 'Perfect — you really took it all in!' : g.right >= 3 ? 'Nicely remembered!' : 'Take another look at the facts — and try again tomorrow with a new country.'}</p>
+      ${g.isToday ? `<p class="cd-streakline">🔥 <b>${streak}</b> day streak${streak > 1 ? ' — see you tomorrow!' : ' — come back tomorrow to keep it going!'}</p>` : '<p class="muted">This was a past day, so it doesn’t change your streak.</p>'}
+      <div class="cd-btns"><button class="btn ghost" id="cdBack">Back to ${esc(g.c.n)}</button><button class="btn primary" id="cdHome">Home</button></div></div>`;
+    $('#cdBack').onclick = () => showCotd(g.key);
+    $('#cdHome').onclick = goHome;
+    $('#cdStreak').innerHTML = `<b>${streak}</b><small>day streak</small>`;
+    Achievements.check(); Unlocks.check();
+  }
+  $('#cdQuit').onclick = () => { cotdParkMap(); cd = null; goHome(); };
+  document.addEventListener('keydown', ev => {
+    if (!cd || !$('#cotd').classList.contains('active') || !$('#cdQ')) return;
+    if ($('#cdFact') && !$('#cdFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#cdNext').click(); return; }
+    const n = +ev.key; if (n >= 1 && n <= 4 && $('#cdFact') && $('#cdFact').hidden) { const b = $$('#cdQ .mini-opt')[n - 1]; if (b) b.click(); }
   });
 
   // =====================================================================
