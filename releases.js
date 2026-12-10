@@ -3,6 +3,11 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.2.0', date: '2026-12-10', title: 'Pack your bags', items: [
+    ['Ready to Travel: pack your bag for three trips — which side of the road, which plug, the phone code, the web address and how to say hello. Pack perfectly to earn travel stickers.', 'mode:ready'],
+    ['Time Machine has a new era, Moving capitals: from Rio to Brasília and Istanbul to Ankara, and why countries move their capital.', 'mode:timemachine'],
+    ['Your world now counts your travel stickers too, and there’s a new achievement: Seasoned traveller.', 'home:foryou']
+  ] },
   { v: '3.1.0', date: '2026-12-10', title: 'National Symbols', items: [
     ['National Symbols: 71 national animals, birds, plants and emblems — from the bald eagle and the kiwi to Scotland’s unicorn. Match them to their countries and collect them in your album.', 'mode:symbols'],
     ['Some symbols are on the flag: pick the right flag from four that all show something.', 'mode:symbols'],

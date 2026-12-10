@@ -1865,3 +1865,36 @@ main { padding: clamp(16px, 4vw, 40px); max-width: 1280px; margin: 0 auto; }
 #nsFact { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); text-align: left; }
 #nsFact .btn { display: block; margin: 0 auto; min-width: 170px; }
 @media (max-width: 980px) { .wp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* v3.2 ready to travel */
+.rt-dest { display: flex; align-items: center; gap: 6px; font-size: 15px !important; font-weight: 700; opacity: 1 !important; }
+.rt-dest img { width: 24px; height: 17px; object-fit: cover; border-radius: 2px; }
+.rt-bag { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.rt-item { display: grid; justify-items: center; gap: 2px; min-width: 52px; padding: 6px 6px 4px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px dashed rgba(255,255,255,.25); }
+.rt-item b { font-size: 18px; line-height: 1; }
+.rt-item small { font-size: 9.5px; opacity: .75; white-space: nowrap; }
+.rt-item.now { border: 2px solid #f4c95d; }
+.rt-item.ok { background: color-mix(in srgb, var(--good) 45%, transparent); border-style: solid; border-color: transparent; }
+.rt-item.no { background: color-mix(in srgb, var(--bad) 40%, transparent); border-style: solid; border-color: transparent; }
+.rt-intro { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 10px 0; }
+.rt-intro h2 { margin: 0; font-family: Fraunces, Georgia, serif; font-size: clamp(26px, 4vw, 34px); }
+.rt-intro p { margin: 0; }
+.rt-intro .btn { margin-top: 10px; min-width: 180px; }
+.wk-play .rt-bigflag { width: 120px; height: 80px; object-fit: cover; border-radius: 8px; }
+.rt-two { grid-template-columns: 1fr 1fr; }
+.rt-two .mini-opt { justify-content: center !important; font-size: 17px; padding: 16px; }
+.rt-plugs .mini-opt { display: grid !important; gap: 2px; text-align: left; }
+.rt-plugs .mini-opt small { font-size: 12.5px; color: var(--ink-3); font-weight: 400; }
+#rtQ .mini-q, #rtQ .mini-title { text-align: left; }
+#rtFact { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); text-align: left; }
+#rtFact .btn { display: block; margin: 0 auto; min-width: 170px; }
+.rt-stickers { display: flex; flex-wrap: wrap; gap: 8px; }
+.rt-sticker { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--card); border: 2px solid var(--accent); font-size: 13px; font-weight: 600; transform: rotate(-2deg); }
+.rt-sticker:nth-child(even) { transform: rotate(2deg); }
+.rt-sticker img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.rt-sticker.big { font-size: 18px; padding: 8px 18px 8px 8px; }
+.wk-play .rt-sticker.big img { width: 44px; height: 44px; border-radius: 50%; }
+@media (max-width: 640px) { .tm-dial:has(.rt-bag) { flex-direction: column; align-items: stretch; } .rt-bag { justify-content: flex-start; } .rt-item { min-width: 0; flex: 1; } }
+.tm-dial > .rt-bag { display: flex; flex-wrap: wrap; gap: 6px; }
+.tm-dial:has(.rt-bag) { align-items: center; }
+@media (max-width: 640px) { .tm-dial > .rt-bag { flex-wrap: nowrap; } .rt-item small { font-size: 8.5px; } }

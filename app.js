@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '3.1.0';
+  const APP_VERSION = '3.2.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -553,7 +553,7 @@
     ['run1', 'Globetrotter', 'Clear all 12 stages of World Run', x => (x.e.runWins || 0) >= 1],
     ['runboss', 'Boss slayer', 'Beat a boss in World Run', x => (x.e.runBosses || 0) >= 1],
     ['tm3', 'Time traveller', 'Get 3 stars in an era of Time Machine', x => (x.e.tmFull || 0) >= 1],
-    ['tmall', 'Historian', 'Get 3 stars in every era of Time Machine', x => (x.e.tmFull || 0) >= 5],
+    ['tmall', 'Historian', 'Get 3 stars in every era of Time Machine', x => (x.e.tmFull || 0) >= TM_ERAS.length - 1],
     ['vyall', 'Seven seas', 'Sail all 7 Explorer Voyages', x => (x.e.vyDone || 0) >= 7],
     ['vynav', 'Navigator', 'Score 80% or more on an Explorer Voyage', x => (x.e.vyBestPct || 0) >= 80],
     ['clock9', 'World clock', 'Get 9 or more right in Around the Clock', x => (x.e.clockBest || 0) >= 9],
@@ -565,6 +565,7 @@
     ['rb800', 'Record breaker', 'Score 800 or more in Record Breakers', x => (x.e.rbBest || 0) >= 800],
     ['ns30', 'Symbol hunter', 'Collect 30 national symbols in your album', x => (x.e.nsAlbum || 0) >= 30],
     ['nsall', 'Keeper of symbols', 'Collect every national symbol', x => (x.e.nsAlbum || 0) >= SYMBOLS.length],
+    ['rt10', 'Seasoned traveller', 'Collect 10 travel stickers in Ready to Travel', x => (x.e.rtStickers || 0) >= 10],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -1087,6 +1088,7 @@
     passport: { group: 'study', title: 'Passport', tag: 'Stamps', blurb: 'Collect a stamp for every country you master. Fill the whole book.' },
     langDetective: { group: 'topics', type: 'langGuess', title: 'Language Detective', tag: 'Type it', blurb: 'A sentence in its own writing system — Japanese, Arabic, Amharic, Thai… Type which language it is.' },
     symbols: { group: 'topics', title: 'National Symbols', tag: 'Symbols', blurb: 'Bald eagles, kiwis, maple leaves and a Scottish unicorn — match national animals, plants and emblems to their countries.' },
+    ready: { group: 'topics', title: 'Ready to Travel', tag: 'Travel', blurb: 'Pack your bag for three trips: which side of the road, which plug, the phone code, the web address and how to say hello.' },
     features: { group: 'learn', type: 'feature', title: 'Rivers, Mountains & Seas', tag: 'Map', allRegions: true, blurb: 'Find the Nile, the Alps, the Sahara, the Caspian Sea and more on the map.' },
     voyages: { group: 'learn', title: 'Explorer Voyages', tag: 'History', blurb: 'Follow Magellan, Marco Polo, Zheng He and other explorers stop by stop. Click where they went next and learn what happened.' },
     clock: { group: 'learn', title: 'Around the Clock', tag: 'Time zones', blurb: 'Time zones, day and night, the date line. What time is it in Tokyo right now — and where is the sun rising?' },
@@ -1094,7 +1096,7 @@
     kitchen: { group: 'learn', title: 'World Kitchen', tag: 'Food', blurb: 'Run a restaurant for the whole world: serve the right dishes before customers lose patience and fill your cookbook.' },
     festivals: { group: 'learn', title: 'Festivals of the World', tag: 'Culture', blurb: 'Travel through a year of celebrations — Holi, Songkran, King’s Day, Día de los Muertos — and collect festival stamps.' },
     records: { group: 'map', title: 'Record Breakers', tag: 'Extremes', blurb: 'The highest, deepest, driest and tallest places on Earth. Find each record on the map and learn what comes second.' },
-    timemachine: { group: 'learn', title: 'Time Machine', tag: 'History', blurb: 'Travel back in time: countries that no longer exist, old names and borders that changed. Five eras from 1900 to today.' },
+    timemachine: { group: 'learn', title: 'Time Machine', tag: 'History', blurb: 'Travel back in time: countries that no longer exist, old names and borders that changed. Six eras, from old empires to capitals that moved.' },
     outline: { group: 'learn', type: 'outline', title: 'Country Outlines', tag: 'Hard', blurb: 'Just the shape, no map around it. It draws itself bit by bit — guess early for more points. Twist mode and typing too.' },
     courses: { group: 'learn', title: 'Courses', tag: 'Learn step by step', allRegions: true, blurb: 'Short learning paths like the Balkans or the Caribbean. Study 5 countries, then a quiz — and earn a badge for each course.' },
     cards: { group: 'learn', type: 'card', title: 'Study Cards', tag: 'Flashcards', blurb: 'Flip through flags and capitals. Mark what you knew — it feeds your progress.' },
@@ -1105,7 +1107,7 @@
     profile: { group: 'study', title: 'Achievements', tag: 'Badges', blurb: 'Your level, XP and every badge you can unlock.' }
   };
   const GROUPS = [['classic', 'Quick quizzes'], ['map', 'On the map'], ['play', 'Games & adventures'], ['learn', 'Learn & discover'], ['challenge', 'Challenges'], ['topics', 'More topics'], ['study', 'You & your stats']];
-  const NEW_MODES = ['symbols', 'festivals', 'records', 'climate', 'kitchen', 'voyages'];   // shown with a “New” badge
+  const NEW_MODES = ['ready', 'symbols', 'festivals', 'records', 'climate', 'kitchen'];   // shown with a “New” badge
   const ICONS = {
     daily: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-4"/>',
     capitals: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
@@ -1147,6 +1149,7 @@
     states: '<path d="M3 7l4-2 4 2 4-2 3 1 3-1v11l-3 1-3-1-4 2-4-2-4 2z"/><path d="M12 9.5l.8 1.7 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3z"/>',
     langDetective: '<path d="M3 5h9M7.5 3v2M5 5c.5 3 2.5 5.5 5.5 7M10 5c-.6 3.5-3 6.5-6.5 8"/><path d="M12 21l4.5-10L21 21M13.6 17.5h5.8"/>',
     symbols: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
+    ready: '<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4h6v3M9 11v5M15 11v5"/>',
     tour: '<path d="M2 16c3-6 6-9 10-9s6 4 10 2"/><circle cx="2.5" cy="16" r="1.5"/><path d="M19 4l3 2-3 2M22 6h-6"/><circle cx="12" cy="7" r="1.5"/>',
     flagZoom: '<circle cx="10" cy="10" r="6.5"/><path d="M20.5 20.5l-5.8-5.8M7.5 7.5v5M7.5 7.5h5l-1 1.5 1 1.5h-5"/>',
     landmarks: '<path d="M12 2l1.2 4h-2.4zM10.5 6h3l1.5 9h-6zM8 15h8l1.5 6h-11zM10 11h4"/>',
@@ -1237,6 +1240,7 @@
     if (id === 'kitchen') { const n = store.get('wk:book', []).length; return n ? `<b>${n}</b> of ${DISHES.length} dishes in your cookbook` : `${DISHES.length} dishes to discover`; }
     if (id === 'festivals') { const n = store.get('fe:stamps', []).length; return n ? `<b>${n}</b> of ${FESTIVALS.length} festival stamps` : `${FESTIVALS.length} festivals to discover`; }
     if (id === 'records') { const b = store.get('best:records', 0); return b ? `Best: <b>${b}</b> points` : `${RECORDS.length} world records`; }
+    if (id === 'ready') { const n = store.get('rt:stickers', []).length; return n ? `<b>${n}</b> travel ${n === 1 ? 'sticker' : 'stickers'} collected` : 'Not packed yet'; }
     if (id === 'symbols') { const n = store.get('ns:album', []).length; return n ? `<b>${n}</b> of ${SYMBOLS.length} symbols in your album` : `${SYMBOLS.length} symbols to collect`; }
     if (id === 'timemachine') { const b = store.get('tm:best', {}), eras = TM_ERAS.filter(e => e.id !== 'mixed'), st = eras.reduce((n, e) => n + tmStars(b[e.id] || 0), 0); return st ? `<b>${st}</b> of ${eras.length * 3} stars` : `${eras.length} eras to explore`; }
     if (id === 'courses') { const d = COURSES.filter(courseDone).length; return d ? `<b>${d}</b> of ${COURSES.length} courses finished` : `${COURSES.length} courses to explore`; }
@@ -1384,7 +1388,8 @@
       ['voy', '⛵', 'Voyages sailed', VOYAGES.filter(v => vyb[v.id] != null).length, VOYAGES.length, 'mode:voyages'],
       ['tm', '⏳', 'Time Machine stars', tmEras.reduce((n, e) => n + tmStars(tmb[e.id] || 0), 0), tmEras.length * 3, 'mode:timemachine'],
       ['cards', '🃏', 'Country cards', cards, cardsAll || 1, 'mode:trumps'],
-      ['sym', '🦅', 'National symbols', store.get('ns:album', []).length, SYMBOLS.length, 'mode:symbols']
+      ['sym', '🦅', 'National symbols', store.get('ns:album', []).length, SYMBOLS.length, 'mode:symbols'],
+      ['rt', '🧳', 'Travel stickers', store.get('rt:stickers', []).length, rtPool().length, 'mode:ready']
     ];
   }
   function renderWorld() {
@@ -1784,6 +1789,7 @@
     if (mode === 'courses') return showCourses();
     if (mode === 'timemachine') return showTimeHome();
     if (mode === 'symbols') return showSymbols();
+    if (mode === 'ready') return showReady();
     if (mode === 'festivals') return showFestivals();
     if (mode === 'records') return startRecords();
     if (mode === 'climate') return startClimate();
@@ -5247,6 +5253,186 @@
   });
 
   // =====================================================================
+  // Ready to Travel — pack your bag: road side, plugs, phone codes, web, hello
+  // =====================================================================
+  // “the Philippines”, “the Netherlands”…
+  const rtThe = c => /^(United |Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros|Seychelles|Marshall Islands|Solomon Islands|Central African|Dominican Republic|Czech Republic|Democratic Republic|Republic of)/.test(c.n) ? `the ${c.n}` : c.n;
+  const RT_LEFT = new Set('gb ie mt cy jp in pk bd lk np bt th my sg id bn tl au nz fj pg ws to sb ki tv nr za na bw zw zm mz mw tz ke ug ls sz mu sc jm bs bb tt gy sr ag lc vc kn gd dm mv'.split(' '));
+  const RT_PHONE = {
+    us: '1', ca: '1', jm: '1 876', ru: '7', kz: '7', eg: '20', za: '27', gr: '30', nl: '31', be: '32', fr: '33', es: '34', hu: '36', it: '39', ro: '40', ch: '41', at: '43', gb: '44', dk: '45', se: '46', no: '47', pl: '48', de: '49',
+    pe: '51', mx: '52', cu: '53', ar: '54', br: '55', cl: '56', co: '57', ve: '58', my: '60', au: '61', id: '62', ph: '63', nz: '64', sg: '65', th: '66', jp: '81', kr: '82', vn: '84', cn: '86', tr: '90', in: '91', pk: '92', af: '93', lk: '94', mm: '95', ir: '98',
+    ss: '211', ma: '212', dz: '213', tn: '216', ly: '218', gm: '220', sn: '221', ml: '223', ci: '225', bf: '226', ne: '227', mu: '230', gh: '233', ng: '234', td: '235', cm: '237', cd: '243', ao: '244', sd: '249', rw: '250', et: '251', so: '252', dj: '253', ke: '254', tz: '255', ug: '256', bi: '257', mz: '258',
+    zm: '260', mg: '261', zw: '263', na: '264', ls: '266', bw: '267', sz: '268', er: '291', pt: '351', lu: '352', ie: '353', is: '354', al: '355', mt: '356', cy: '357', fi: '358', bg: '359', lt: '370', lv: '371', ee: '372', md: '373', am: '374', by: '375', ad: '376', mc: '377', sm: '378', ua: '380', rs: '381', me: '382', hr: '385', si: '386', ba: '387', mk: '389',
+    cz: '420', sk: '421', li: '423', gt: '502', sv: '503', hn: '504', ni: '505', cr: '506', pa: '507', bo: '591', ec: '593', py: '595', uy: '598', pg: '675', to: '676', sb: '677', vu: '678', fj: '679', ws: '685', ki: '686',
+    kp: '850', kh: '855', la: '856', bd: '880', tw: '886', mv: '960', lb: '961', jo: '962', sy: '963', iq: '964', kw: '965', sa: '966', ye: '967', om: '968', ae: '971', il: '972', bh: '973', qa: '974', bt: '975', mn: '976', np: '977', tj: '992', tm: '993', az: '994', ge: '995', kg: '996', uz: '998'
+  };
+  const RT_PLUG_TYPES = {
+    G: ['Type G', 'three big rectangular pins', 'the UK style — used in many former British colonies too, from Malta to Malaysia'],
+    A: ['Type A/B', 'two flat pins (plus a round one)', 'the North American style — Japan uses it too'],
+    C: ['Type C/F', 'two round pins', 'the European style used in most of mainland Europe'],
+    E: ['Type E', 'two round pins, and a pin sticking out of the socket', 'the French style — the earth pin is in the wall, not the plug'],
+    I: ['Type I', 'two flat pins in a V shape', 'the Australian style, also used in New Zealand and parts of the Pacific'],
+    J: ['Type J', 'three round pins in a flat triangle', 'Switzerland’s very own plug'],
+    K: ['Type K', 'two round pins and a curved earth pin', 'Denmark’s own plug — people say it looks like a smiley face'],
+    L: ['Type L', 'three round pins in a straight line', 'the Italian style'],
+    N: ['Type N', 'three round pins, one slightly off-centre', 'a newer standard that Brazil adopted for the whole country'],
+    M: ['Type M', 'three large round pins', 'the big South African plug'],
+    D: ['Type D', 'three round pins in a triangle', 'the old British plug that India kept using'],
+    H: ['Type H', 'three pins in a V shape', 'Israel’s own plug']
+  };
+  const RT_PLUG = { gb: 'G', ie: 'G', mt: 'G', cy: 'G', sg: 'G', my: 'G', ae: 'G', sa: 'G', qa: 'G', bh: 'G', kw: 'G', ke: 'G', ug: 'G', tz: 'G', bn: 'G',
+    au: 'I', nz: 'I', fj: 'I', pg: 'I', us: 'A', ca: 'A', mx: 'A', jp: 'A', pa: 'A', jm: 'A', co: 'A', ec: 'A', ve: 'A', tw: 'A', ph: 'A',
+    de: 'C', nl: 'C', es: 'C', pt: 'C', at: 'C', se: 'C', no: 'C', fi: 'C', ru: 'C', gr: 'C', tr: 'C', ua: 'C', is: 'C', hu: 'C', ro: 'C', bg: 'C', hr: 'C', si: 'C', kr: 'C', id: 'C', eg: 'C',
+    fr: 'E', be: 'E', pl: 'E', cz: 'E', sk: 'E', ch: 'J', li: 'J', dk: 'K', it: 'L', br: 'N', za: 'M', in: 'D', il: 'H' };
+  const RT_PLUG_CLASH = { D: ['M'], M: ['D', 'N'], E: ['C'] };   // plugs that would also fit — never offered as wrong answers
+  const RT_HELLO = { nl: ['Hoi', 'Dutch'], de: ['Guten Tag', 'German'], at: ['Grüß Gott', 'Austrian German'], fr: ['Bonjour', 'French'], es: ['Hola', 'Spanish'], mx: ['Hola', 'Spanish'], ar: ['Hola', 'Spanish'], pt: ['Olá', 'Portuguese'], br: ['Oi', 'Brazilian Portuguese'],
+    it: ['Ciao', 'Italian'], gr: ['Yia sou', 'Greek'], tr: ['Merhaba', 'Turkish'], ru: ['Privet', 'Russian'], ua: ['Pryvit', 'Ukrainian'], pl: ['Cześć', 'Polish'], cz: ['Ahoj', 'Czech'], hu: ['Szia', 'Hungarian'], fi: ['Moi', 'Finnish'], se: ['Hej', 'Swedish'], is: ['Halló', 'Icelandic'],
+    ie: ['Dia duit', 'Irish'], jp: ['Konnichiwa', 'Japanese'], cn: ['Nǐ hǎo', 'Mandarin Chinese'], kr: ['Annyeonghaseyo', 'Korean'], th: ['Sawasdee', 'Thai'], vn: ['Xin chào', 'Vietnamese'], in: ['Namaste', 'Hindi'], id: ['Selamat pagi', 'Indonesian'], ph: ['Kumusta', 'Filipino'],
+    ke: ['Jambo', 'Swahili'], za: ['Sawubona', 'Zulu'], et: ['Selam', 'Amharic'], il: ['Shalom', 'Hebrew'], ir: ['Salam', 'Persian'], nz: ['Kia ora', 'Māori'], au: ['G’day', 'Australian English'], fj: ['Bula', 'Fijian'], ws: ['Talofa', 'Samoan'] };
+  const RT_ITEMS = { drive: ['🚗', 'Road side'], plug: ['🔌', 'Plug'], phone: ['📱', 'Phone code'], web: ['💻', 'Web address'], hello: ['👋', 'Greeting'] };
+  const RT_TRIPS = 3;
+  const rtTld = c => c.a2 === 'gb' ? 'uk' : c.a2;
+  const rtStickers = () => new Set(store.get('rt:stickers', []));
+  let rt = null;
+  function rtPool() { return ACTIVE.filter(c => RT_PHONE[c.a2] && c.a2 !== 'xk'); }
+  function rtQuestion(kind, c) {
+    const opt = (html, right, extra = {}) => ({ html, right, ...extra });
+    if (kind === 'drive') {
+      const left = RT_LEFT.has(c.a2);
+      return { kind, c, prompt: `Which side of the road do cars drive on in <b>${esc(rtThe(c))}</b>?`, correct: left ? 'the left' : 'the right', two: true,
+        options: [opt('⬅️ On the left', left), opt('On the right ➡️', !left)],
+        story: left ? `${esc(rtThe(c)).replace(/^the/, 'The')} drives on the <b>left</b> — like the UK, Japan, India and Australia. Only about a third of the world’s people drive on the left, mostly in places that were once linked to Britain.` : `${esc(rtThe(c)).replace(/^the/, 'The')} drives on the <b>right</b>, like most of the world. Watch out in the UK, Ireland, Japan and Australia: they drive on the left!` };
+    }
+    if (kind === 'phone') {
+      const code = RT_PHONE[c.a2], all = [...new Set(Object.values(RT_PHONE))].filter(x => x !== code);
+      const near = all.filter(x => Math.abs(parseInt(x) - parseInt(code)) <= 3 && x.length === code.length);
+      const wrong = shuffle(near).slice(0, 2).concat(shuffle(all)).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+      const shared = Object.keys(RT_PHONE).filter(k => k !== c.a2 && RT_PHONE[k].split(' ')[0] === code.split(' ')[0]).map(k => BY_A2.get(k)).filter(Boolean);
+      return { kind, c, prompt: `You want to call home from abroad to someone in <b>${esc(rtThe(c))}</b>. Which country code do you dial?`, correct: `+${code}`,
+        options: shuffle([opt(`+${code}`, true), ...wrong.map(w => opt(`+${w}`, false))]),
+        story: `The country code for ${esc(rtThe(c))} is <b>+${code}</b>.${shared.length ? ` It shares the first part with ${shared.slice(0, 3).map(x => esc(x.n)).join(', ')}.` : ''} Codes starting with 1 are North America, 3 and 4 are Europe, 5 is Latin America, 6 is Southeast Asia and Oceania, 8 is East Asia, 9 the rest of Asia and 2 is Africa.` };
+    }
+    if (kind === 'web') {
+      const t = rtTld(c), real = ACTIVE.map(rtTld).filter(x => x !== t && x !== 'xk');
+      const guess = norm(c.n).replace(/[^a-z]/g, '').slice(0, 2);
+      const sameReg = ACTIVE.filter(x => x.r === c.r && x !== c).map(rtTld);
+      const pool = [guess, ...shuffle(sameReg), ...shuffle(real)].filter((v, i, a) => v && v !== t && a.indexOf(v) === i);
+      return { kind, c, prompt: `Websites from <b>${esc(rtThe(c))}</b> usually end in…`, correct: `.${t}`,
+        options: shuffle([opt(`.${t}`, true), ...pool.slice(0, 3).map(w => opt(`.${w}`, false))]),
+        story: c.a2 === 'gb' ? 'The UK is the one big exception: its official code is GB, but websites end in <b>.uk</b>.' : `Every country has its own web ending, based on its two-letter country code: <b>.${t}</b> for ${esc(rtThe(c))}.${guess !== t && guess.length === 2 ? ` (Not .${guess} — that’s just the first letters of its English name.)` : ''}` };
+    }
+    if (kind === 'plug') {
+      const p = RT_PLUG[c.a2], bad = new Set([p, ...(RT_PLUG_CLASH[p] || []), ...(p !== 'C' ? ['C'] : [])]);
+      const wrong = shuffle(Object.keys(RT_PLUG_TYPES).filter(k => !bad.has(k))).slice(0, 3);
+      const lbl = k => `<b>${RT_PLUG_TYPES[k][0]}</b><small>${RT_PLUG_TYPES[k][1]}</small>`;
+      return { kind, c, prompt: `Which plug do you need to charge your phone in <b>${esc(rtThe(c))}</b>?`, correct: RT_PLUG_TYPES[p][0], plug: true,
+        options: shuffle([opt(lbl(p), true), ...wrong.map(k => opt(lbl(k), false))]),
+        story: `${esc(rtThe(c)).replace(/^the/, 'The')} uses <b>${RT_PLUG_TYPES[p][0]}</b>: ${RT_PLUG_TYPES[p][1]} — ${RT_PLUG_TYPES[p][2]}. There are about 15 plug types in the world, so a travel adapter is never a bad idea.` };
+    }
+    const [hi, lang] = RT_HELLO[c.a2], others = [...new Map(Object.values(RT_HELLO).filter(([h, l]) => h !== hi && l.split(' ').pop() !== lang.split(' ').pop()).map(v => [v[0], v])).values()];
+    return { kind: 'hello', c, prompt: `How do you say <b>hello</b> in <b>${esc(rtThe(c))}</b>?`, correct: hi,
+      options: shuffle([opt(esc(hi), true), ...shuffle(others).slice(0, 3).map(([h]) => opt(esc(h), false))]),
+      story: `In ${esc(lang)}, “hello” is <b>${esc(hi)}</b>.${c.a2 === 'at' ? ' In Austria and southern Germany you’ll often hear “Grüß Gott” — literally “God greet you”.' : ''}` };
+  }
+  function showReady() {
+    stopTimers(); game = null; rt = null;
+    showScreen('ready');
+    $('#rtPlay').hidden = true; $('#rtHome').hidden = false;
+    const st = rtStickers(), pool = rtPool();
+    $('#rtHome').innerHTML = `<div class="wk-hero card"><div><p class="tm-lead">You’re off on three trips! Before each one, pack your bag: which side of the road they drive on, which plug you need, the phone code, the web address and how to say hello. Pack everything right and you earn that country’s travel sticker.</p>
+        <p class="wk-stats"><span>🧳 <b>${st.size}</b> / ${pool.length} travel stickers</span></p></div>
+        <button class="btn primary wk-open" id="rtStart">Pack your bags</button></div>
+      ${st.size ? `<h3 class="wr-h">Your suitcase stickers</h3><div class="rt-stickers">${[...st].map(a => BY_A2.get(a)).filter(Boolean).map(c => `<span class="rt-sticker" title="${esc(c.n)}"><img src="${flagUrl(c)}" alt="">${esc(c.n)}</span>`).join('')}</div>` : ''}`;
+    $('#rtStart').onclick = startReady;
+  }
+  function startReady() {
+    const st = rtStickers(), pool = rtPool();
+    const rich = shuffle(pool.filter(c => !st.has(c.a2) && RT_PLUG[c.a2] && RT_HELLO[c.a2])), rest = shuffle(pool.filter(c => !st.has(c.a2))), any = shuffle(pool);
+    const trips = [...new Set([...rich.slice(0, 2), ...rest, ...any])].slice(0, RT_TRIPS);
+    rt = { trips: trips.map(c => ({ c, qs: shuffle(['drive', 'phone', 'web', ...(RT_PLUG[c.a2] ? ['plug'] : []), ...(RT_HELLO[c.a2] ? ['hello'] : [])]).map(k => rtQuestion(k, c)), res: [] })), t: 0, i: 0, right: 0, total: 0, fresh: [], start: Date.now() };
+    rt.total = rt.trips.reduce((n, t) => n + t.qs.length, 0);
+    $('#rtHome').hidden = true; $('#rtPlay').hidden = false;
+    rtIntro();
+  }
+  function rtBag() {
+    const trip = rt.trips[rt.t];
+    $('#rtBag').innerHTML = trip.qs.map((q, i) => { const r = trip.res[i]; const [ic, lbl] = RT_ITEMS[q.kind];
+      return `<span class="rt-item ${r == null ? (i === rt.i ? 'now' : '') : r ? 'ok' : 'no'}" title="${lbl}"><b>${ic}</b><small>${lbl}</small></span>`; }).join('');
+  }
+  function rtIntro() {
+    const trip = rt.trips[rt.t], c = trip.c;
+    rt.i = 0;
+    $('#rtTrip').textContent = `Trip ${rt.t + 1} of ${RT_TRIPS}`;
+    $('#rtDest').innerHTML = `<img src="${flagUrl(c)}" alt=""> ${esc(c.n)}`;
+    rtBag();
+    $('#rtQ').innerHTML = `<div class="rt-intro"><p class="eyebrow">Your next trip</p><img class="rt-bigflag" src="${flagUrl(c)}" alt=""><h2>${esc(c.n)}</h2><p class="muted">${trip.qs.length} things to pack. Get them all right for the travel sticker.</p><button class="btn primary" id="rtGo">Start packing</button></div>`;
+    $('#rtFact').hidden = true;
+    $('#rtGo').onclick = rtAsk;
+    $('#rtGo').focus({ preventScroll: true });
+  }
+  function rtAsk() {
+    const trip = rt.trips[rt.t], q = trip.qs[rt.i];
+    rtBag();
+    $('#rtQ').innerHTML = `<div class="mini"><p class="mini-title">${RT_ITEMS[q.kind][0]} ${RT_ITEMS[q.kind][1]}</p><p class="mini-q">${q.prompt}</p>
+      <div class="mini-opts wk-opts ${q.two ? 'rt-two' : ''} ${q.plug ? 'rt-plugs' : ''}">${q.options.map((o, i) => `<button class="mini-opt" data-i="${i}">${o.html}</button>`).join('')}</div></div>`;
+    $('#rtFact').hidden = true;
+    let done = false;
+    $('#rtQ .mini-opts').onclick = ev => {
+      const b = ev.target.closest('.mini-opt'); if (!b || done) return;
+      done = true;
+      const ok = q.options[+b.dataset.i].right;
+      $$('#rtQ .mini-opt').forEach((el, i) => { el.disabled = true; if (q.options[i].right) el.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      Sound.play(ok ? 'good' : 'bad'); Stats.answer('ready', ok);
+      if (ok) rt.right++;
+      trip.res[rt.i] = ok;
+      rtBag();
+      const last = rt.i + 1 >= trip.qs.length;
+      $('#rtFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? '✓ Packed!' : `✗ It’s <b>${esc(q.correct)}</b>.`}</p><div class="tm-card"><p class="tm-story">${q.story}</p></div>
+        <button class="btn primary" id="rtNext">${last ? (rt.t + 1 < RT_TRIPS ? 'Close the suitcase →' : 'Finish →') : 'Next item →'}</button>`;
+      $('#rtFact').hidden = false;
+      $('#rtNext').onclick = () => { rt.i++; if (!last) return rtAsk(); rtTripDone(); };
+      $('#rtNext').focus({ preventScroll: true });
+    };
+  }
+  function rtTripDone() {
+    const trip = rt.trips[rt.t], c = trip.c, n = trip.res.filter(Boolean).length, perfect = n === trip.qs.length;
+    let isNew = false;
+    if (perfect) { const st = rtStickers(); if (!st.has(c.a2)) { st.add(c.a2); store.set('rt:stickers', [...st]); rt.fresh.push(c); isNew = true; } Sound.play('streak'); }
+    $('#rtQ').innerHTML = `<div class="rt-intro"><p class="eyebrow">Suitcase closed</p>${perfect ? `<span class="rt-sticker big"><img src="${flagUrl(c)}" alt="">${esc(c.n)}</span>` : `<img class="rt-bigflag" src="${flagUrl(c)}" alt="">`}
+      <h2>${perfect ? 'Perfectly packed! ✈️' : `${n} of ${trip.qs.length} packed`}</h2><p class="muted">${perfect ? (isNew ? 'A new sticker for your suitcase!' : 'You already had this sticker — still perfect!') : 'Get everything right next time to earn the travel sticker.'}</p>
+      <button class="btn primary" id="rtGo">${rt.t + 1 < RT_TRIPS ? 'Next trip →' : 'See results →'}</button></div>`;
+    $('#rtFact').hidden = true;
+    $('#rtGo').onclick = () => { rt.t++; if (rt.t < RT_TRIPS) rtIntro(); else rtEnd(); };
+    $('#rtGo').focus({ preventScroll: true });
+  }
+  function rtEnd() {
+    const g = rt, secs = Math.round((Date.now() - g.start) / 1000), st = rtStickers(), perfect = g.trips.filter(t => t.res.every(Boolean)).length;
+    const best = store.get('best:ready', 0), pct = Math.round(g.right / g.total * 100), isBest = pct > best;
+    if (isBest) store.set('best:ready', pct);
+    Stats.game('ready', secs); Events.addMode('ready'); Events.set('rtStickers', st.size);
+    Sound.play('done'); if (perfect === RT_TRIPS) Confetti.burst(90);
+    XP.add(6 + g.right * 2);
+    $('#rMode').textContent = 'Ready to Travel';
+    $('#rTitle').textContent = perfect === RT_TRIPS ? 'Three perfect suitcases — bon voyage!' : pct >= 75 ? 'Well prepared traveller!' : pct >= 50 ? 'You’d get there… with a few surprises.' : 'Maybe double-check before you fly!';
+    $('#rBadges').innerHTML = (isBest && best ? '<span class="r-badge">New best</span>' : '') + (g.fresh.length ? `<span class="r-badge">+${g.fresh.length} new ${g.fresh.length === 1 ? 'sticker' : 'stickers'}</span>` : '');
+    $('#rStats').innerHTML = [[`${g.right}/${g.total}`, 'packed right'], [`${perfect}/${RT_TRIPS}`, 'perfect trips'], [`${st.size}`, 'stickers in total'], [fmtDur(secs), 'time']].map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'Your trips';
+    $('#rMistakes').innerHTML = g.trips.map(t => `<li><img src="${flagUrl(t.c)}" alt="" style="width:30px;height:22px;border-radius:3px;object-fit:cover"><div><b>${t.res.every(Boolean) ? '✓' : '✗'} ${esc(t.c.n)} — ${t.res.filter(Boolean).length}/${t.qs.length} packed</b><span>${t.qs.map((q, i) => `${RT_ITEMS[q.kind][0]} ${esc(q.correct)}${t.res[i] ? '' : ' ✗'}`).join(' · ')}</span></div></li>`).join('');
+    setResultButtons({ again: ['Three more trips', () => { showScreen('ready'); startReady(); }], next: ['See your stickers', showReady] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    rt = null;
+  }
+  $('#rtQuit').onclick = () => { if (rt) { rt = null; showReady(); } else goHome(); };
+  document.addEventListener('keydown', ev => {
+    if (!rt || !$('#ready').classList.contains('active')) return;
+    if (ev.key === 'Enter') { const b = $('#rtNext') && !$('#rtFact').hidden ? $('#rtNext') : $('#rtGo'); if (b) { ev.preventDefault(); b.click(); } return; }
+    const n = +ev.key; if (n >= 1 && n <= 4 && $('#rtFact').hidden) { const b = $$('#rtQ .mini-opt')[n - 1]; if (b) b.click(); }
+  });
+
+  // =====================================================================
   // Time Machine — countries and names from the past
   // =====================================================================
   // [old name, modern a2 codes, from, to (year it changed), era, kind, fact, noWhen]
@@ -5324,7 +5510,30 @@
     ['Bathurst', ['gm'], 1816, 1973, 'cities', 'city', 'The Gambia’s capital was renamed Banjul in 1973.', false, 'Banjul'],
     ['Usumbura', ['bi'], 1897, 1962, 'cities', 'city', 'Burundi’s main city became Bujumbura at independence in 1962.', false, 'Bujumbura'],
     ['Santa Isabel', ['gq'], 1827, 1973, 'cities', 'city', 'Equatorial Guinea’s capital, on the island of Bioko, was renamed Malabo in 1973.', false, 'Malabo'],
-    ['Akmola', ['kz'], 1961, 1998, 'cities', 'city', 'Kazakhstan moved its capital here in 1997 and renamed it Astana (“capital”) in 1998.', false, 'Astana']
+    ['Akmola', ['kz'], 1961, 1998, 'cities', 'city', 'Kazakhstan moved its capital here in 1997 and renamed it Astana (“capital”) in 1998.', false, 'Astana'],
+    // --- Moving capitals: [old capital, country, from, year it moved, …, new capital]
+    ['Rio de Janeiro', ['br'], 1763, 1960, 'capitals', 'capital', 'Brasília was built from nothing in the middle of the country in under four years, to bring people and money inland. From above, its plan looks like an aeroplane.', false, 'Brasília'],
+    ['Istanbul', ['tr'], 1453, 1923, 'capitals', 'capital', 'When Atatürk founded the Turkish Republic, he chose Ankara in the heart of Anatolia — safer, and a fresh start away from the old Ottoman capital.', false, 'Ankara'],
+    ['Lagos', ['ng'], 1914, 1991, 'capitals', 'capital', 'Abuja was planned in the centre of Nigeria, on land not tied to any of the biggest ethnic groups. Lagos is still the biggest city.', false, 'Abuja'],
+    ['Almaty', ['kz'], 1929, 1997, 'capitals', 'capital', 'Kazakhstan moved its capital north to the steppe, where futuristic buildings now rise. The city has been renamed several times since.', false, 'Astana'],
+    ['Melbourne', ['au'], 1901, 1927, 'capitals', 'capital', 'Sydney and Melbourne both wanted to be the capital, so Australia built a new city, Canberra, between them. Parliament moved there in 1927.', false, 'Canberra'],
+    ['Saint Petersburg', ['ru'], 1712, 1918, 'capitals', 'capital', 'After the revolution, the new Bolshevik government moved the capital back to Moscow — further from the borders and the front lines.', false, 'Moscow'],
+    ['Philadelphia', ['us'], 1790, 1800, 'capitals', 'capital', 'Washington, D.C. was built on land given by Maryland and Virginia. The government moved into the new city in 1800.', false, 'Washington, D.C.'],
+    ['Calcutta', ['in'], 1772, 1911, 'capitals', 'capital', 'In 1911 the British moved the capital of India to Delhi. The new district built for it, New Delhi, opened in 1931.', false, 'Delhi'],
+    ['Florence', ['it'], 1865, 1871, 'capitals', 'capital', 'Italy was only unified in the 1860s. Turin and then Florence were capital until Rome finally joined the new kingdom.', false, 'Rome'],
+    ['Lisbon', ['pt'], 1255, 1808, 'capitals', 'capital', 'Fleeing Napoleon’s army, the Portuguese royal family sailed to Brazil — and Rio de Janeiro was capital of the whole Portuguese empire until 1821.', false, 'Rio de Janeiro'],
+    ['Yangon', ['mm'], 1948, 2005, 'capitals', 'capital', 'Myanmar’s military government suddenly moved to a brand-new city, Naypyidaw, with enormous empty highways.', false, 'Naypyidaw'],
+    ['Belize City', ['bz'], 1862, 1970, 'capitals', 'capital', 'After Hurricane Hattie flooded Belize City in 1961, a new capital, Belmopan, was built safely inland.', false, 'Belmopan'],
+    ['Zomba', ['mw'], 1891, 1975, 'capitals', 'capital', 'Malawi moved its capital to Lilongwe, closer to the middle of the country, to help develop the central and northern regions.', false, 'Lilongwe'],
+    ['Mafeking', ['bw'], 1895, 1965, 'capitals', 'capital', 'For 70 years the capital of Bechuanaland wasn’t even inside the country — Mafeking was in South Africa! Gaborone was built just before independence.', false, 'Gaborone'],
+    ['Abidjan', ['ci'], 1934, 1983, 'capitals', 'capital', 'Yamoussoukro, the president’s home town, became the official capital — but most government offices stayed in Abidjan.', false, 'Yamoussoukro'],
+    ['Nanjing', ['cn'], 1928, 1949, 'capitals', 'capital', 'When the People’s Republic was founded in 1949, Beijing became the capital again — as it had been for most of the time since the 1400s.', false, 'Beijing'],
+    ['Huế', ['vn'], 1802, 1945, 'capitals', 'capital', 'Huế was the capital of Vietnam’s last emperors. After the emperor gave up the throne in 1945, Hanoi became the capital.', false, 'Hanoi'],
+    ['Kaunas', ['lt'], 1920, 1939, 'capitals', 'capital', 'While Vilnius was controlled by Poland, Kaunas served as Lithuania’s “temporary capital” for almost 20 years.', false, 'Vilnius'],
+    ['Karachi', ['pk'], 1947, 1967, 'capitals', 'capital', 'Pakistan built Islamabad as a new, planned capital next to the city of Rawalpindi, away from the busy coast.', true, 'Islamabad'],
+    ['Kyoto', ['jp'], 794, 1869, 'capitals', 'capital', 'Kyoto was the emperor’s home for over 1,000 years. When Emperor Meiji moved to Edo, it was renamed Tokyo — “eastern capital”.', true, 'Tokyo'],
+    ['Bonn', ['de'], 1949, 1990, 'capitals', 'capital', 'Bonn was West Germany’s “temporary” capital. Berlin became the capital again at reunification in 1990, and the government moved in 1999.', true, 'Berlin'],
+    ['Dar es Salaam', ['tz'], 1964, 1974, 'capitals', 'capital', 'Tanzania chose Dodoma, in the middle of the country, as its capital in the 1970s — but it took decades for the government to move there.', true, 'Dodoma']
   ].map(([old, codes, from, to, era, kind, fact, noWhen, now]) => ({ old, codes, from, to, era, kind, fact, noWhen: !!noWhen, nowCity: now, lands: codes.map(a => BY_A2.get(a)).filter(Boolean) }))
    .filter(e => e.lands.length);
   const TM_ERAS = [
@@ -5333,14 +5542,15 @@
     { id: 'colonies', icon: '⛵', name: 'End of the colonies', years: '1950s – 1980s', blurb: 'Colonies became independent countries — and picked new names.' },
     { id: 'empires', icon: '👑', name: 'The age of empires', years: '1900 – 1930s', blurb: 'Empires that ruled huge parts of the world, and old names like Persia and Siam.' },
     { id: 'cities', icon: '🏙️', name: 'Old city names', years: 'through history', blurb: 'Edo, Constantinople, Bombay… cities that are called something else today.' },
+    { id: 'capitals', icon: '🏛️', name: 'Moving capitals', years: 'through history', blurb: 'Rio to Brasília, Istanbul to Ankara, Lagos to Abuja — why countries move their capitals.' },
     { id: 'mixed', icon: '🌀', name: 'Random time travel', years: 'all eras', blurb: 'Questions from every era, mixed together.' }
   ];
   const TM_LEN = 10;
   const tmStars = n => n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0;
   const TM_THE = ['Soviet Union', 'Ottoman Empire', 'Russian Empire', 'United Arab Republic', 'Gold Coast', 'Dutch East Indies', 'Gilbert Islands', 'Ellice Islands', 'New Hebrides', 'Czech Republic'];
   const the = (e, cap) => TM_THE.includes(e.old) ? `${cap ? 'The' : 'the'} ${e.old}` : e.old;
-  const tmModern = e => e.kind === 'city' ? e.nowCity : e.lands.length === 1 ? e.lands[0].n : e.old;
-  const tmNow = e => e.kind === 'city' ? e.nowCity : e.lands.map(c => c.n).join(', ');
+  const tmModern = e => (e.kind === 'city' || e.kind === 'capital') ? e.nowCity : e.lands.length === 1 ? e.lands[0].n : e.old;
+  const tmNow = e => (e.kind === 'city' || e.kind === 'capital') ? e.nowCity : e.lands.map(c => c.n).join(', ');
   let tm = null;
   // Russia wraps round the date line, which makes its box the whole map wide — use the countries' centres then
   function tmBounds(lands) {
@@ -5367,6 +5577,7 @@
     return shuffle(out);
   }
   function tmQuestion(e) {
+    if (e.kind === 'capital') return tmCapitalQ(e);
     const kinds = [];
     if (e.kind === 'rename' || e.kind === 'city') kinds.push('now', 'then');
     if (e.kind === 'part') kinds.push('partof');
@@ -5409,6 +5620,20 @@
     // when
     const o = the(e), verb = e.kind === 'split' ? `did ${o} break up` : e.kind === 'merge' ? `did ${o} end` : e.kind === 'part' ? `did ${o} become part of ${c.n}` : `did ${o} become ${e.kind === 'city' ? e.nowCity : c.n}`;
     return { kind, e, prompt: `In which year ${verb}?`, correct: String(e.to), options: tmYears(e.to).map(y => opt(String(y), y === e.to)) };
+  }
+  function tmCapitalQ(e) {
+    const c = e.lands[0], caps = TM_DATA.filter(x => x.kind === 'capital' && x !== e), opt = (html, right) => ({ html, right });
+    const kind = pick(e.noWhen ? ['capnow', 'capthen'] : ['capnow', 'capthen', 'when']);
+    if (kind === 'capnow') {
+      const wrong = shuffle([...new Set(caps.map(x => x.nowCity).concat(caps.map(x => x.old)))].filter(n => n !== e.nowCity && n !== e.old)).slice(0, 3);
+      return { kind, e, prompt: e.noWhen ? `${c.n}’s capital used to be ${e.old}. Which city is the capital now?` : `In ${e.to - 1}, the capital of ${c.n} was ${e.old}. Which city became the capital in ${e.to}?`,
+        correct: e.nowCity, options: shuffle([opt(esc(e.nowCity), true), ...wrong.map(w => opt(esc(w), false))]) };
+    }
+    if (kind === 'capthen') {
+      const wrong = shuffle([...new Set(caps.map(x => x.old).concat(caps.map(x => x.nowCity)))].filter(n => n !== e.old && n !== e.nowCity)).slice(0, 3);
+      return { kind, e, prompt: `Before ${e.nowCity}, which city was the capital of ${c.n}?`, correct: e.old, options: shuffle([opt(esc(e.old), true), ...wrong.map(w => opt(esc(w), false))]) };
+    }
+    return { kind: 'when', e, prompt: `In which year did ${c.n} move its capital from ${e.old} to ${e.nowCity}?`, correct: String(e.to), options: tmYears(e.to).map(y => opt(String(y), y === e.to)) };
   }
   function startTime(era) {
     const pool = era === 'mixed' ? TM_DATA : TM_DATA.filter(x => x.era === era);
@@ -5461,11 +5686,11 @@
   function tmFact(q, ok) {
     const e = q.e;
     tmSetYear(e.to);
-    const flags = e.kind === 'city' ? [e.lands[0]] : e.lands.slice(0, 8);
-    const label = e.kind === 'city' ? `${esc(e.old)} → <b>${esc(e.nowCity)}</b>` : e.kind === 'split' ? `${esc(e.old)} → <b>${e.lands.length} countries</b>` : e.kind === 'merge' ? `${esc(e.old)} = <b>${e.lands.map(c => esc(c.n)).join(' + ')}</b>` : `${esc(e.old)} → <b>${esc(e.lands[0].n)}</b>`;
+    const flags = (e.kind === 'city' || e.kind === 'capital') ? [e.lands[0]] : e.lands.slice(0, 8);
+    const label = (e.kind === 'city' || e.kind === 'capital') ? `${esc(e.old)} → <b>${esc(e.nowCity)}</b>` : e.kind === 'split' ? `${esc(e.old)} → <b>${e.lands.length} countries</b>` : e.kind === 'merge' ? `${esc(e.old)} = <b>${e.lands.map(c => esc(c.n)).join(' + ')}</b>` : `${esc(e.old)} → <b>${esc(e.lands[0].n)}</b>`;
     $('#tmFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? '✓ Correct!' : `✗ It was <b>${esc(q.correct)}</b>.`}</p>
       <div class="tm-card"><div class="tm-flags">${flags.map(c => `<img src="${flagUrl(c)}" alt="${esc(c.n)}" title="${esc(c.n)}">`).join('')}${e.lands.length > flags.length ? `<span>+${e.lands.length - flags.length}</span>` : ''}</div>
-      <p class="tm-what">${label}</p><p class="tm-when">${e.kind === 'city' ? `Renamed${e.noWhen ? '' : ` in ${e.to}`}` : e.from < 1500 ? `Until ${e.to}` : `${e.from} – ${e.to}`}</p>
+      <p class="tm-what">${label}</p><p class="tm-when">${e.kind === 'capital' ? `${esc(e.lands[0].n)} moved its capital${e.noWhen ? '' : ` in ${e.to}`}` : e.kind === 'city' ? `Renamed${e.noWhen ? '' : ` in ${e.to}`}` : e.from < 1500 ? `Until ${e.to}` : `${e.from} – ${e.to}`}</p>
       <p class="tm-story">${esc(e.fact)}</p>${e.kind === 'split' ? `<p class="tm-now">Today: ${e.lands.map(c => esc(c.n)).join(', ')}</p>` : ''}</div>
       <button class="btn primary" id="tmNext">${tm.i + 1 < tm.qs.length ? 'Next →' : 'See results →'}</button>`;
     $('#tmFact').hidden = false;
