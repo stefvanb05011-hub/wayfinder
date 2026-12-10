@@ -3,6 +3,11 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.1.0', date: '2026-12-10', title: 'National Symbols', items: [
+    ['National Symbols: 71 national animals, birds, plants and emblems — from the bald eagle and the kiwi to Scotland’s unicorn. Match them to their countries and collect them in your album.', 'mode:symbols'],
+    ['Some symbols are on the flag: pick the right flag from four that all show something.', 'mode:symbols'],
+    ['Your world now also tracks your symbol album, and there are two new achievements: Symbol hunter and Keeper of symbols.', 'home:foryou']
+  ] },
   { v: '3.0.0', date: '2026-12-09', title: 'Wayfinder 3: a new home', items: [
     ['A brand-new home screen: compact mode cards, clearer sections and a much shorter page — especially on your phone.', 'home:foryou'],
     ['Search all modes at once — press / on your keyboard to jump straight to the search box.', 'home:foryou'],

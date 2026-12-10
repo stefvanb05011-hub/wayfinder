@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '3.0.0';
+  const APP_VERSION = '3.1.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -563,6 +563,8 @@
     ['fe20', 'Party traveller', 'Collect 20 festival stamps', x => (x.e.feStamps || 0) >= 20],
     ['feall', 'Festival legend', 'Collect every festival stamp', x => (x.e.feStamps || 0) >= FESTIVALS.length],
     ['rb800', 'Record breaker', 'Score 800 or more in Record Breakers', x => (x.e.rbBest || 0) >= 800],
+    ['ns30', 'Symbol hunter', 'Collect 30 national symbols in your album', x => (x.e.nsAlbum || 0) >= 30],
+    ['nsall', 'Keeper of symbols', 'Collect every national symbol', x => (x.e.nsAlbum || 0) >= SYMBOLS.length],
     ['nameall', 'Know-it-all', 'Name every country in Name Them All (World)', x => !!x.e.nameAll],
     ['chain', 'Shortest route', 'Finish a Border Chain in the fewest possible steps', x => x.e.chainPerfect >= 1],
     ['mystery', 'Mind reader', 'Guess a Mystery Country from the very first clue', x => x.e.mystery1 >= 1],
@@ -1084,6 +1086,7 @@
     closer: { group: 'play', type: 'closer', title: 'Which Is Closer?', tag: 'Distances', blurb: 'Which capital is closer? Which is further north? Trickier than you think.' },
     passport: { group: 'study', title: 'Passport', tag: 'Stamps', blurb: 'Collect a stamp for every country you master. Fill the whole book.' },
     langDetective: { group: 'topics', type: 'langGuess', title: 'Language Detective', tag: 'Type it', blurb: 'A sentence in its own writing system — Japanese, Arabic, Amharic, Thai… Type which language it is.' },
+    symbols: { group: 'topics', title: 'National Symbols', tag: 'Symbols', blurb: 'Bald eagles, kiwis, maple leaves and a Scottish unicorn — match national animals, plants and emblems to their countries.' },
     features: { group: 'learn', type: 'feature', title: 'Rivers, Mountains & Seas', tag: 'Map', allRegions: true, blurb: 'Find the Nile, the Alps, the Sahara, the Caspian Sea and more on the map.' },
     voyages: { group: 'learn', title: 'Explorer Voyages', tag: 'History', blurb: 'Follow Magellan, Marco Polo, Zheng He and other explorers stop by stop. Click where they went next and learn what happened.' },
     clock: { group: 'learn', title: 'Around the Clock', tag: 'Time zones', blurb: 'Time zones, day and night, the date line. What time is it in Tokyo right now — and where is the sun rising?' },
@@ -1102,7 +1105,7 @@
     profile: { group: 'study', title: 'Achievements', tag: 'Badges', blurb: 'Your level, XP and every badge you can unlock.' }
   };
   const GROUPS = [['classic', 'Quick quizzes'], ['map', 'On the map'], ['play', 'Games & adventures'], ['learn', 'Learn & discover'], ['challenge', 'Challenges'], ['topics', 'More topics'], ['study', 'You & your stats']];
-  const NEW_MODES = ['festivals', 'records', 'climate', 'kitchen', 'voyages', 'clock'];   // shown with a “New” badge
+  const NEW_MODES = ['symbols', 'festivals', 'records', 'climate', 'kitchen', 'voyages'];   // shown with a “New” badge
   const ICONS = {
     daily: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-4"/>',
     capitals: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
@@ -1143,6 +1146,7 @@
     languages: '<path d="M4 5h16v10H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
     states: '<path d="M3 7l4-2 4 2 4-2 3 1 3-1v11l-3 1-3-1-4 2-4-2-4 2z"/><path d="M12 9.5l.8 1.7 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3z"/>',
     langDetective: '<path d="M3 5h9M7.5 3v2M5 5c.5 3 2.5 5.5 5.5 7M10 5c-.6 3.5-3 6.5-6.5 8"/><path d="M12 21l4.5-10L21 21M13.6 17.5h5.8"/>',
+    symbols: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
     tour: '<path d="M2 16c3-6 6-9 10-9s6 4 10 2"/><circle cx="2.5" cy="16" r="1.5"/><path d="M19 4l3 2-3 2M22 6h-6"/><circle cx="12" cy="7" r="1.5"/>',
     flagZoom: '<circle cx="10" cy="10" r="6.5"/><path d="M20.5 20.5l-5.8-5.8M7.5 7.5v5M7.5 7.5h5l-1 1.5 1 1.5h-5"/>',
     landmarks: '<path d="M12 2l1.2 4h-2.4zM10.5 6h3l1.5 9h-6zM8 15h8l1.5 6h-11zM10 11h4"/>',
@@ -1233,6 +1237,7 @@
     if (id === 'kitchen') { const n = store.get('wk:book', []).length; return n ? `<b>${n}</b> of ${DISHES.length} dishes in your cookbook` : `${DISHES.length} dishes to discover`; }
     if (id === 'festivals') { const n = store.get('fe:stamps', []).length; return n ? `<b>${n}</b> of ${FESTIVALS.length} festival stamps` : `${FESTIVALS.length} festivals to discover`; }
     if (id === 'records') { const b = store.get('best:records', 0); return b ? `Best: <b>${b}</b> points` : `${RECORDS.length} world records`; }
+    if (id === 'symbols') { const n = store.get('ns:album', []).length; return n ? `<b>${n}</b> of ${SYMBOLS.length} symbols in your album` : `${SYMBOLS.length} symbols to collect`; }
     if (id === 'timemachine') { const b = store.get('tm:best', {}), eras = TM_ERAS.filter(e => e.id !== 'mixed'), st = eras.reduce((n, e) => n + tmStars(b[e.id] || 0), 0); return st ? `<b>${st}</b> of ${eras.length * 3} stars` : `${eras.length} eras to explore`; }
     if (id === 'courses') { const d = COURSES.filter(courseDone).length; return d ? `<b>${d}</b> of ${COURSES.length} courses finished` : `${COURSES.length} courses to explore`; }
     if (id === 'travels') { const n = Travels.count('v'); return n ? `<b>${n}</b> ${n === 1 ? 'country' : 'countries'} visited` : 'Start your travel map'; }
@@ -1378,7 +1383,8 @@
       ['fest', '🎉', 'Festival stamps', fest, FESTIVALS.length, 'mode:festivals'],
       ['voy', '⛵', 'Voyages sailed', VOYAGES.filter(v => vyb[v.id] != null).length, VOYAGES.length, 'mode:voyages'],
       ['tm', '⏳', 'Time Machine stars', tmEras.reduce((n, e) => n + tmStars(tmb[e.id] || 0), 0), tmEras.length * 3, 'mode:timemachine'],
-      ['cards', '🃏', 'Country cards', cards, cardsAll || 1, 'mode:trumps']
+      ['cards', '🃏', 'Country cards', cards, cardsAll || 1, 'mode:trumps'],
+      ['sym', '🦅', 'National symbols', store.get('ns:album', []).length, SYMBOLS.length, 'mode:symbols']
     ];
   }
   function renderWorld() {
@@ -1777,6 +1783,7 @@
     if (mode === 'travels') return showTravels();
     if (mode === 'courses') return showCourses();
     if (mode === 'timemachine') return showTimeHome();
+    if (mode === 'symbols') return showSymbols();
     if (mode === 'festivals') return showFestivals();
     if (mode === 'records') return startRecords();
     if (mode === 'climate') return startClimate();
@@ -5055,6 +5062,189 @@
   }
   $('#rbQuit').onclick = () => { rb = null; goHome(); };
   document.addEventListener('keydown', ev => { if (rb && $('#records').classList.contains('active') && ev.key === 'Enter' && !$('#rbFact').hidden) { ev.preventDefault(); $('#rbNext').click(); } });
+
+  // =====================================================================
+  // National Symbols — animals, plants and emblems that stand for a country
+  // =====================================================================
+  // [a2, symbol, kind, emoji, on the flag?, story, other countries with the same symbol]
+  const SYMBOLS = [
+    ['us', 'Bald eagle', 'bird', '🦅', false, 'On the Great Seal since 1782, the bald eagle was finally made the official national bird in 2024.'],
+    ['nz', 'Kiwi', 'bird', '🥝', false, 'A small bird that can’t fly. It’s so loved that New Zealanders call themselves “Kiwis”.'],
+    ['au', 'Kangaroo', 'animal', '🦘', false, 'The kangaroo and the emu hold up Australia’s coat of arms — both can’t easily walk backwards, a symbol of always moving forward.'],
+    ['ca', 'Maple leaf', 'plant', '🍁', true, 'The red maple leaf has been on Canada’s flag since 1965. Canada also makes most of the world’s maple syrup.'],
+    ['ca', 'Beaver', 'animal', '🦫', false, 'The fur trade in beaver pelts helped build Canada, and the beaver became its official national animal in 1975.'],
+    ['in', 'Bengal tiger', 'animal', '🐅', false, 'India is home to most of the world’s wild tigers. Project Tiger, started in 1973, protects them.', ['bd', 'my']],
+    ['in', 'Peacock', 'bird', '🦚', false, 'India’s national bird, famous for its huge fan of colourful tail feathers.'],
+    ['cn', 'Giant panda', 'animal', '🐼', false, 'Seen as a national treasure. China has even lent pandas to zoos abroad as a sign of friendship.'],
+    ['gb', 'Unicorn', 'animal', '🦄', false, 'Scotland’s national animal is a mythical one! A unicorn appears on the royal coat of arms, opposite the English lion.'],
+    ['fr', 'Gallic rooster', 'bird', '🐓', false, 'In Latin, “gallus” means both rooster and a person from Gaul — the old name for France.'],
+    ['de', 'Federal eagle (Bundesadler)', 'bird', '🦅', false, 'A black eagle with red claws on a golden background — one of the oldest coats of arms in Europe.'],
+    ['mx', 'Eagle eating a snake on a cactus', 'emblem', '🦅', true, 'The Aztecs were told to build their city where they saw this sight — that city, Tenochtitlan, is now Mexico City.'],
+    ['al', 'Double-headed eagle', 'emblem', '🦅', true, 'The black double-headed eagle on a red flag comes from the national hero Skanderbeg, who fought the Ottomans in the 1400s.'],
+    ['pl', 'White eagle', 'emblem', '🦅', false, 'Legend says Lech, founder of Poland, saw a white eagle against a red sunset — which is also where the flag’s colours come from.'],
+    ['kz', 'Steppe eagle under a sun', 'emblem', '🦅', true, 'The golden eagle flying under a sun on a sky-blue flag stands for freedom and the wide-open steppe.'],
+    ['za', 'Springbok', 'animal', '🦌', false, 'A fast antelope that leaps high into the air. The national rugby team is called the Springboks.'],
+    ['za', 'King protea', 'plant', '🌸', false, 'A giant, spiky flower — the national cricket team is called the Proteas.'],
+    ['th', 'Elephant', 'animal', '🐘', false, 'Elephants have worked, fought and been honoured in Thailand for centuries. White elephants were a sign of royal power.', ['la']],
+    ['np', 'Rhododendron', 'plant', '🌺', false, 'Whole Himalayan hillsides turn red when the rhododendron trees bloom in spring.'],
+    ['bt', 'Thunder dragon (Druk)', 'emblem', '🐉', true, 'Bhutan calls itself “Druk Yul”, the Land of the Thunder Dragon — the dragon on the flag holds jewels in its claws.'],
+    ['bt', 'Takin', 'animal', '🐂', false, 'A strange animal that looks like a mix of a goat and a cow. Legend says a saint made it by magic.'],
+    ['jp', 'Green pheasant', 'bird', '🐦', false, 'Chosen as the national bird in 1947. It appears in many old Japanese folk tales.'],
+    ['kr', 'Rose of Sharon (mugunghwa)', 'plant', '🌺', false, 'The name means “flower that never fades” — it blooms again and again all summer.'],
+    ['my', 'Hibiscus (bunga raya)', 'plant', '🌺', false, 'The red hibiscus became the national flower in 1960. Its five petals stand for the five principles of the nation.'],
+    ['ph', 'Sampaguita', 'plant', '🌼', false, 'A small, sweet-smelling white jasmine, often strung into garlands to welcome guests.'],
+    ['id', 'Garuda', 'emblem', '🦅', false, 'A mythical golden bird from Hindu and Buddhist stories. The national airline is called Garuda Indonesia.'],
+    ['sg', 'Orchid (Vanda Miss Joaquim)', 'plant', '🌸', false, 'A purple orchid first bred in Singapore in the 1890s, made the national flower in 1981.'],
+    ['lb', 'Cedar tree', 'plant', '🌲', true, 'Cedars of Lebanon are mentioned in the Bible and were used by the Phoenicians to build ships. One is in the middle of the flag.'],
+    ['ie', 'Shamrock', 'plant', '☘️', false, 'Legend says St Patrick used the three-leaved shamrock to explain Christianity. (Ireland’s official emblem is the harp.)'],
+    ['nl', 'Tulip', 'plant', '🌷', false, 'Not official, but the tulip is everywhere. It actually came from the Ottoman Empire — in the 1630s single bulbs sold for the price of a house.'],
+    ['fi', 'Brown bear', 'animal', '🐻', false, 'The bear is Finland’s national animal, and in old Finnish stories it was so respected that people avoided saying its real name.', ['ru']],
+    ['pt', 'Rooster of Barcelos', 'bird', '🐓', false, 'A folk legend says a roasted rooster stood up and crowed to prove a pilgrim innocent. Painted roosters are a popular souvenir.'],
+    ['ua', 'Trident (tryzub)', 'emblem', '🔱', false, 'The trident goes back to Volodymyr the Great, ruler of Kyivan Rus over 1,000 years ago.'],
+    ['hu', 'Turul', 'bird', '🦅', false, 'A mythical falcon-like bird that, legend says, led the Hungarian tribes to their new home.'],
+    ['cz', 'Double-tailed lion', 'emblem', '🦁', false, 'A white lion with two tails has been the symbol of Bohemia for about 800 years.'],
+    ['sk', 'Double cross on three hills', 'emblem', '✝️', true, 'The double cross stands on three hills, which are said to be mountain ranges of Slovakia.'],
+    ['hr', 'Red-and-white checkerboard', 'emblem', '🏁', true, 'The “šahovnica” is on Croatia’s flag — and on the famous shirts of its football team.'],
+    ['se', 'Three Crowns (Tre Kronor)', 'emblem', '👑', false, 'Sweden’s emblem for over 600 years — the national ice hockey team is called Tre Kronor.'],
+    ['dk', 'Mute swan', 'bird', '🦢', false, 'Made the national bird in 1984 — a nod to Danish writer Hans Christian Andersen’s story The Ugly Duckling.'],
+    ['mt', 'George Cross', 'emblem', '✠', true, 'King George VI gave the whole island this medal for bravery during World War II. It’s on the flag’s top corner.'],
+    ['va', 'Keys of St Peter', 'emblem', '🔑', true, 'A golden and a silver key stand for the keys to heaven, given to St Peter, the first pope.'],
+    ['lk', 'Lion with a sword', 'emblem', '🦁', true, 'The golden lion holding a sword stands for the Sinhalese people, whose name means “lion people”.'],
+    ['gh', 'Black Star', 'emblem', '⭐', true, 'The black star on the flag stands for African freedom — the football team is called the Black Stars.'],
+    ['ar', 'Sun of May', 'emblem', '☀️', true, 'A sun with a face, named after the May Revolution of 1810 that started Argentina’s road to independence.', ['uy']],
+    ['ug', 'Grey crowned crane', 'bird', '🐦', true, 'A beautiful crane with a golden crown of feathers stands in the middle of the flag.'],
+    ['zw', 'Zimbabwe Bird', 'emblem', '🐦', true, 'Soapstone birds were found at the ancient stone city of Great Zimbabwe. One is on the flag.'],
+    ['pg', 'Bird of paradise', 'bird', '🐦', true, 'Famous for males with spectacular feathers and wild courtship dances. A golden one flies across the flag.'],
+    ['dm', 'Sisserou parrot', 'bird', '🦜', true, 'A rare parrot found only on Dominica — it makes the flag one of very few with the colour purple.'],
+    ['ki', 'Frigatebird', 'bird', '🐦', true, 'A seabird with huge wings, flying over a rising sun on the flag. It stands for power and freedom.'],
+    ['mn', 'Soyombo', 'emblem', '🔥', true, 'A column of symbols — fire, sun, moon and more — invented in the 1600s as part of a Mongolian alphabet.'],
+    ['kh', 'Angkor Wat', 'emblem', '🛕', true, 'The only national flag with a building on it: the great temple of Angkor Wat.'],
+    ['kg', 'Tunduk (yurt crown)', 'emblem', '🛖', true, 'The red flag shows the wooden crown at the top of a yurt, the round tent of nomad families.'],
+    ['vu', 'Boar’s tusk', 'emblem', '🐗', true, 'A curled pig’s tusk, a sign of wealth, with two crossed fern leaves that stand for peace.'],
+    ['sa', 'Palm tree and crossed swords', 'emblem', '🌴', false, 'The palm stands for growth and wealth; the two swords for strength and justice.'],
+    ['ae', 'Falcon', 'bird', '🦅', false, 'Falconry is an old Gulf tradition — falcons even get their own passports to fly with their owners.', ['qa']],
+    ['il', 'Menorah', 'emblem', '🕎', false, 'A seven-branched lampstand from the ancient Temple in Jerusalem, framed by olive branches on the state emblem.'],
+    ['pk', 'Markhor', 'animal', '🐐', false, 'A wild mountain goat with spiral horns that can be over a metre long.'],
+    ['bd', 'Water lily (shapla)', 'plant', '🪷', false, 'The white water lily grows in the country’s many ponds and rivers and appears on its emblem.'],
+    ['dz', 'Fennec fox', 'animal', '🦊', false, 'A tiny desert fox with enormous ears. The national football team is nicknamed “Les Fennecs”.'],
+    ['tz', 'Giraffe', 'animal', '🦒', false, 'The tallest animal on Earth. Hunting giraffes is completely banned in Tanzania.'],
+    ['pe', 'Vicuña', 'animal', '🦙', false, 'A wild relative of the llama with super-fine wool, shown on Peru’s coat of arms.'],
+    ['cl', 'Huemul', 'animal', '🦌', false, 'A rare Andean deer that holds up Chile’s coat of arms together with a condor.'],
+    ['ec', 'Andean condor', 'bird', '🦅', true, 'One of the largest flying birds, with wings over 3 m across. It sits on top of the coat of arms on Ecuador’s flag.', ['co', 'bo', 'cl', 'pe']],
+    ['ve', 'Troupial (turpial)', 'bird', '🐦', false, 'A bright orange and black songbird, chosen as the national bird in 1958.'],
+    ['gt', 'Quetzal', 'bird', '🐦', true, 'A shimmering green bird with a very long tail. It’s on the flag — and Guatemala’s money is even called the quetzal.'],
+    ['cu', 'Tocororo', 'bird', '🐦', false, 'The Cuban trogon has red, white and blue feathers — the same colours as the flag.'],
+    ['jm', 'Doctor bird', 'bird', '🐦', false, 'A hummingbird with two long tail streamers — Jamaicans say it looks like an old doctor in a tailcoat.'],
+    ['tt', 'Scarlet ibis', 'bird', '🦩', false, 'Thousands of bright red ibises fly into the Caroni Swamp every evening to roost.'],
+    ['bs', 'Flamingo', 'bird', '🦩', false, 'The Bahamas have one of the biggest flamingo colonies in the world, on the island of Inagua.'],
+    ['bz', 'Baird’s tapir', 'animal', '🐗', false, 'Locally called the “mountain cow”, it’s the largest land mammal in Central America.'],
+    ['gy', 'Hoatzin', 'bird', '🐦', false, 'A strange, smelly bird whose chicks have claws on their wings to climb trees.']
+  ].map(([a2, n, kind, e, flag, d, also]) => ({ a2, n, kind, e, flag, d, also: also || [], c: BY_A2.get(a2) })).filter(x => x.c);
+  const NS_LEN = 10, NS_KIND = { animal: 'National animal', bird: 'National bird', plant: 'National plant', emblem: 'National emblem' };
+  let ns = null;
+  const nsAlbum = () => new Set(store.get('ns:album', []));
+  const nsKey = s => `${s.a2}:${s.n}`;
+  function showSymbols() {
+    stopTimers(); game = null; ns = null;
+    showScreen('symbols');
+    $('#nsPlay').hidden = true; $('#nsHome').hidden = false;
+    const got = nsAlbum(), groups = REGIONS.filter(r => r !== 'All');
+    $('#nsHome').innerHTML = `<div class="wk-hero card"><div><p class="tm-lead">Every country has symbols that stand for it: animals, birds, plants and emblems — some of them right there on the flag. Match them to their countries and collect them in your album.</p>
+        <p class="wk-stats"><span>📒 <b>${got.size}</b> / ${SYMBOLS.length} symbols collected</span></p></div>
+        <button class="btn primary wk-open" id="nsStart">Start collecting</button></div>
+      <h3 class="wr-h">Your symbol album</h3>
+      ${groups.map(r => { const xs = SYMBOLS.filter(x => x.c.r === r); if (!xs.length) return '';
+        return `<div class="wk-region"><p class="wk-rname">${r} <small>${xs.filter(x => got.has(nsKey(x))).length}/${xs.length}</small></p><div class="wk-book">${xs.map(x => got.has(nsKey(x))
+          ? `<div class="wk-dish got" title="${esc(x.d)}"><span class="wk-e">${x.e}</span><b>${esc(x.n)}</b><small><img src="${flagUrl(x.c)}" alt="">${esc(x.c.n)}</small></div>`
+          : `<div class="wk-dish"><span class="wk-e">❔</span><b>???</b><small>Not found yet</small></div>`).join('')}</div></div>`; }).join('')}`;
+    $('#nsStart').onclick = startSymbols;
+  }
+  function nsQuestion(x) {
+    const kinds = ['country', 'country', 'symbol'];
+    if (x.flag) kinds.push('flag', 'flag');
+    const kind = pick(kinds), bad = new Set([x.a2, ...x.also]);
+    const flagPool = () => [...new Set(shuffle(SYMBOLS.map(s => s.c)).concat(shuffle(ACTIVE.filter(c => c.r === x.c.r))))].filter(c => !bad.has(c.a2));
+    if (kind === 'country') {
+      const wrong = flagPool().slice(0, 3);
+      return { x, kind, prompt: `${x.e} The <b>${esc(x.n.charAt(0).toLowerCase() + x.n.slice(1))}</b> is a national symbol of which country?`.replace('The <b>t', 'The <b>t'),
+        options: shuffle([x.c, ...wrong]).map(c => ({ html: `<img src="${flagUrl(c)}" alt="">${esc(c.n)}`, right: c === x.c })) };
+    }
+    if (kind === 'flag') {
+      // pick from flags that show something too, so it isn't just “the one with a picture”
+      const withPics = shuffle(SYMBOLS.filter(s => s.flag && !bad.has(s.a2)).map(s => s.c));
+      const wrong = [...new Set(withPics.concat(flagPool()))].slice(0, 3);
+      return { x, kind, prompt: `${x.e} Which flag shows the <b>${esc(x.n.charAt(0).toLowerCase() + x.n.slice(1))}</b>?`, flags: true,
+        options: shuffle([x.c, ...wrong]).map(c => ({ html: `<img class="ns-big" src="${flagUrl(c)}" alt="A flag">`, right: c === x.c, c })) };
+    }
+    const wrong = shuffle(SYMBOLS.filter(s => s.a2 !== x.a2 && !s.also.includes(x.a2) && !x.also.includes(s.a2) && s.n !== x.n)).slice(0, 3);
+    return { x, kind, prompt: `Which of these is a national symbol of <b>${esc(x.c.n)}</b>?`, flag: x.c,
+      options: shuffle([x, ...wrong]).map(s => ({ html: `<span class="wk-oe">${s.e}</span>${esc(s.n)}`, right: s === x })) };
+  }
+  function startSymbols() {
+    const got = nsAlbum();
+    const fresh = shuffle(SYMBOLS.filter(x => !got.has(nsKey(x)))), known = shuffle(SYMBOLS.filter(x => got.has(nsKey(x))));
+    const picks = fresh.slice(0, 7).concat(known).concat(fresh.slice(7));
+    const seen = new Set(), list = [];
+    for (const x of picks) { if (list.length >= NS_LEN) break; if (seen.has(x.a2)) continue; seen.add(x.a2); list.push(x); }   // one symbol per country per round
+    ns = { qs: shuffle(list).map(nsQuestion), i: 0, right: 0, fresh: [], start: Date.now(), log: [] };
+    $('#nsHome').hidden = true; $('#nsPlay').hidden = false;
+    nsAsk();
+  }
+  function nsAsk() {
+    const q = ns.qs[ns.i];
+    $('#nsCount').textContent = `Symbol ${ns.i + 1} of ${ns.qs.length}`;
+    $('#nsScore').textContent = `${ns.right} found`;
+    $('#nsBar').style.width = `${ns.i / ns.qs.length * 100}%`;
+    $('#nsQ').innerHTML = `<div class="mini"><p class="mini-title">${NS_KIND[q.x.kind]}${q.kind === 'flag' ? ' · on the flag' : ''}</p><p class="mini-q">${q.prompt}</p>${q.flag ? `<img class="wk-flag ns-flag" src="${flagUrl(q.flag)}" alt="">` : ''}
+      <div class="mini-opts wk-opts ${q.flags ? 'ns-flags' : ''}">${q.options.map((o, i) => `<button class="mini-opt" data-i="${i}">${o.html}</button>`).join('')}</div></div>`;
+    $('#nsFact').hidden = true;
+    let done = false;
+    $('#nsQ .mini-opts').onclick = ev => {
+      const b = ev.target.closest('.mini-opt'); if (!b || done) return;
+      done = true;
+      const o = q.options[+b.dataset.i], ok = o.right, x = q.x;
+      $$('#nsQ .mini-opt').forEach((el, i) => { el.disabled = true; if (q.options[i].right) el.classList.add('right'); if (q.flags) el.insertAdjacentHTML('beforeend', `<small class="ns-name">${esc(q.options[i].c.n)}</small>`); });
+      if (!ok) b.classList.add('wrong');
+      Sound.play(ok ? 'good' : 'bad'); Stats.answer('symbols', ok);
+      let isNew = false;
+      if (ok) { ns.right++; const got = nsAlbum(); if (!got.has(nsKey(x))) { got.add(nsKey(x)); store.set('ns:album', [...got]); ns.fresh.push(x); isNew = true; } }
+      ns.log.push([x, ok]);
+      $('#nsScore').textContent = `${ns.right} found`;
+      const also = x.also.map(a => BY_A2.get(a)).filter(Boolean);
+      $('#nsFact').innerHTML = `<p class="tm-verdict ${ok ? 'ok' : 'no'}">${ok ? `✓ Correct!${isNew ? ' <span class="wk-new">New in your album!</span>' : ''}` : '✗ Not quite.'}</p>
+        <div class="tm-card wk-card"><span class="wk-big">${x.e}</span><div><p class="tm-what">${esc(x.n)} <img src="${flagUrl(x.c)}" alt=""> <small>${esc(x.c.n)}</small></p>
+        <p class="tm-when">${NS_KIND[x.kind]}${x.flag ? ' · it’s on the flag' : ''}</p><p class="tm-story">${esc(x.d)}</p>${also.length ? `<p class="tm-now">Also a symbol of ${also.map(c => esc(c.n)).join(', ')}.</p>` : ''}</div></div>
+        <button class="btn primary" id="nsNext">${ns.i + 1 < ns.qs.length ? 'Next symbol →' : 'See results →'}</button>`;
+      $('#nsFact').hidden = false;
+      $('#nsNext').onclick = () => { ns.i++; if (ns.i < ns.qs.length) nsAsk(); else nsEnd(); };
+      $('#nsNext').focus({ preventScroll: true });
+    };
+  }
+  function nsEnd() {
+    const g = ns, secs = Math.round((Date.now() - g.start) / 1000), got = nsAlbum();
+    const best = store.get('best:symbols', 0), isBest = g.right > best;
+    if (isBest) store.set('best:symbols', g.right);
+    Stats.game('symbols', secs); Events.addMode('symbols'); Events.set('nsAlbum', got.size);
+    Sound.play('done'); if (g.right >= 9) Confetti.burst(80);
+    XP.add(6 + g.right * 2);
+    $('#rMode').textContent = 'National Symbols';
+    $('#rTitle').textContent = g.right >= 9 ? 'You know your symbols!' : g.right >= 7 ? 'Great collecting!' : g.right >= 5 ? 'A good start to your album.' : 'Lots of symbols still to discover — try again!';
+    $('#rBadges').innerHTML = (isBest && best ? '<span class="r-badge">New best</span>' : '') + (g.fresh.length ? `<span class="r-badge">+${g.fresh.length} new in your album</span>` : '');
+    $('#rStats').innerHTML = [[`${g.right}/${g.qs.length}`, 'correct'], [`${got.size}/${SYMBOLS.length}`, 'in your album'], [fmtDur(secs), 'time']].map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('');
+    $('#mistakesTitle').textContent = 'This round’s symbols';
+    $('#rMistakes').innerHTML = g.log.map(([x, ok]) => `<li><span class="vy-pts">${x.e}</span><div><b>${ok ? '✓' : '✗'} ${esc(x.n)} — ${esc(x.c.n)}</b><span>${esc(x.d)}</span></div></li>`).join('');
+    setResultButtons({ again: ['Another round', () => { showScreen('symbols'); startSymbols(); }], next: ['Open your album', showSymbols] });
+    $('#mistakesBtn').hidden = true;
+    showScreen('results');
+    Achievements.check(); Unlocks.check();
+    ns = null;
+  }
+  $('#nsQuit').onclick = () => { if (ns) { ns = null; showSymbols(); } else goHome(); };
+  document.addEventListener('keydown', ev => {
+    if (!ns || !$('#symbols').classList.contains('active')) return;
+    if (!$('#nsFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#nsNext').click(); return; }
+    const n = +ev.key; if (n >= 1 && n <= 4 && $('#nsFact').hidden) { const b = $$('#nsQ .mini-opt')[n - 1]; if (b) b.click(); }
+  });
 
   // =====================================================================
   // Time Machine — countries and names from the past
