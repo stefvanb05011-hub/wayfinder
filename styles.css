@@ -1953,3 +1953,13 @@ main { padding: clamp(16px, 4vw, 40px); max-width: 1280px; margin: 0 auto; }
 .cd-btns { display: flex; gap: 10px; margin-top: 12px; }
 .cotd-flag img { width: 30px; height: 21px; object-fit: cover; border-radius: 3px; }
 @media (max-width: 760px) { .cd-grid { grid-template-columns: minmax(0, 1fr); } .cd-map { order: -1; } .cd-name img { width: 46px; height: 32px; } .cd-facts { grid-template-columns: 1fr 1fr; } .cd-fact { padding: 8px 6px; } .cd-fact b { font-size: 14px; } .cd-cal { gap: 4px; } }
+
+/* v3.3.1 home button + return to where you were */
+.topbar { gap: 10px; }
+.top-back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 8px; margin-right: auto; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+.top-back[hidden] { display: none; }
+.top-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.top-back:hover { border-color: var(--accent); color: var(--accent-ink); }
+.back-flash { animation: backFlash 1.6s ease-out; }
+@keyframes backFlash { 0%, 30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent); border-color: var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (max-width: 640px) { .top-back { height: 34px; padding: 0 10px 0 6px; font-size: 13px; } }

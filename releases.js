@@ -3,6 +3,10 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.3.1', date: '2026-12-11', title: 'Easier way home', items: [
+    ['A clear “← Home” button at the top of every screen.', null],
+    ['Going home now brings you back to the mode you came from — highlighted for a moment — instead of the top of the page.', null]
+  ] },
   { v: '3.3.0', date: '2026-12-10', title: 'Country of the Day', items: [
     ['Country of the Day: a new country every day, with its key facts, map, food, festivals, symbols and history — then a five-question memory quiz.', 'mode:cotd'],
     ['Do it every day to build a streak, and tap any day in the calendar to look back at that day’s country.', 'mode:cotd'],

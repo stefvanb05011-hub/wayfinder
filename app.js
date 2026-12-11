@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '3.3.0';
+  const APP_VERSION = '3.3.1';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -1199,10 +1199,15 @@
 
   function stopQTimer() { clearInterval(qTimer); qTimer = null; els.qTimerBar.hidden = true; }
   function stopTimers() { clearTimeout(advanceTimer); clearInterval(clockTimer); clearInterval(zoomTimer); advanceTimer = clockTimer = zoomTimer = null; stopQTimer(); }
+  // remember where you were on the home screen, so “Home” brings you back there
+  const homeSpot = { y: 0, mode: null };
   function showScreen(id, { hud = false } = {}) {
+    const wasHome = $('#home').classList.contains('active');
+    if (wasHome && id !== 'home') homeSpot.y = window.scrollY;
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
     els.hud.hidden = !hud;
     document.body.classList.toggle('in-game', hud);
+    $('#topBack').hidden = id === 'home';
     window.scrollTo({ top: 0 });
   }
   function setPanel(which) {
@@ -1516,17 +1521,33 @@
   });
   $('#setupStart').onclick = () => { const m = setupMode; closeSetup(); startGame(m); };
 
-  function goHome() {
+  function goHome(opts) {
+    const restore = !(opts && opts.restore === false);
     stopTimers();
     rng = Math.random;
     game = null;
     MapView.prepare($('#quizMapSlot'));
     renderHome();
     showScreen('home');
+    if (restore) requestAnimationFrame(() => {
+      // back to the mode you came from (highlighted for a moment), or else to where you had scrolled
+      const card = homeSpot.mode && ($(`#modeGroups [data-mode="${homeSpot.mode}"]`) || $(`#dailyCard [data-mode="${homeSpot.mode}"]`));
+      if (card) {
+        card.scrollIntoView({ block: 'center' });
+        card.classList.remove('back-flash'); void card.offsetWidth; card.classList.add('back-flash');
+        setTimeout(() => card.classList.remove('back-flash'), 1800);
+      } else if (homeSpot.y) window.scrollTo({ top: homeSpot.y });
+    });
   }
-  $('#brandBtn').onclick = goHome;
-  $('#quitBtn').onclick = goHome;
-  $('#homeBtn').onclick = goHome;
+  // note which mode was opened from the home screen
+  $('#home').addEventListener('click', e => {
+    const t = e.target.closest('[data-mode], [data-go^="mode:"]');
+    if (t && !e.target.closest('[data-fav]')) homeSpot.mode = t.dataset.mode || t.dataset.go.slice(5);
+  }, true);
+  $('#topBack').onclick = () => goHome();
+  $('#brandBtn').onclick = () => goHome();
+  $('#quitBtn').onclick = () => goHome();
+  $('#homeBtn').onclick = () => goHome();
   $('#xpPill').onclick = () => startGame('profile');
   $('#settingsBtn').onclick = () => showSettings();
 
@@ -7657,12 +7678,12 @@
   function goTo(spec) {
     const [k, arg] = spec.split(':');
     if (k === 'mode' || k === 'home') {
-      goHome(); homeShowAll();
+      goHome({ restore: false }); homeShowAll();
       spotlight(arg === 'daily' ? $('#dailyCard [data-mode="daily"]') : $(`#modeGroups [data-mode="${arg}"]`));
-    } else if (k === 'tour') { goHome(); spotlight($('#dailyCard [data-mode="tour"]')); }
-    else if (k === 'archive') { goHome(); spotlight($('#arcOpen')); }
-    else if (spec === 'home:foryou') { goHome(); spotlight($('#forYou')); }
-    else if (k === 'passport') { goHome(); homeShowAll(); spotlight($('#modeGroups [data-mode="passport"]')); }
+    } else if (k === 'tour') { goHome({ restore: false }); spotlight($('#dailyCard [data-mode="tour"]')); }
+    else if (k === 'archive') { goHome({ restore: false }); spotlight($('#arcOpen')); }
+    else if (spec === 'home:foryou') { goHome({ restore: false }); spotlight($('#forYou')); }
+    else if (k === 'passport') { goHome({ restore: false }); homeShowAll(); spotlight($('#modeGroups [data-mode="passport"]')); }
     else if (k === 'profile') { startGame('profile'); spotlight(arg === 'collection' ? $('#colTitle') : $('#achTitle')); }
     else if (k === 'settings') spotlight($('#set-' + arg));
   }
