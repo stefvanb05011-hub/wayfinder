@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '3.5.0';
+  const APP_VERSION = '3.6.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -489,6 +489,7 @@
       renderXpPill();
       if (after > before) {
         toast(`Level up! You’re now level ${after} — ${this.title(after)}`);
+        try { if (decorOf('pet') === 'parrot') setTimeout(() => toast('🦜 Squawk! Squawk! Your parrot is proud of you.'), 1400); } catch (e) { /* not ready yet */ }
         Sound.play('streak'); Confetti.burst(80);
         Achievements.check();
         Unlocks.check();
@@ -5833,6 +5834,73 @@
   });
 
   // =====================================================================
+  // Room decorating — wallpapers, rugs, lamps, plants, pets and extras
+  // =====================================================================
+  const ROOM_DECOR = [
+    ['wall', 'Wallpaper', [['cream', 'Warm cream', null, '🟫'], ['stripes', 'Stripes', { lv: 2 }, '📏'], ['maps', 'Map paper', { lv: 4 }, '🗺️'], ['sky', 'Sky blue', { lv: 6 }, '☁️'], ['botanical', 'Botanical', { lv: 9 }, '🌿']]],
+    ['rug', 'Rug', [['red', 'Red oval', null, '🟥'], ['blue', 'Blue round', { lv: 3 }, '🟦'], ['persian', 'Patterned', { ach: 10 }, '🧶'], ['world', 'World map rug', { stamps: 25 }, '🌍']]],
+    ['lamp', 'Lighting', [['none', 'No lamp', null, '⬜'], ['desk', 'Desk lamp', { lv: 2 }, '💡'], ['floor', 'Floor lamp', { lv: 5 }, '🛋️'], ['lights', 'String lights', { lv: 8 }, '✨']]],
+    ['plant', 'Plant', [['none', 'No plant', null, '⬜'], ['monstera', 'Monstera', { lv: 3 }, '🪴'], ['cactus', 'Cactus', { lv: 4 }, '🌵'], ['palm', 'Little palm', { lv: 7 }, '🌴']]],
+    ['pet', 'Pet', [['none', 'No pet', null, '⬜'], ['parrot', 'Parrot', { lv: 5 }, '🦜'], ['cat', 'Cat', { lv: 8 }, '🐈'], ['fish', 'Goldfish', { ach: 15 }, '🐠']]],
+    ['extra', 'Extra', [['none', 'Nothing', null, '⬜'], ['map', 'Wall map', { stamps: 10 }, '🗺️'], ['telescope', 'Telescope', { lv: 6 }, '🔭'], ['record', 'Record player', { lv: 10 }, '🎶']]]
+  ];
+  const decorOf = cat => { const [, , list] = ROOM_DECOR.find(x => x[0] === cat), id = (settings.room || {})[cat], it = list.find(x => x[0] === id); return it && REQ.ok(it[2]) ? it[0] : list[0][0]; };
+  function roomDecorSvg(layer) {
+    const wall = decorOf('wall'), rug = decorOf('rug'), lamp = decorOf('lamp'), plant = decorOf('plant'), pet = decorOf('pet'), extra = decorOf('extra');
+    if (layer === 'defs') return `
+      <pattern id="rmWStripes" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" class="rm-wall"/><rect width="16" height="44" class="rm-wall-alt"/></pattern>
+      <pattern id="rmWMaps" width="160" height="120" patternUnits="userSpaceOnUse"><rect width="160" height="120" class="rm-wall"/><path d="M20 30q14-10 28 0t20 12M90 80q10-14 26-6t22-4M30 90q8 8 20 2" class="rm-wall-ink"/><circle cx="120" cy="30" r="9" class="rm-wall-ink"/><path d="M120 21v18M111 30h18" class="rm-wall-ink"/></pattern>
+      <linearGradient id="rmWSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="rm-sky-a"/><stop offset="1" class="rm-sky-b"/></linearGradient>
+      <pattern id="rmWBot" width="90" height="90" patternUnits="userSpaceOnUse"><rect width="90" height="90" class="rm-wall-green"/><path d="M20 70q10-30 30-40M28 52q-10-4-14-12M38 40q10 0 14-8M60 80q6-20 20-26M68 66q8 2 12-4" class="rm-leaf"/></pattern>`;
+    if (layer === 'wall') return wall === 'cream' ? '<rect class="rm-wall" width="1200" height="530"/>'
+      : wall === 'stripes' ? '<rect width="1200" height="530" fill="url(#rmWStripes)"/>'
+      : wall === 'maps' ? '<rect width="1200" height="530" fill="url(#rmWMaps)"/>'
+      : wall === 'sky' ? '<rect width="1200" height="530" fill="url(#rmWSky)"/><g class="rm-wall-clouds"><ellipse cx="420" cy="40" rx="50" ry="14"/><ellipse cx="900" cy="300" rx="60" ry="16"/><ellipse cx="640" cy="460" rx="44" ry="12"/></g>'
+      : '<rect width="1200" height="530" fill="url(#rmWBot)"/>';
+    if (layer === 'rug') return rug === 'red' ? '<ellipse class="rm-rug" cx="610" cy="672" rx="330" ry="40"/>'
+      : rug === 'blue' ? '<ellipse class="rm-rug blue" cx="610" cy="676" rx="250" ry="36"/><ellipse class="rm-rug-line" cx="610" cy="676" rx="220" ry="28"/>'
+      : rug === 'persian' ? '<ellipse class="rm-rug persian" cx="610" cy="672" rx="330" ry="40"/><ellipse class="rm-rug-line gold" cx="610" cy="672" rx="300" ry="32"/><ellipse class="rm-rug-line gold" cx="610" cy="672" rx="200" ry="20"/><ellipse class="rm-rug-dot" cx="610" cy="672" rx="60" ry="9"/>'
+      : '<ellipse class="rm-rug world" cx="610" cy="672" rx="330" ry="40"/><path d="M380 668q30-14 60-4t40-6M560 662q20 10 50 2t30 8M700 670q30-12 70 0M520 684q30 6 60-2" class="rm-rug-land"/>';
+    if (layer === 'back') {   // things standing behind the furniture
+      let out = '';
+      if (lamp === 'floor') out += `<g class="rm-deco"><rect class="rm-metal" x="976" y="420" width="6" height="230"/><ellipse class="rm-metal" cx="979" cy="652" rx="26" ry="6"/><path d="M948 420 L1010 420 L996 380 L962 380 Z" class="rm-shade"/><ellipse class="rm-glow" cx="979" cy="470" rx="90" ry="70"/></g>`;
+      if (lamp === 'lights') out += `<g class="rm-deco rm-lights"><path d="M0 26 Q300 70 600 26 T1200 26" class="rm-wire"/>${Array.from({ length: 24 }, (_, i) => { const x = 25 + i * 49, y = 26 + Math.sin((x / 600) * Math.PI) * 22 * (x < 600 ? 1 : 1); return `<circle cx="${x}" cy="${y + 8}" r="5.5" class="rm-bulb b${i % 4}" style="animation-delay:${(i * 0.37) % 2}s"/>`; }).join('')}</g>`;
+      if (extra === 'map') out += `<g class="rm-deco"><rect class="rm-wood" x="682" y="338" width="150" height="96" rx="3"/><rect class="rm-mapposter" x="688" y="344" width="138" height="84"/><path d="M700 372q14-12 28-2t16 8M760 360q12 10 24 4t20 10M712 404q10 8 26 0M774 400q14-6 30 6" class="rm-maplines"/></g>`;
+      return out;
+    }
+    if (layer === 'front') {
+      let out = '';
+      if (lamp === 'desk') out += `<g class="rm-deco"><ellipse class="rm-metal" cx="830" cy="526" rx="14" ry="4"/><path d="M830 524 L842 470 L812 446" class="rm-arm"/><path d="M796 432 L828 452 L812 470 L786 452 Z" class="rm-shade"/><ellipse class="rm-glow" cx="800" cy="500" rx="80" ry="40"/></g>`;
+      if (plant === 'monstera') out += `<g class="rm-deco"><path d="M318 670 L352 670 L346 622 L324 622 Z" class="rm-pot"/><path d="M335 622 q-30-40-40-70 M335 622 q10-50 0-90 M335 622 q30-40 50-60" class="rm-stem"/><ellipse cx="294" cy="548" rx="22" ry="14" class="rm-leaf-f" transform="rotate(-30 294 548)"/><ellipse cx="336" cy="528" rx="18" ry="24" class="rm-leaf-f"/><ellipse cx="384" cy="560" rx="22" ry="14" class="rm-leaf-f" transform="rotate(30 384 560)"/></g>`;
+      if (plant === 'cactus') out += `<g class="rm-deco"><path d="M320 670 L350 670 L346 640 L324 640 Z" class="rm-pot"/><rect x="328" y="580" width="14" height="62" rx="7" class="rm-cactus"/><path d="M328 610 q-14 0-14-16 v-8" class="rm-cactus-arm"/><path d="M342 600 q12 0 12-14 v-6" class="rm-cactus-arm"/><circle cx="335" cy="578" r="4" fill="#f28fb3"/></g>`;
+      if (plant === 'palm') out += `<g class="rm-deco"><path d="M318 670 L352 670 L346 630 L324 630 Z" class="rm-pot"/><path d="M335 630 q-4-40 2-70" class="rm-trunk"/><path d="M337 560 q-30-6-48 14 M337 560 q-8-26-30-34 M337 560 q22-22 46-18 M337 560 q30 2 44 22 M337 560 q4-30 24-40" class="rm-frond"/></g>`;
+      if (extra === 'telescope') out += `<g class="rm-deco"><path d="M1090 330 L1076 300 M1090 330 L1104 300 M1090 330 L1090 300" class="rm-arm thin"/><rect x="1058" y="282" width="62" height="14" rx="6" transform="rotate(-24 1090 290)" class="rm-scope"/></g>`;
+      if (extra === 'record') out += `<g class="rm-deco"><rect x="1036" y="304" width="108" height="26" rx="4" class="rm-wood"/><ellipse cx="1082" cy="304" rx="40" ry="8" class="rm-vinyl"/><ellipse cx="1082" cy="304" rx="10" ry="2.5" fill="#d6453d"/><path d="M1130 300 L1110 306" class="rm-arm thin"/><text x="1120" y="282" font-size="18" class="rm-notes">♪</text><text x="1104" y="270" font-size="14" class="rm-notes n2">♫</text></g>`;
+      if (pet === 'parrot') out += `<g class="rm-deco rm-pet" data-room="pet"><g class="rm-parrot"><ellipse cx="270" cy="276" rx="13" ry="18" fill="#2fae5a"/><circle cx="272" cy="256" r="10" fill="#e8463a"/><path d="M280 254 q8 2 4 8 l-6-2z" fill="#f2b134"/><circle cx="275" cy="253" r="2" fill="#111"/><path d="M262 292 l-6 18 M272 293 l2 16" stroke="#2a6fb4" stroke-width="5" stroke-linecap="round"/></g></g>`;
+      if (pet === 'cat') out += `<g class="rm-deco rm-pet" data-room="pet"><ellipse cx="520" cy="660" rx="40" ry="16" fill="#e0a25a"/><circle cx="556" cy="648" r="14" fill="#e0a25a"/><path d="M546 638 l4-12 6 10 M558 636 l6-11 4 12" fill="#e0a25a"/><path d="M552 650 q4 3 8 0" stroke="#5a3a1a" stroke-width="1.5" fill="none"/><path d="M482 662 q-24 -4 -26 -24" class="rm-tail" stroke="#e0a25a" stroke-width="8" fill="none" stroke-linecap="round"/><text x="590" y="630" font-size="14" class="rm-zzz">z</text></g>`;
+      if (pet === 'fish') out += `<g class="rm-deco rm-pet" data-room="pet"><ellipse cx="262" cy="252" rx="26" ry="22" class="rm-bowl"/><rect x="242" y="232" width="40" height="5" rx="2" class="rm-bowl-rim"/><g class="rm-fish"><path d="M252 256 q8-8 16 0 q-8 8-16 0z M252 256 l-6-5 v10z" fill="#f28c28"/></g></g>`;
+      return out;
+    }
+    return '';
+  }
+  function renderDecorate() {
+    const box = $('#roomInfo'), cur = settings.room || {};
+    box.innerHTML = `<div class="rd-head"><b>🎨 Decorate your room</b><button class="btn ghost small" id="rdDone">Done</button></div>
+      ${ROOM_DECOR.map(([cat, label, list]) => `<div class="rd-cat"><p>${label}</p><div class="rd-items">${list.map(([id, name, req, ic]) => { const ok = REQ.ok(req), on = decorOf(cat) === id;
+        return `<button class="rd-item ${on ? 'on' : ''}" data-rd="${cat}:${id}" ${ok ? '' : 'disabled'} title="${ok ? esc(name) : esc(REQ.label(req))}"><span>${ok ? ic : '🔒'}</span><b>${esc(name)}</b><small>${ok ? (on ? 'In your room' : 'Tap to use') : esc(REQ.label(req))}</small></button>`; }).join('')}</div></div>`).join('')}`;
+    $('#rdDone').onclick = () => { showRoom(); };
+    $$('[data-rd]', box).forEach(b => b.onclick = () => {
+      const [cat, id] = b.dataset.rd.split(':');
+      settings.room = Object.assign({}, settings.room || {}, { [cat]: id }); saveSettings();
+      Sound.play('soft');
+      const y = box.getBoundingClientRect().top;
+      showRoom(true);
+      renderDecorate();
+      window.scrollBy(0, box.getBoundingClientRect().top - y);
+    });
+  }
+
+  // =====================================================================
   // Explorer’s Room — every collection as a real object in one room
   // =====================================================================
   function roomData() {
@@ -5859,7 +5927,8 @@
     cards: ['🃏', 'Country cards', 'mode:trumps', 'Your deck of Country Cards.'],
     trophy: ['🏆', 'Trophies', 'profile:ach', 'Your achievements.'],
     hourglass: ['⏳', 'Time Machine hourglass', 'mode:timemachine', 'Stars earned across the eras of Time Machine.'],
-    calendar: ['📅', 'Country of the Day calendar', 'mode:cotd', 'Your daily streak and the countries you’ve visited.']
+    calendar: ['📅', 'Country of the Day calendar', 'mode:cotd', 'Your daily streak and the countries you’ve visited.'],
+    pet: ['🐾', 'Your pet', null, 'Your room’s companion. Change it with Decorate.']
   };
   function roomSeason() {
     const s = Seasons.now() || 'summer';
@@ -5869,7 +5938,7 @@
     if (s === 'autumn') return `${tree(110, 214, '#d9822b')}${tree(258, 206, '#c8552b')}`;
     return `${tree(110, 214, '#4f8f4a')}${tree(258, 206, '#5a9a52')}`;
   }
-  function showRoom() {
+  function showRoom(keepPanel) {
     stopTimers(); game = null;
     showScreen('room');
     const d = roomData(), h = new Date().getHours(), sky = h >= 7 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : h >= 5 && h < 7 ? 'dusk' : 'night';
@@ -5910,11 +5979,13 @@
     const svg = `<svg class="rm-svg sky-${sky}" viewBox="0 0 1200 720" role="img" aria-label="Your Explorer’s Room">
       <defs><linearGradient id="rmSky" x1="0" y1="0" x2="0" y2="1">${sky === 'day' ? '<stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#cfe9ff"/>' : sky === 'dusk' ? '<stop offset="0" stop-color="#5a4b8f"/><stop offset=".6" stop-color="#f08a5d"/><stop offset="1" stop-color="#ffd08a"/>' : '<stop offset="0" stop-color="#0b1638"/><stop offset="1" stop-color="#26346b"/>'}</linearGradient>
         <radialGradient id="rmGlobe" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#bfe3f3"/><stop offset="1" stop-color="#4f93b7"/></radialGradient>
+        ${roomDecorSvg('defs')}
         <pattern id="rmPlanks" width="160" height="40" patternUnits="userSpaceOnUse"><rect width="160" height="40" class="rm-floor"/><path d="M0 39.5H160M80 0V40" class="rm-plankline"/></pattern></defs>
-      <rect class="rm-wall" width="1200" height="530"/>
+      ${roomDecorSvg('wall')}
       <rect y="530" width="1200" height="190" fill="url(#rmPlanks)"/>
       <rect class="rm-base" y="522" width="1200" height="10"/>
-      <ellipse class="rm-rug" cx="610" cy="672" rx="330" ry="40"/>
+      ${roomDecorSvg('rug')}
+      ${roomDecorSvg('back')}
       <g class="rm-obj" data-room="window"><rect class="rm-wood" x="62" y="62" width="246" height="206" rx="6"/><rect x="74" y="74" width="222" height="182" fill="url(#rmSky)"/>${skyEls}
         <path d="M74 230 Q140 196 200 222 T296 214 V256 H74Z" class="rm-hill"/>${roomSeason()}<rect class="rm-wood" x="181" y="74" width="8" height="182"/><rect class="rm-wood" x="74" y="161" width="222" height="8"/><rect class="rm-sill" x="54" y="266" width="262" height="12" rx="3"/></g>
       <g class="rm-obj" data-room="board"><rect class="rm-wood" x="336" y="62" width="308" height="196" rx="6"/><rect class="rm-cork-bg" x="346" y="72" width="288" height="176" rx="3"/>${board}</g>
@@ -5931,13 +6002,15 @@
       <g class="rm-obj" data-room="trophy">${E(640, 500, '🏆', 40)}<text class="rm-count" x="640" y="466" text-anchor="middle">${d.ach}</text></g>
       <g class="rm-obj" data-room="hourglass">${E(700, 502, '⏳', 34)}<text class="rm-count" x="700" y="470" text-anchor="middle">${d.tmStars}★</text></g>
       <g class="rm-obj" data-room="calendar"><rect class="rm-calendar" x="742" y="476" width="62" height="52" rx="5"/><rect x="742" y="476" width="62" height="14" rx="5" class="rm-cal-top"/><text class="rm-cal-n" x="773" y="511" text-anchor="middle" dominant-baseline="central">${d.streak}</text><text class="rm-count" x="773" y="466" text-anchor="middle">🔥 streak</text></g>
-      <g class="rm-obj" data-room="suitcase"><rect class="rm-handle" x="908" y="546" width="44" height="18" rx="7"/><rect class="rm-case" x="858" y="560" width="144" height="102" rx="12"/><rect class="rm-case-band" x="858" y="574" width="144" height="6"/>${stick || '<text class="rm-hint light" x="930" y="616" text-anchor="middle">Stickers</text>'}</g>
+      ${''}<g class="rm-obj" data-room="suitcase"><rect class="rm-handle" x="908" y="546" width="44" height="18" rx="7"/><rect class="rm-case" x="858" y="560" width="144" height="102" rx="12"/><rect class="rm-case-band" x="858" y="574" width="144" height="6"/>${stick || '<text class="rm-hint light" x="930" y="616" text-anchor="middle">Stickers</text>'}</g>
+      ${roomDecorSvg('front')}
     </svg>`;
     $('#roomStage').innerHTML = svg;
-    $('#roomInfo').innerHTML = `<p class="muted">Tap anything in the room to see what it is and how to fill it up.<span class="rm-swipe"> Swipe sideways to look around.</span></p>`;
+    if (!keepPanel) $('#roomInfo').innerHTML = `<p class="muted">Tap anything in the room to see what it is and how to fill it up.<span class="rm-swipe"> Swipe sideways to look around.</span></p>`;
     $$('#roomStage [data-room]').forEach(g => g.addEventListener('click', () => roomPick(g.dataset.room, d, sky, pct)));
     // on phones the room is wider than the screen — start in the middle
-    const st = $('#roomStage'); requestAnimationFrame(() => { st.scrollLeft = (st.scrollWidth - st.clientWidth) / 2; });
+    const st = $('#roomStage'); if (!keepPanel) requestAnimationFrame(() => { st.scrollLeft = (st.scrollWidth - st.clientWidth) / 2; });
+    st.classList.toggle('lamp-on', decorOf('lamp') !== 'none');
   }
   function roomPick(k, d, sky, pct) {
     $$('#roomStage [data-room]').forEach(g => g.classList.toggle('sel', g.dataset.room === k));
@@ -5947,13 +6020,15 @@
       flags: `${d.mastered.length} of ${ACTIVE.length} countries mastered`, board: `${d.fest.length} of ${FESTIVALS.length} festival stamps`, bottles: `${Object.keys(d.vyb).length} of ${VOYAGES.length} voyages sailed`,
       shelf: `${d.book.length} of ${DISHES.length} dishes`, cabinet: `${d.syms.length} of ${SYMBOLS.length} symbols`, suitcase: `${d.stick.length} travel stickers`, globe: `${pct}% world explorer`,
       passport: `${d.stamps} passport stamps`, cards: `${d.cards}${d.cardsAll ? ` of ${d.cardsAll}` : ''} country cards`, trophy: `${d.ach} of ${ACHIEVEMENTS.length} achievements`,
-      hourglass: `${d.tmStars} of ${d.tmMax} stars`, calendar: `${d.streak} day streak · ${d.visited} countries visited`
+      hourglass: `${d.tmStars} of ${d.tmMax} stars`, calendar: `${d.streak} day streak · ${d.visited} countries visited`,
+      pet: { parrot: 'Your parrot squawks every time you level up!', cat: 'Sleeping on the rug, as cats do.', fish: 'Swimming happy laps on the window sill.' }[decorOf('pet')] || ''
     }[k];
     const body = k === 'window' ? 'The view out of the window follows your real time of day — come back in the evening and see.' : text;
     $('#roomInfo').innerHTML = `<div class="rm-info"><span class="rm-info-ic">${ic}</span><div><b>${title}</b><p class="rm-info-count">${count}</p><p>${body}</p></div>${go ? `<button class="btn primary small" id="roomGo">Go there →</button>` : ''}</div>`;
     if (go) $('#roomGo').onclick = () => { if (go.startsWith('mode:')) { const id = go.slice(5); if (SETUP[id]) openSetup(id); else startGame(id); } else goTo(go); };
   }
   $('#roomBack').onclick = () => goHome();
+  $('#roomDecor').onclick = () => { renderDecorate(); $('#roomInfo').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
 
   // =====================================================================
   // Time Machine — countries and names from the past
@@ -7800,7 +7875,7 @@
     const colors = ['#c0392b', '#1f6fb2', '#2a8a57', '#7d3c98', '#b9770e', '#1b4f72', '#a93226', '#117a65'];
     const shape = ['round', 'rect', 'oval'][h % 3], rot = (h % 21) - 10;
     const date = new Date(Progress.data[c.a2].m).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
-    return `<div class="stamp ${shape}" style="--sc:${colors[h % colors.length]};--rot:${rot}deg" title="${esc(c.n)} — mastered ${date}">
+    return `<div class="stamp ${shape}" data-a2="${c.a2}" style="--sc:${colors[h % colors.length]};--rot:${rot}deg" title="${esc(c.n)} — mastered ${date}">
       <small class="st-top">WAYFINDER</small><b>${c.a2.toUpperCase()}</b><span>${esc(c.n)}</span><small>${date}</small></div>`;
   }
   function showPassport() {
@@ -7816,8 +7891,93 @@
       return `<section class="pp-page"><h3>${r} <small>${list.filter(stamped).length} / ${list.length}</small></h3>
         <div class="stamps">${list.map(stampHTML).join('')}</div></section>`;
     }).join('');
+    // the book starts closed, with your cover on it
+    const book = $('#pbBook');
+    book.classList.add('closed'); book.style.setProperty('--pc1', cv[3]); book.style.setProperty('--pc2', cv[4]); book.style.setProperty('--pcg', cv[5]);
+    $('#pbSpread').dataset.stamps = chosen('stamp')[0];
+    const fresh = ACTIVE.filter(stamped).filter(c => !new Set(store.get('pp:seen', [])).has(c.a2)).length;
+    $('#pbFresh').textContent = fresh ? `${fresh} new ${fresh === 1 ? 'stamp' : 'stamps'} since your last look` : '';
+    pbShow('book');
     showScreen('passport');
   }
+
+  // =====================================================================
+  // Passport book — flip through your stamps page by page
+  // =====================================================================
+  const PB = { page: 0, per: 9 };
+  function pbPages() {
+    const got = COUNTRIES.filter(stamped).sort((a, b) => Progress.data[a.a2].m - Progress.data[b.a2].m);
+    const pages = [{ kind: 'holder' }];
+    for (let i = 0; i < got.length; i += PB.per) pages.push({ kind: 'stamps', list: got.slice(i, i + PB.per) });
+    pages.push({ kind: 'blank' }); if (pages.length % 2) pages.push({ kind: 'blank' });   // always end on a spread with room to grow
+    return { pages, got };
+  }
+  function pbHolder(got) {
+    const { lvl } = XP.info(), first = got.length ? new Date(Progress.data[got[0].a2].m) : new Date();
+    const fmt = d => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+    let h = 7; for (const ch of String(XP.total) + got.length) h = (h * 31 + ch.charCodeAt(0)) % 1000003;
+    const no = `WF${String(h).padStart(7, '0')}`;
+    const exp = new Date(first); exp.setFullYear(exp.getFullYear() + 10);
+    return `<div class="pb-holder">
+      <p class="pb-kicker">Passport · Passeport · Pasaporte</p>
+      <div class="pb-id"><span class="pb-photo">${avatarHTML()}</span>
+        <dl><dt>Surname</dt><dd>EXPLORER</dd><dt>Given names</dt><dd>${esc(XP.title(lvl)).toUpperCase()}</dd><dt>Nationality</dt><dd>CITIZEN OF THE WORLD</dd>
+        <dt>Level</dt><dd>${lvl}</dd><dt>Date of issue</dt><dd>${fmt(first)}</dd><dt>Date of expiry</dt><dd>${fmt(exp)}</dd><dt>Passport no.</dt><dd>${no}</dd><dt>Stamps</dt><dd>${got.length} / ${ACTIVE.length}</dd></dl></div>
+      <p class="pb-sign">Holder’s signature <i>Explorer</i></p>
+      <p class="pb-mrz">P&lt;WFDEXPLORER&lt;&lt;${esc(XP.title(lvl)).toUpperCase().replace(/[^A-Z]/g, '&lt;')}${'&lt;'.repeat(12)}<br>${no}&lt;0WLD${String(lvl).padStart(3, '0')}&lt;${String(got.length).padStart(3, '0')}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</p>
+    </div>`;
+  }
+  function pbPageHTML(p, n, got, fresh) {
+    if (!p) return '<div class="pb-page empty-side"></div>';
+    const body = p.kind === 'holder' ? pbHolder(got)
+      : p.kind === 'stamps' ? `<div class="pb-stamps">${p.list.map(c => { const isNew = fresh.has(c.a2); return stampHTML(c).replace('class="stamp ', `class="stamp inked ${isNew ? 'thump' : ''} `); }).join('')}</div>`
+      : `<p class="pb-blank">${got.length ? 'Room for your next stamps…' : 'Master a country — get it right 3 times in a row — to earn your first stamp.'}</p>`;
+    return `<div class="pb-page ${p.kind}">${body}<span class="pb-no">${n + 1}</span></div>`;
+  }
+  function pbRender(dir = 0) {
+    const { pages, got } = pbPages(), one = window.innerWidth < 760, step = one ? 1 : 2;
+    PB.page = Math.max(0, Math.min(PB.page - PB.page % step, pages.length - 1));
+    const seen = new Set(store.get('pp:seen', [])), fresh = new Set(got.filter(c => !seen.has(c.a2)).map(c => c.a2));
+    const left = pbPageHTML(pages[PB.page], PB.page, got, fresh), right = one ? '' : pbPageHTML(pages[PB.page + 1], PB.page + 1, got, fresh);
+    const spread = $('#pbSpread');
+    const swap = () => {
+      spread.innerHTML = left + right;
+      spread.classList.remove('turn-out-l', 'turn-out-r'); void spread.offsetWidth;
+      if (dir) spread.classList.add(dir > 0 ? 'turn-in-r' : 'turn-in-l');
+      // new stamps thump onto the page
+      const th = $$('.stamp.thump', spread);
+      th.forEach((s, i) => { s.style.animationDelay = `${0.25 + i * 0.28}s`; if (i < 5) setTimeout(() => Sound.play('tick'), 250 + i * 280 + 180); });
+      if (th.length) { th.forEach(s => fresh.delete(s.dataset.a2)); const now = new Set(store.get('pp:seen', [])); $$('.stamp.thump', spread).forEach(s => now.add(s.dataset.a2)); store.set('pp:seen', [...now]); }
+    };
+    if (dir) { spread.classList.remove('turn-in-r', 'turn-in-l'); spread.classList.add(dir > 0 ? 'turn-out-l' : 'turn-out-r'); setTimeout(swap, 220); } else swap();
+    $('#pbPrev').disabled = PB.page === 0;
+    $('#pbNext').disabled = PB.page + step >= pages.length;
+    $('#pbWhere').textContent = one ? `Page ${PB.page + 1} of ${pages.length}` : `Pages ${PB.page + 1}–${Math.min(pages.length, PB.page + 2)} of ${pages.length}`;
+  }
+  function pbTurn(d) {
+    const { pages } = pbPages(), step = window.innerWidth < 760 ? 1 : 2, to = PB.page + d * step;
+    if (to < 0 || to >= pages.length) return;
+    PB.page = to; Sound.play('soft'); pbRender(d);
+  }
+  function pbShow(view) {
+    $$('[data-pbview]').forEach(b => b.classList.toggle('on', b.dataset.pbview === view));
+    $('#pbBook').hidden = view !== 'book'; $('#passportPages').hidden = view !== 'all';
+  }
+  $('#pbPrev').onclick = () => pbTurn(-1);
+  $('#pbNext').onclick = () => pbTurn(1);
+  $('#pbOpen').onclick = () => {
+    const b = $('#pbBook'); b.classList.add('opening');
+    Sound.play('soft');
+    setTimeout(() => { b.classList.remove('closed', 'opening'); PB.page = 0; pbRender(); }, 520);
+  };
+  $$('[data-pbview]').forEach(b => b.onclick = () => pbShow(b.dataset.pbview));
+  document.addEventListener('keydown', e => {
+    if (!$('#passport').classList.contains('active') || $('#pbBook').hidden || $('#pbBook').classList.contains('closed')) return;
+    if (e.key === 'ArrowRight') pbTurn(1); if (e.key === 'ArrowLeft') pbTurn(-1);
+  });
+  { let sx = null; const el = $('#pbSpread');
+    el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+    el.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) pbTurn(dx < 0 ? 1 : -1); sx = null; }); }
 
   // =====================================================================
   // Unlock requirements + "you unlocked something" toasts

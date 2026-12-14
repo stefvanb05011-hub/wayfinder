@@ -3,6 +3,12 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.6.0', date: '2026-12-14', title: 'Decorate your room & a real passport', items: [
+    ['Decorate your Explorer’s Room: pick wallpaper, a rug, a lamp, a plant, a pet and extras like a wall map or string lights. New pieces unlock as you level up, collect stamps and earn achievements.', 'mode:room'],
+    ['Your pet joins in: the parrot squawks when you level up.', 'mode:room'],
+    ['Your passport is now a real book: a cover, a holder page with your details, and pages you can flip through, with every stamp dated on the day you earned it. New stamps get inked in the first time you see them.', 'mode:passport'],
+    ['The old grid of all countries is still there under “All countries”.', 'mode:passport']
+  ] },
   { v: '3.5.0', date: '2026-12-14', title: 'Themes & seasons', items: [
     ['Whole-game themes: Vintage atlas, Deep ocean, Pastel and Neon night — each with a light and a dark version. They unlock as you level up.', 'settings:look'],
     ['Seasons: snow is falling on the home screen and in your room this winter — with blossom in spring, summer sparkles and autumn leaves to come. You can preview other seasons or turn it off.', 'settings:look'],
