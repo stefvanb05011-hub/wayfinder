@@ -3,6 +3,11 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.4.0', date: '2026-12-14', title: 'A living globe & your own room', items: [
+    ['A living globe on the home screen: it spins slowly, colours in the countries you’ve mastered or are learning, and shows the real day and night. Drag it to turn it and tap a country to see its name.', 'home:foryou'],
+    ['Explorer’s Room: your own illustrated room that fills up as you play — framed flags, festival stamps, dishes, symbols, ships in bottles, travel stickers and more. Tap anything to see what it is.', 'mode:room'],
+    ['The room’s window follows your real time of day.', 'mode:room']
+  ] },
   { v: '3.3.1', date: '2026-12-11', title: 'Easier way home', items: [
     ['A clear “← Home” button at the top of every screen.', null],
     ['Going home now brings you back to the mode you came from — highlighted for a moment — instead of the top of the page.', null]

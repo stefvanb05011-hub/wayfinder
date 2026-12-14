@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '3.3.1';
+  const APP_VERSION = '3.4.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -1105,12 +1105,13 @@
     cards: { group: 'learn', type: 'card', title: 'Study Cards', tag: 'Flashcards', blurb: 'Flip through flags and capitals. Mark what you knew — it feeds your progress.' },
     explore: { group: 'study', title: 'Explore', tag: 'Study', blurb: 'Click any country for its capital, flag, population, languages and neighbours.' },
     travels: { group: 'study', title: 'My Travels', tag: 'Real life', blurb: 'Tap the countries you’ve actually been to — and the ones on your wishlist. See how much of the world you’ve seen.' },
+    room: { group: 'study', title: 'Explorer’s Room', tag: 'Your room', blurb: 'Your own room, filled with everything you’ve collected: framed flags, festival stamps, dishes, symbols, ships in bottles and more.' },
     stats: { group: 'study', title: 'Your Stats', tag: 'Stats', blurb: 'A calendar of the days you played, your accuracy over time and your best modes and regions.' },
     progress: { group: 'study', title: 'Your Progress', tag: 'Stats', blurb: 'Your world mastery map, accuracy per region and your hardest countries.' },
     profile: { group: 'study', title: 'Achievements', tag: 'Badges', blurb: 'Your level, XP and every badge you can unlock.' }
   };
   const GROUPS = [['classic', 'Quick quizzes'], ['map', 'On the map'], ['play', 'Games & adventures'], ['learn', 'Learn & discover'], ['challenge', 'Challenges'], ['topics', 'More topics'], ['study', 'You & your stats']];
-  const NEW_MODES = ['cotd', 'ready', 'symbols', 'festivals', 'records', 'climate'];   // shown with a “New” badge
+  const NEW_MODES = ['room', 'cotd', 'ready', 'symbols', 'festivals', 'records'];   // shown with a “New” badge
   const ICONS = {
     daily: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-4"/>',
     capitals: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
@@ -1134,6 +1135,7 @@
     custom: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><path d="M4 12h12M20 12h0"/>',
     travels: '<path d="M3 11.5l18-7-4.5 16-4.5-6.5z"/><path d="M12 14l9-9.5"/>',
     courses: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9M21 7v6"/>',
+    room: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     estimate: '<path d="M3 12h18"/><circle cx="14" cy="12" r="3"/><path d="M5 8v8M19 8v8"/>',
     wordle: '<rect x="3" y="8" width="5" height="8" rx="1"/><rect x="9.5" y="8" width="5" height="8" rx="1"/><rect x="16" y="8" width="5" height="8" rx="1"/>',
@@ -1208,6 +1210,7 @@
     els.hud.hidden = !hud;
     document.body.classList.toggle('in-game', hud);
     $('#topBack').hidden = id === 'home';
+    if (id === 'home') requestAnimationFrame(() => { HomeGlobe.size && HomeGlobe.ready && HomeGlobe.size(); HomeGlobe.kick(); });
     window.scrollTo({ top: 0 });
   }
   function setPanel(which) {
@@ -1251,6 +1254,7 @@
     if (id === 'records') { const b = store.get('best:records', 0); return b ? `Best: <b>${b}</b> points` : `${RECORDS.length} world records`; }
     if (id === 'ready') { const n = store.get('rt:stickers', []).length; return n ? `<b>${n}</b> travel ${n === 1 ? 'sticker' : 'stickers'} collected` : 'Not packed yet'; }
     if (id === 'symbols') { const n = store.get('ns:album', []).length; return n ? `<b>${n}</b> of ${SYMBOLS.length} symbols in your album` : `${SYMBOLS.length} symbols to collect`; }
+    if (id === 'room') { const n = ACTIVE.filter(c => Progress.level(c) === 3).length; return n ? `<b>${n}</b> framed ${n === 1 ? 'flag' : 'flags'} on the wall` : 'An empty room, waiting to be filled'; }
     if (id === 'cotd') { const s = cotdStreak(); return `Today: <b>${esc(cotdFor(dayKey()).n)}</b>${s ? ` · 🔥 ${s} day streak` : ''}`; }
     if (id === 'timemachine') { const b = store.get('tm:best', {}), eras = TM_ERAS.filter(e => e.id !== 'mixed'), st = eras.reduce((n, e) => n + tmStars(b[e.id] || 0), 0); return st ? `<b>${st}</b> of ${eras.length * 3} stars` : `${eras.length} eras to explore`; }
     if (id === 'courses') { const d = COURSES.filter(courseDone).length; return d ? `<b>${d}</b> of ${COURSES.length} courses finished` : `${COURSES.length} courses to explore`; }
@@ -1389,6 +1393,124 @@
     $('#modeEmpty').innerHTML = homeView.filter === 'fav' && !q ? 'No favourites yet — tap the ☆ on any mode to pin it here.' : homeView.filter === 'new' && !q ? 'You’ve tried every mode. Impressive! 🎉' : 'No modes match your search. <button class="link" id="mfClear" type="button">Show all modes</button>';
     const clr = $('#mfClear'); if (clr) clr.onclick = () => { homeView.q = ''; homeView.filter = 'all'; $('#modeSearch').value = ''; renderModeCards(); };
   }
+
+  // =====================================================================
+  // The living globe on the home screen
+  // =====================================================================
+  const HomeGlobe = {
+    rot: [-10, -22], spin: 0.006, last: 0, raf: 0, visible: true, drag: null, colours: null, levels: new Map(),
+    init() {
+      if (this.ready || !window.WORLD_TOPO) return;
+      this.cv = $('#homeGlobe'); if (!this.cv) return;
+      this.ready = true;
+      // a much lighter coastline than the big map uses — plenty for a globe this size
+      const thinR = (r, tol) => { const out = [r[0]]; for (let i = 1; i < r.length - 1; i++) { const a = out[out.length - 1], b = r[i]; if (Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) > tol) out.push(b); } out.push(r[r.length - 1]); return out.length >= 4 ? out : null; };
+      const land = topojson.merge(WORLD_TOPO, WORLD_TOPO.objects.countries.geometries);
+      land.coordinates = land.coordinates.map(p => {
+        const t = p.map(r => thinR(r, 0.7)).filter(Boolean), ok = t.length && d3.geoArea({ type: 'Polygon', coordinates: t }) < 2 * Math.PI, use = ok ? t : p;
+        return d3.geoArea({ type: 'Polygon', coordinates: use }) < 4e-6 ? null : use;   // drop the tiniest islands
+      }).filter(Boolean);
+      const borders = topojson.mesh(WORLD_TOPO, WORLD_TOPO.objects.countries, (a, b) => a !== b);
+      borders.coordinates = borders.coordinates.map(l => thinR(l, 0.7) || l);
+      this.geo = { land, borders, grat: d3.geoGraticule10() };
+      this.reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // start over the player’s chosen region
+      const start = { Africa: [-20, -5], Asia: [-90, -30], Europe: [-15, -45], 'North America': [95, -40], 'South America': [60, 15], Oceania: [-140, 20] }[settings.region];
+      if (start) this.rot = start;
+      new ResizeObserver(() => this.size()).observe(this.cv);
+      if ('IntersectionObserver' in window) new IntersectionObserver(es => { this.visible = es[0].isIntersecting; this.kick(); }).observe(this.cv);
+      document.addEventListener('visibilitychange', () => this.kick());
+      new MutationObserver(() => { this.colours = null; this.draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      this.cv.addEventListener('pointerdown', e => { this.drag = { x: e.clientX, y: e.clientY, r: [...this.rot], moved: 0 }; this.cv.setPointerCapture(e.pointerId); });
+      this.cv.addEventListener('pointermove', e => {
+        if (!this.drag) return;
+        const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y, k = 120 / this.R;
+        this.drag.moved = Math.max(this.drag.moved, Math.abs(dx) + Math.abs(dy));
+        this.rot = [this.drag.r[0] + dx * k * 0.5, Math.max(-70, Math.min(70, this.drag.r[1] - dy * k * 0.5))];
+        this.draw();
+      });
+      const up = e => { if (!this.drag) return; if (this.drag.moved < 5) this.pick(e); this.drag = null; this.last = 0; this.kick(); };
+      this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', () => { this.drag = null; this.kick(); });
+      this.size();
+      this.refresh();
+      // country shapes come with the map; colour them in once it’s ready
+      MapView.load().then(() => this.refresh()).catch(() => {});
+    },
+    size() {
+      const r = this.cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!r.width) return;
+      this.dpr = dpr; this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr);
+      this.R = r.width / 2 - 4; this.draw();
+    },
+    refresh() {
+      if (!this.ready) return this.init();
+      this.levels = new Map(ACTIVE.map(c => [c, Progress.level(c)]).filter(x => x[1] > 0));
+      // simplified shapes of the countries you’ve played, made once and kept
+      for (const c of this.levels.keys()) if (!c.globeGeo && c.feats.length) c.globeGeo = c.feats.map(f => this.thin(f)).filter(Boolean);
+      this.draw(); this.kick();
+    },
+    thin(f) {
+      const tol = 0.5, ring = r => { const out = [r[0]]; for (let i = 1; i < r.length - 1; i++) { const a = out[out.length - 1], b = r[i]; if (Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) > tol) out.push(b); } out.push(r[r.length - 1]); return out.length >= 4 ? out : null; };
+      const g = f.geometry; if (!g) return null;
+      const polys = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).map(p => { const t = p.map(ring).filter(Boolean); const ok = q => q.length && d3.geoArea({ type: 'Polygon', coordinates: q }) < 2 * Math.PI; return ok(t) ? t : p; });
+      return { type: 'MultiPolygon', coordinates: polys };
+    },
+    kick() {
+      const on = this.ready && this.visible && !document.hidden && !this.reduced && !this.drag && $('#home').classList.contains('active');
+      if (on && !this.raf) this.raf = requestAnimationFrame(t => this.loop(t));
+    },
+    loop(t) {
+      this.raf = 0;
+      if (!(this.visible && !document.hidden && !this.drag && $('#home').classList.contains('active'))) return;
+      if (!this.last || t - this.last > 40) {   // about 25 frames a second is plenty for a slow spin
+        const dt = this.last ? Math.min(100, t - this.last) : 16;
+        this.last = t; this.rot[0] += this.spin * dt; this.draw();
+      }
+      this.raf = requestAnimationFrame(tt => this.loop(tt));
+    },
+    col() {
+      if (this.colours) return this.colours;
+      const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+      const dark = document.documentElement.dataset.theme === 'dark';
+      return (this.colours = { sea: v('--sea') || '#cfe0e6', land: v('--land') || '#efe7d6', border: v('--border') || '#a99d84', accent: v('--accent') || '#e4572e', learn: dark ? 'rgba(255,122,80,.45)' : 'rgba(228,87,46,.38)', night: dark ? 'rgba(0,4,12,.45)' : 'rgba(18,30,60,.22)', glow: dark ? 'rgba(120,180,255,.22)' : 'rgba(110,160,210,.30)', dark });
+    },
+    proj() { return d3.geoOrthographic().rotate([this.rot[0], this.rot[1]]).translate([this.cv.width / 2, this.cv.height / 2]).scale(this.R * this.dpr).clipAngle(90).precision(1.5); },
+    draw() {
+      if (!this.ready || !this.R || !this.geo) return;
+      const ctx = this.cv.getContext('2d'), W = this.cv.width, H = this.cv.height, col = this.col(), p = this.proj(), path = d3.geoPath(p, ctx), R = this.R * this.dpr;
+      ctx.clearRect(0, 0, W, H);
+      // soft atmosphere
+      const g = ctx.createRadialGradient(W / 2, H / 2, R * 0.92, W / 2, H / 2, R * 1.08);
+      g.addColorStop(0, col.glow); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(W / 2, H / 2, R * 1.08, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = col.sea; ctx.fill();
+      ctx.beginPath(); path(this.geo.grat); ctx.strokeStyle = col.dark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; ctx.lineWidth = this.dpr * 0.6; ctx.stroke();
+      ctx.beginPath(); path(this.geo.land); ctx.fillStyle = col.land; ctx.fill();
+      for (const [c, lv] of this.levels) { if (!c.globeGeo) continue; ctx.beginPath(); c.globeGeo.forEach(gg => path(gg)); ctx.fillStyle = lv === 3 ? col.accent : col.learn; ctx.fill(); }
+      ctx.beginPath(); path(this.geo.borders); ctx.strokeStyle = col.border; ctx.globalAlpha = .55; ctx.lineWidth = this.dpr * 0.5; ctx.stroke(); ctx.globalAlpha = 1;
+      // the real day and night, right now
+      const sun = sunNow(), anti = [sun.lon + 180, -sun.lat];
+      ctx.beginPath(); path(d3.geoCircle().center(anti).radius(90).precision(3)()); ctx.fillStyle = col.night; ctx.fill();
+      // a little shading on the edge to make it round
+      const sh = ctx.createRadialGradient(W / 2 - R * .35, H / 2 - R * .35, R * .2, W / 2, H / 2, R);
+      sh.addColorStop(0, 'rgba(255,255,255,.10)'); sh.addColorStop(1, 'rgba(0,0,0,.18)');
+      ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = sh; ctx.fill();
+      ctx.strokeStyle = col.dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.12)'; ctx.lineWidth = this.dpr; ctx.stroke();
+      if (this.mark) { const xy = p(this.mark.ll); if (xy && d3.geoDistance(this.mark.ll, [-this.rot[0], -this.rot[1]]) < Math.PI / 2) { ctx.beginPath(); ctx.arc(xy[0], xy[1], 4 * this.dpr, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2 * this.dpr; ctx.strokeStyle = col.accent; ctx.stroke(); } }
+    },
+    pick(e) {
+      const r = this.cv.getBoundingClientRect(), p = this.proj(), pt = [(e.clientX - r.left) * this.dpr, (e.clientY - r.top) * this.dpr];
+      const ll = p.invert(pt), tip = $('#globeTip');
+      if (!ll || Math.hypot(pt[0] - this.cv.width / 2, pt[1] - this.cv.height / 2) > this.R * this.dpr) { tip.hidden = true; this.mark = null; return; }
+      const c = COUNTRIES.find(x => x.feats.some(f => d3.geoContains(f, ll)));
+      if (!c) { tip.hidden = true; this.mark = null; this.draw(); return; }
+      const lv = Progress.level(c);
+      tip.innerHTML = `<img src="${flagUrl(c)}" alt="">${esc(c.n)} <small>${lv === 3 ? 'mastered ✓' : lv ? 'learning' : 'not played yet'}</small>`;
+      tip.hidden = false; this.mark = { ll: c.ll || ll };
+      clearTimeout(this.tipT); this.tipT = setTimeout(() => { tip.hidden = true; this.mark = null; this.draw(); }, 2600);
+      this.draw();
+    }
+  };
   function homeShowAll() { homeView.q = ''; homeView.filter = 'all'; const i = $('#modeSearch'); if (i) i.value = ''; renderModeCards(); }
   // ---------- “Your world”: every collection in one place ----------
   function worldTiles() {
@@ -1414,9 +1536,8 @@
   }
   function renderWorld() {
     const tiles = worldTiles(), pct = Math.round(tiles.reduce((n, t) => n + Math.min(1, t[3] / t[4]), 0) / tiles.length * 100);
-    const R = 30, C = 2 * Math.PI * R;
-    $('#worldRing').innerHTML = `<svg viewBox="0 0 72 72" aria-hidden="true"><circle class="wr-track" cx="36" cy="36" r="${R}"/><circle class="wr-fill" cx="36" cy="36" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg>
-      <span class="wr-pct"><b>${pct}%</b><small>world explorer</small></span>`;
+    $('#worldRing').innerHTML = `<b>${pct}%</b> world explorer`;
+    HomeGlobe.refresh();
     $('#worldSub').textContent = `${pct}% of everything collected`;
     $('#worldTiles').innerHTML = tiles.map(([k, ic, label, n, of, go]) => { const f = Math.min(1, n / of);
       return `<button class="wp-tile ${f >= 1 ? 'full' : ''}" data-go="${go}" type="button"><span class="wp-ic">${ic}</span><span class="wp-txt"><b>${n}<small> / ${of}</small></b><small>${label}</small></span><span class="wp-bar"><i style="width:${(f * 100).toFixed(1)}%"></i></span></button>`; }).join('');
@@ -1825,6 +1946,7 @@
     if (mode === 'courses') return showCourses();
     if (mode === 'timemachine') return showTimeHome();
     if (mode === 'cotd') return showCotd();
+    if (mode === 'room') return showRoom();
     if (mode === 'symbols') return showSymbols();
     if (mode === 'ready') return showReady();
     if (mode === 'festivals') return showFestivals();
@@ -5626,6 +5748,121 @@
     if ($('#cdFact') && !$('#cdFact').hidden && ev.key === 'Enter') { ev.preventDefault(); $('#cdNext').click(); return; }
     const n = +ev.key; if (n >= 1 && n <= 4 && $('#cdFact') && $('#cdFact').hidden) { const b = $$('#cdQ .mini-opt')[n - 1]; if (b) b.click(); }
   });
+
+  // =====================================================================
+  // Explorer’s Room — every collection as a real object in one room
+  // =====================================================================
+  function roomData() {
+    const mastered = ACTIVE.filter(c => Progress.level(c) === 3);
+    const book = store.get('wk:book', []).map(n => DISHES.find(d => d.n === n)).filter(Boolean);
+    const fest = store.get('fe:stamps', []).map(n => FESTIVALS.find(f => f.n === n)).filter(Boolean);
+    const syms = store.get('ns:album', []).map(k => SYMBOLS.find(x => nsKey(x) === k)).filter(Boolean);
+    const stick = store.get('rt:stickers', []).map(a => BY_A2.get(a)).filter(Boolean);
+    const vyb = store.get('vy:best', {}), tmb = store.get('tm:best', {}), tmEras = TM_ERAS.filter(e => e.id !== 'mixed');
+    let cards = 0, cardsAll = 0; try { cards = tcOwned().length; cardsAll = tcAll().length; } catch (e) { /* fine */ }
+    return { mastered, book, fest, syms, stick, vyb, tmStars: tmEras.reduce((n, e) => n + tmStars(tmb[e.id] || 0), 0), tmMax: tmEras.length * 3,
+      stamps: stampCount(), ach: Object.keys(Achievements.got).length, cards, cardsAll, streak: cotdStreak(), visited: new Set(Object.values(store.get('cotd:log', {})).map(x => x.a2)).size };
+  }
+  const ROOM_INFO = {
+    window: ['🪟', 'The window', null, null],
+    flags: ['🖼️', 'Flags of mastered countries', 'mode:progress', 'Every country you master gets a framed flag on the wall. Master a country by getting it right three times in a row.'],
+    board: ['📌', 'Festival stamps', 'mode:festivals', 'Festival stamps from Festivals of the World, pinned to your corkboard.'],
+    bottles: ['⛵', 'Ships in bottles', 'mode:voyages', 'One ship for every Explorer Voyage you’ve sailed.'],
+    shelf: ['📚', 'Your cookbook', 'mode:kitchen', 'Every dish you’ve served right in World Kitchen, on the shelves.'],
+    cabinet: ['🦅', 'Symbol cabinet', 'mode:symbols', 'Your National Symbols album, as little figures in a glass cabinet.'],
+    suitcase: ['🧳', 'Your suitcase', 'mode:ready', 'Travel stickers from perfectly packed trips in Ready to Travel.'],
+    globe: ['🌍', 'Desk globe', 'home:foryou', 'Your overall world explorer score — everything you’ve collected, together.'],
+    passport: ['🛂', 'Passport', 'mode:passport', 'A stamp for every country you’ve mastered.'],
+    cards: ['🃏', 'Country cards', 'mode:trumps', 'Your deck of Country Cards.'],
+    trophy: ['🏆', 'Trophies', 'profile:ach', 'Your achievements.'],
+    hourglass: ['⏳', 'Time Machine hourglass', 'mode:timemachine', 'Stars earned across the eras of Time Machine.'],
+    calendar: ['📅', 'Country of the Day calendar', 'mode:cotd', 'Your daily streak and the countries you’ve visited.']
+  };
+  function showRoom() {
+    stopTimers(); game = null;
+    showScreen('room');
+    const d = roomData(), h = new Date().getHours(), sky = h >= 7 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : h >= 5 && h < 7 ? 'dusk' : 'night';
+    const tiles = worldTiles(), pct = Math.round(tiles.reduce((n, t) => n + Math.min(1, t[3] / t[4]), 0) / tiles.length * 100);
+    const E = (x, y, e, size = 30, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" ${extra}>${e}</text>`;
+    // flags on the wall: 6 × 3 frames
+    const fx0 = 690, fy0 = 64, fw = 66, fh = 46, gx = 10, gy = 16;
+    let flags = '';
+    for (let i = 0; i < 18; i++) {
+      const col = i % 6, row = Math.floor(i / 6), x = fx0 + col * (fw + gx), y = fy0 + row * (fh + gy), c = d.mastered[i];
+      flags += `<rect class="rm-frame ${c ? '' : 'empty'}" x="${x - 4}" y="${y - 4}" width="${fw + 8}" height="${fh + 8}" rx="3"/>` + (c ? `<image href="${flagUrl(c)}" x="${x}" y="${y}" width="${fw}" height="${fh}" preserveAspectRatio="xMidYMid slice"><title>${esc(c.n)}</title></image>` : '');
+    }
+    const moreFlags = d.mastered.length > 18 ? `<text class="rm-more" x="1150" y="262" text-anchor="end">+${d.mastered.length - 18} more</text>` : '';
+    // corkboard with festival stamps
+    let board = '';
+    d.fest.slice(0, 12).forEach((f, i) => { const x = 372 + (i % 4) * 68, y = 110 + Math.floor(i / 4) * 54, r = ((i * 37) % 13) - 6;
+      board += `<g transform="rotate(${r} ${x} ${y})"><rect class="rm-stamp" x="${x - 24}" y="${y - 20}" width="48" height="40" rx="4"/>${E(x, y + 1, f.e, 22)}</g><circle class="rm-pin" cx="${x}" cy="${y - 20}" r="3.5"/>`; });
+    if (!d.fest.length) board = `<text class="rm-hint" x="490" y="168" text-anchor="middle">Festival stamps go here</text>`;
+    // ships in bottles
+    let bottles = '';
+    VOYAGES.forEach((v, i) => { const x = 372 + i * 40, got = d.vyb[v.id] != null;
+      bottles += `<g class="rm-bottle ${got ? 'got' : ''}"><title>${esc(v.who)}${got ? '' : ' — not sailed yet'}</title><rect x="${x - 13}" y="282" width="26" height="40" rx="9"/><rect x="${x - 5}" y="270" width="10" height="14" rx="2"/><rect class="rm-cork" x="${x - 5}" y="264" width="10" height="7" rx="2"/>${got ? E(x, 304, '⛵', 18) : ''}</g>`; });
+    // bookshelf with dishes
+    let shelf = '';
+    [372, 452, 532].forEach((y, row) => { d.book.slice(row * 6, row * 6 + 6).forEach((x, i) => { shelf += E(78 + i * 38, y - 22, x.e, 26, `class="rm-item"`); }); });
+    if (!d.book.length) shelf = `<text class="rm-hint light" x="175" y="430" text-anchor="middle">Dishes go here</text>`;
+    // cabinet with symbols
+    let cab = '';
+    [400, 480, 560].forEach((y, row) => { d.syms.slice(row * 4, row * 4 + 4).forEach((x, i) => { cab += E(1042 + i * 34, y - 20, x.e, 24, `class="rm-item"`); }); });
+    if (!d.syms.length) cab = `<text class="rm-hint" x="1090" y="470" text-anchor="middle">Symbols</text>`;
+    // suitcase stickers
+    let stick = '';
+    d.stick.slice(0, 8).forEach((c, i) => { const x = 878 + (i % 4) * 27, y = 600 + Math.floor(i / 4) * 30;
+      stick += `<clipPath id="rmst${i}"><circle cx="${x}" cy="${y}" r="11"/></clipPath><circle class="rm-sticker" cx="${x}" cy="${y}" r="13"/><image href="${flagUrl(c)}" x="${x - 16}" y="${y - 11}" width="32" height="22" preserveAspectRatio="xMidYMid slice" clip-path="url(#rmst${i})"/>`; });
+    const skyEls = sky === 'day' ? `<circle cx="250" cy="110" r="20" fill="#ffd34d"/><ellipse cx="140" cy="125" rx="34" ry="11" fill="#fff" opacity=".9"/><ellipse cx="165" cy="117" rx="22" ry="10" fill="#fff" opacity=".9"/>`
+      : sky === 'dusk' ? `<circle cx="210" cy="215" r="26" fill="#ffb347"/>`
+      : `<circle cx="240" cy="110" r="15" fill="#f4f1dc"/><circle cx="246" cy="105" r="13" class="rm-sky-night"/>${[[110, 100], [150, 140], [200, 90], [270, 170], [120, 190], [180, 200]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/>`).join('')}`;
+    const svg = `<svg class="rm-svg sky-${sky}" viewBox="0 0 1200 720" role="img" aria-label="Your Explorer’s Room">
+      <defs><linearGradient id="rmSky" x1="0" y1="0" x2="0" y2="1">${sky === 'day' ? '<stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#cfe9ff"/>' : sky === 'dusk' ? '<stop offset="0" stop-color="#5a4b8f"/><stop offset=".6" stop-color="#f08a5d"/><stop offset="1" stop-color="#ffd08a"/>' : '<stop offset="0" stop-color="#0b1638"/><stop offset="1" stop-color="#26346b"/>'}</linearGradient>
+        <radialGradient id="rmGlobe" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#bfe3f3"/><stop offset="1" stop-color="#4f93b7"/></radialGradient>
+        <pattern id="rmPlanks" width="160" height="40" patternUnits="userSpaceOnUse"><rect width="160" height="40" class="rm-floor"/><path d="M0 39.5H160M80 0V40" class="rm-plankline"/></pattern></defs>
+      <rect class="rm-wall" width="1200" height="530"/>
+      <rect y="530" width="1200" height="190" fill="url(#rmPlanks)"/>
+      <rect class="rm-base" y="522" width="1200" height="10"/>
+      <ellipse class="rm-rug" cx="610" cy="672" rx="330" ry="40"/>
+      <g class="rm-obj" data-room="window"><rect class="rm-wood" x="62" y="62" width="246" height="206" rx="6"/><rect x="74" y="74" width="222" height="182" fill="url(#rmSky)"/>${skyEls}
+        <path d="M74 230 Q140 196 200 222 T296 214 V256 H74Z" class="rm-hill"/><rect class="rm-wood" x="181" y="74" width="8" height="182"/><rect class="rm-wood" x="74" y="161" width="222" height="8"/><rect class="rm-sill" x="54" y="266" width="262" height="12" rx="3"/></g>
+      <g class="rm-obj" data-room="board"><rect class="rm-wood" x="336" y="62" width="308" height="196" rx="6"/><rect class="rm-cork-bg" x="346" y="72" width="288" height="176" rx="3"/>${board}</g>
+      <g class="rm-obj" data-room="bottles"><rect class="rm-wood" x="340" y="322" width="300" height="10" rx="2"/>${bottles}</g>
+      <g class="rm-obj" data-room="flags">${flags}${moreFlags}</g>
+      <g class="rm-obj" data-room="shelf"><rect class="rm-wood dark" x="50" y="300" width="250" height="372" rx="6"/><rect class="rm-inner" x="62" y="312" width="226" height="348"/>${[372, 452, 532, 612].map(y => `<rect class="rm-wood" x="62" y="${y}" width="226" height="9"/>`).join('')}${shelf}
+        ${[[80, 612], [98, 612], [114, 612], [222, 612], [240, 612]].map(([x], i) => `<rect class="rm-book b${i % 4}" x="${x}" y="566" width="${14 + (i % 2) * 4}" height="46" rx="2"/>`).join('')}</g>
+      <g class="rm-obj" data-room="cabinet"><rect class="rm-wood dark" x="1010" y="330" width="160" height="342" rx="6"/><rect class="rm-glass" x="1022" y="342" width="136" height="318"/>${[400, 480, 560, 640].map(y => `<rect class="rm-wood" x="1022" y="${y}" width="136" height="6"/>`).join('')}${cab}</g>
+      <rect class="rm-wood" x="370" y="528" width="480" height="16" rx="4"/><rect class="rm-wood dark" x="390" y="544" width="16" height="128"/><rect class="rm-wood dark" x="814" y="544" width="16" height="128"/><rect class="rm-wood dark" x="660" y="544" width="150" height="70" rx="4"/>
+      <g class="rm-obj" data-room="globe"><rect class="rm-metal" x="420" y="516" width="44" height="12" rx="3"/><rect class="rm-metal" x="438" y="486" width="8" height="32"/><circle cx="442" cy="470" r="34" fill="url(#rmGlobe)"/><path d="M420 452q12 8 8 20t10 14M454 446q-6 14 6 22t4 20" class="rm-globe-land"/><circle cx="442" cy="470" r="34" class="rm-globe-ring"/>
+        <rect class="rm-label" x="414" y="396" width="56" height="22" rx="11"/><text class="rm-label-t" x="442" y="407" text-anchor="middle" dominant-baseline="central">${pct}%</text></g>
+      <g class="rm-obj" data-room="passport"><rect x="494" y="500" width="42" height="28" rx="3" class="rm-passport" transform="rotate(-8 515 514)"/><text x="515" y="514" font-size="14" text-anchor="middle" dominant-baseline="central" transform="rotate(-8 515 514)">🛂</text><text class="rm-count" x="515" y="490" text-anchor="middle">${d.stamps}</text></g>
+      <g class="rm-obj" data-room="cards">${[0, 1, 2].map(i => `<rect class="rm-card" x="${560 + i * 3}" y="${496 - i * 3}" width="30" height="32" rx="3"/>`).join('')}<text x="580" y="505" font-size="14" text-anchor="middle" dominant-baseline="central">🃏</text><text class="rm-count" x="580" y="478" text-anchor="middle">${d.cards}</text></g>
+      <g class="rm-obj" data-room="trophy">${E(640, 500, '🏆', 40)}<text class="rm-count" x="640" y="466" text-anchor="middle">${d.ach}</text></g>
+      <g class="rm-obj" data-room="hourglass">${E(700, 502, '⏳', 34)}<text class="rm-count" x="700" y="470" text-anchor="middle">${d.tmStars}★</text></g>
+      <g class="rm-obj" data-room="calendar"><rect class="rm-calendar" x="742" y="476" width="62" height="52" rx="5"/><rect x="742" y="476" width="62" height="14" rx="5" class="rm-cal-top"/><text class="rm-cal-n" x="773" y="511" text-anchor="middle" dominant-baseline="central">${d.streak}</text><text class="rm-count" x="773" y="466" text-anchor="middle">🔥 streak</text></g>
+      <g class="rm-obj" data-room="suitcase"><rect class="rm-handle" x="908" y="546" width="44" height="18" rx="7"/><rect class="rm-case" x="858" y="560" width="144" height="102" rx="12"/><rect class="rm-case-band" x="858" y="574" width="144" height="6"/>${stick || '<text class="rm-hint light" x="930" y="616" text-anchor="middle">Stickers</text>'}</g>
+    </svg>`;
+    $('#roomStage').innerHTML = svg;
+    $('#roomInfo').innerHTML = `<p class="muted">Tap anything in the room to see what it is and how to fill it up.<span class="rm-swipe"> Swipe sideways to look around.</span></p>`;
+    $$('#roomStage [data-room]').forEach(g => g.addEventListener('click', () => roomPick(g.dataset.room, d, sky, pct)));
+    // on phones the room is wider than the screen — start in the middle
+    const st = $('#roomStage'); requestAnimationFrame(() => { st.scrollLeft = (st.scrollWidth - st.clientWidth) / 2; });
+  }
+  function roomPick(k, d, sky, pct) {
+    $$('#roomStage [data-room]').forEach(g => g.classList.toggle('sel', g.dataset.room === k));
+    const [ic, title, go, text] = ROOM_INFO[k];
+    const count = {
+      window: `${sky === 'day' ? 'It’s daytime' : sky === 'dusk' ? 'The sun is low' : 'It’s night'} where you are`,
+      flags: `${d.mastered.length} of ${ACTIVE.length} countries mastered`, board: `${d.fest.length} of ${FESTIVALS.length} festival stamps`, bottles: `${Object.keys(d.vyb).length} of ${VOYAGES.length} voyages sailed`,
+      shelf: `${d.book.length} of ${DISHES.length} dishes`, cabinet: `${d.syms.length} of ${SYMBOLS.length} symbols`, suitcase: `${d.stick.length} travel stickers`, globe: `${pct}% world explorer`,
+      passport: `${d.stamps} passport stamps`, cards: `${d.cards}${d.cardsAll ? ` of ${d.cardsAll}` : ''} country cards`, trophy: `${d.ach} of ${ACHIEVEMENTS.length} achievements`,
+      hourglass: `${d.tmStars} of ${d.tmMax} stars`, calendar: `${d.streak} day streak · ${d.visited} countries visited`
+    }[k];
+    const body = k === 'window' ? 'The view out of the window follows your real time of day — come back in the evening and see.' : text;
+    $('#roomInfo').innerHTML = `<div class="rm-info"><span class="rm-info-ic">${ic}</span><div><b>${title}</b><p class="rm-info-count">${count}</p><p>${body}</p></div>${go ? `<button class="btn primary small" id="roomGo">Go there →</button>` : ''}</div>`;
+    if (go) $('#roomGo').onclick = () => { if (go.startsWith('mode:')) { const id = go.slice(5); if (SETUP[id]) openSetup(id); else startGame(id); } else goTo(go); };
+  }
+  $('#roomBack').onclick = () => goHome();
 
   // =====================================================================
   // Time Machine — countries and names from the past

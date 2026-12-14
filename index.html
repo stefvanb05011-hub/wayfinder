@@ -54,14 +54,19 @@
           <h1>Know the world, <em>one country at a time.</em></h1>
           <p class="lede" id="lede"></p>
         </div>
-        <button class="world-ring" id="worldRing" type="button" aria-label="Your world progress"></button>
+        <div class="home-globe" id="homeGlobeWrap">
+          <canvas id="homeGlobe" aria-label="A spinning globe showing your progress. Drag to turn it, tap a country to see its name."></canvas>
+          <p class="globe-tip" id="globeTip" hidden></p>
+          <button class="globe-badge" id="worldRing" type="button" aria-label="Your world progress"></button>
+          <p class="globe-legend"><i class="lg-m"></i>Mastered <i class="lg-l"></i>Learning <i class="lg-n"></i>Not yet</p>
+        </div>
       </div>
 
       <div id="dailyCard"></div>
       <div class="for-you" id="forYou" hidden></div>
 
       <section class="world-panel" id="worldPanel" aria-labelledby="worldTitle">
-        <div class="wp-head"><h3 class="group-title" id="worldTitle">Your world</h3><small class="muted" id="worldSub"></small></div>
+        <div class="wp-head"><h3 class="group-title" id="worldTitle">Your world</h3><small class="muted" id="worldSub"></small><button class="wp-room" data-mode="room" type="button">🏠 Visit your Explorer’s Room →</button></div>
         <div class="wp-tiles" id="worldTiles"></div>
       </section>
 
@@ -389,6 +394,16 @@
         <div class="cd-head-side"><span class="cd-streak" id="cdStreak"></span><button class="btn ghost small" id="cdQuit">Home</button></div>
       </div>
       <div id="cdBody"></div>
+    </section>
+
+    <!-- EXPLORER'S ROOM -->
+    <section id="room" class="screen">
+      <div class="cq-head">
+        <div><p class="eyebrow">Explorer’s Room</p><h2 class="r-title">Your room</h2></div>
+        <button class="btn ghost small" id="roomBack">Home</button>
+      </div>
+      <div class="room-stage" id="roomStage"></div>
+      <div class="room-info card" id="roomInfo"></div>
     </section>
 
     <!-- TIME MACHINE -->
