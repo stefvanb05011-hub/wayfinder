@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '3.4.0';
+  const APP_VERSION = '3.5.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -182,6 +182,14 @@
     ['glacier', 'Glacier', { lv: 13 }, '#138a9e', '#0d6677', '#4fd3e0', '#8ae4ec'],
     ['royal', 'Royal gold', { lv: 18 }, '#b8860b', '#8a6408', '#e6b93a', '#f0d070']
   ];
+  // id, name, requirement, preview: paper, card, accent, sea
+  const THEMES = [
+    ['classic', 'Wayfinder', null, '#f4efe4', '#fbf8f1', '#e4572e', '#cfe0e6'],
+    ['vintage', 'Vintage atlas', { lv: 3 }, '#e9d8b2', '#f3e6c4', '#9c3d1f', '#c8c0a0'],
+    ['ocean', 'Deep ocean', { lv: 5 }, '#e6f2f5', '#f6fbfc', '#0f8fa6', '#b9e0ea'],
+    ['pastel', 'Pastel', { lv: 7 }, '#fdf4fa', '#fffafe', '#e86fa2', '#d4ecfa'],
+    ['neon', 'Neon night', { lv: 10 }, '#0b0b16', '#15152b', '#ff2bd6', '#0a0a22']
+  ];
   const CONFETTI_STYLES = [
     ['classic', 'Paper confetti', null],
     ['stars', 'Stars', { lv: 3 }],
@@ -246,7 +254,7 @@
   // Settings, sound, theme, confetti
   // =====================================================================
   const settings = Object.assign(
-    { region: 'All', length: 10, difficulty: 'normal', timer: 0, muted: false, excluded: [], mapStyle: 'classic', accent: 'classic', confetti: 'classic', cover: 'navy', stampStyle: 'classic', avatar: 'globe',
+    { region: 'All', length: 10, difficulty: 'normal', timer: 0, muted: false, excluded: [], mapStyle: 'classic', skin: 'classic', seasons: 'auto', accent: 'classic', confetti: 'classic', cover: 'navy', stampStyle: 'classic', avatar: 'globe',
       outlineOpts: { reveal: true, hard: false, typed: false }, puzzleOpts: { region: 'Europe', size: 'all', borders: 1 }, conquestOpts: { map: 'Europe', bots: 'general', rounds: 20 }, hiloOpts: { stat: 'classic', lives: 1 }, theme: document.documentElement.dataset.theme || 'light' },
     store.get('settings', {})
   );
@@ -266,11 +274,14 @@
   };
   function applyTheme() {
     document.documentElement.dataset.theme = settings.theme;
+    let sk = 'classic';
+    try { sk = chosen('theme')[0]; } catch (e) { sk = settings.skin || 'classic'; }   // progress isn't loaded on the very first paint
+    document.documentElement.dataset.skin = sk;
     $('#themeBtn').innerHTML = settings.theme === 'dark' ? ICON.sun : ICON.moon;
     $('#themeBtn').title = settings.theme === 'dark' ? 'Light mode' : 'Dark mode';
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.content = settings.theme === 'dark' ? '#111a24' : '#f4efe4';
     applyAccent();
+    if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || (settings.theme === 'dark' ? '#111a24' : '#f4efe4');
   }
   function applyAccent() {
     const root = document.documentElement.style;
@@ -1211,6 +1222,7 @@
     document.body.classList.toggle('in-game', hud);
     $('#topBack').hidden = id === 'home';
     if (id === 'home') requestAnimationFrame(() => { HomeGlobe.size && HomeGlobe.ready && HomeGlobe.size(); HomeGlobe.kick(); });
+    Seasons.kick();
     window.scrollTo({ top: 0 });
   }
   function setPanel(which) {
@@ -1350,6 +1362,7 @@
 
     renderForYou();
     renderWorld();
+    if (!Seasons.inited) { Seasons.inited = true; Seasons.apply(); }
     // the quiz settings, folded into one line
     const lenTxt = settings.length === 'all' ? 'all questions' : `${settings.length} questions`;
     $('#qsSum').textContent = `${settings.region === 'All' ? 'All regions' : settings.region} · ${lenTxt} · ${settings.difficulty[0].toUpperCase() + settings.difficulty.slice(1)} · ${settings.timer ? `${settings.timer}s timer` : 'no timer'}`;
@@ -1394,10 +1407,78 @@
     const clr = $('#mfClear'); if (clr) clr.onclick = () => { homeView.q = ''; homeView.filter = 'all'; $('#modeSearch').value = ''; renderModeCards(); };
   }
 
+
+  // =====================================================================
+  // Seasons — snow, blossom, sunshine or falling leaves
+  // =====================================================================
+  const SEASON_NAMES = { winter: 'winter', spring: 'spring', summer: 'summer', autumn: 'autumn' };
+  const Seasons = {
+    parts: [], raf: 0, last: 0,
+    real() { const m = new Date().getMonth(); return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; },
+    now() { return settings.seasons === 'off' ? null : settings.seasons === 'auto' || !settings.seasons ? this.real() : settings.seasons; },
+    apply() {
+      const s = this.now();
+      document.documentElement.dataset.season = s || 'none';
+      if (window.HomeGlobe && HomeGlobe.ready) HomeGlobe.draw();
+      if ($('#room') && $('#room').classList.contains('active')) showRoom();
+      this.parts = []; this.started = false; this.kick();
+    },
+    canvas() {
+      if (this.cv) return this.cv;
+      this.cv = document.createElement('canvas'); this.cv.id = 'seasonFx'; this.cv.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(this.cv);
+      const fit = () => { const d = Math.min(2, devicePixelRatio || 1); this.dpr = d; this.cv.width = innerWidth * d; this.cv.height = innerHeight * d; };
+      fit(); addEventListener('resize', fit);
+      document.addEventListener('visibilitychange', () => this.kick());
+      return this.cv;
+    },
+    active() {
+      const id = ($('.screen.active') || {}).id;
+      return this.now() && !document.hidden && (id === 'home' || id === 'room') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    },
+    kick() {
+      const cv = this.canvas(), on = this.active();
+      cv.hidden = !on;
+      if (on && !this.raf) { this.last = 0; this.raf = requestAnimationFrame(t => this.loop(t)); }
+    },
+    spawn(fresh) {
+      const s = this.now(), W = this.cv.width, H = this.cv.height, d = this.dpr, r = Math.random;
+      const p = { x: r() * W, y: fresh ? r() * H : -20 * d, a: r() * Math.PI * 2, va: (r() - .5) * .04, sway: r() * Math.PI * 2 };
+      if (s === 'winter') Object.assign(p, { size: (1.2 + r() * 2.6) * d, vy: (.35 + r() * .6) * d, vx: (r() - .5) * .3 * d });
+      if (s === 'spring') Object.assign(p, { size: (3 + r() * 3) * d, vy: (.4 + r() * .5) * d, vx: (.2 + r() * .5) * d, hue: r() < .5 ? '#f6b6cf' : '#fbd3e2' });
+      if (s === 'autumn') Object.assign(p, { size: (5 + r() * 4) * d, vy: (.5 + r() * .7) * d, vx: (r() - .3) * .6 * d, hue: ['#d9822b', '#c8552b', '#e3a33a', '#a8461f'][Math.floor(r() * 4)] });
+      if (s === 'summer') Object.assign(p, { y: fresh ? r() * H : H + 10 * d, size: (1.5 + r() * 2) * d, vy: -(.15 + r() * .3) * d, vx: (r() - .5) * .2 * d, life: 0 });
+      return p;
+    },
+    loop(t) {
+      this.raf = 0;
+      if (!this.active()) { this.cv.hidden = true; return; }
+      this.raf = requestAnimationFrame(tt => this.loop(tt));
+      if (this.last && t - this.last < 33) return;   // ~30 fps is plenty for falling snow
+      this.last = t;
+      const s = this.now(), ctx = this.cv.getContext('2d'), W = this.cv.width, H = this.cv.height;
+      const want = Math.round(Math.min(46, W * H / (this.dpr * this.dpr) / 26000)) * (s === 'summer' ? 0.6 : 1);
+      while (this.parts.length < want) this.parts.push(this.spawn(this.parts.length < want * .8 && !this.started));
+      this.started = true;
+      ctx.clearRect(0, 0, W, H);
+      const dark = document.documentElement.dataset.theme === 'dark';
+      this.parts.forEach((p, i) => {
+        p.sway += .02; p.a += p.va;
+        p.x += p.vx + Math.sin(p.sway) * .35 * this.dpr; p.y += p.vy;
+        if (p.y > H + 30 * this.dpr || p.y < -40 * this.dpr || p.x < -40 * this.dpr || p.x > W + 40 * this.dpr) { this.parts[i] = this.spawn(false); return; }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+        if (s === 'winter') { ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fillStyle = dark ? 'rgba(255,255,255,.75)' : '#fff'; ctx.shadowColor = dark ? 'rgba(120,150,190,.55)' : 'rgba(70,100,140,.75)'; ctx.shadowBlur = 4 * this.dpr; ctx.fill(); }
+        else if (s === 'spring') { ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * .6, 0, 0, Math.PI * 2); ctx.fillStyle = p.hue; ctx.globalAlpha = .85; ctx.fill(); }
+        else if (s === 'autumn') { ctx.beginPath(); ctx.moveTo(0, -p.size); ctx.quadraticCurveTo(p.size, 0, 0, p.size); ctx.quadraticCurveTo(-p.size, 0, 0, -p.size); ctx.fillStyle = p.hue; ctx.globalAlpha = .85; ctx.fill(); ctx.strokeStyle = 'rgba(90,40,10,.35)'; ctx.lineWidth = this.dpr * .8; ctx.beginPath(); ctx.moveTo(0, -p.size); ctx.lineTo(0, p.size); ctx.stroke(); }
+        else { p.life += .02; ctx.globalAlpha = .35 + Math.sin(p.life * 3) * .3; ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fillStyle = dark ? '#ffe27a' : '#f2b134'; ctx.shadowColor = '#ffd34d'; ctx.shadowBlur = 8 * this.dpr; ctx.fill(); }
+        ctx.restore();
+      });
+    }
+  };
   // =====================================================================
   // The living globe on the home screen
   // =====================================================================
-  const HomeGlobe = {
+  const HomeGlobe = window.HomeGlobe = {
     rot: [-10, -22], spin: 0.006, last: 0, raf: 0, visible: true, drag: null, colours: null, levels: new Map(),
     init() {
       if (this.ready || !window.WORLD_TOPO) return;
@@ -1420,7 +1501,7 @@
       new ResizeObserver(() => this.size()).observe(this.cv);
       if ('IntersectionObserver' in window) new IntersectionObserver(es => { this.visible = es[0].isIntersecting; this.kick(); }).observe(this.cv);
       document.addEventListener('visibilitychange', () => this.kick());
-      new MutationObserver(() => { this.colours = null; this.draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      new MutationObserver(() => { this.colours = null; this.draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
       this.cv.addEventListener('pointerdown', e => { this.drag = { x: e.clientX, y: e.clientY, r: [...this.rot], moved: 0 }; this.cv.setPointerCapture(e.pointerId); });
       this.cv.addEventListener('pointermove', e => {
         if (!this.drag) return;
@@ -1488,6 +1569,8 @@
       ctx.beginPath(); path(this.geo.land); ctx.fillStyle = col.land; ctx.fill();
       for (const [c, lv] of this.levels) { if (!c.globeGeo) continue; ctx.beginPath(); c.globeGeo.forEach(gg => path(gg)); ctx.fillStyle = lv === 3 ? col.accent : col.learn; ctx.fill(); }
       ctx.beginPath(); path(this.geo.borders); ctx.strokeStyle = col.border; ctx.globalAlpha = .55; ctx.lineWidth = this.dpr * 0.5; ctx.stroke(); ctx.globalAlpha = 1;
+      // a snowy north in winter
+      if (Seasons.now() === 'winter') { ctx.beginPath(); path(d3.geoCircle().center([0, 90]).radius(28).precision(4)()); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill(); }
       // the real day and night, right now
       const sun = sunNow(), anti = [sun.lon + 180, -sun.lat];
       ctx.beginPath(); path(d3.geoCircle().center(anti).radius(90).precision(3)()); ctx.fillStyle = col.night; ctx.fill();
@@ -5778,6 +5861,14 @@
     hourglass: ['⏳', 'Time Machine hourglass', 'mode:timemachine', 'Stars earned across the eras of Time Machine.'],
     calendar: ['📅', 'Country of the Day calendar', 'mode:cotd', 'Your daily streak and the countries you’ve visited.']
   };
+  function roomSeason() {
+    const s = Seasons.now() || 'summer';
+    const tree = (x, y, c) => `<rect x="${x - 2}" y="${y}" width="4" height="16" fill="#6b4a2f"/><circle cx="${x}" cy="${y - 4}" r="13" fill="${c}"/>`;
+    if (s === 'winter') return `<path d="M74 230 Q140 196 200 222 T296 214 V256 H74Z" fill="#f4f8fc"/>${tree(110, 214, '#e9f0f6')}${tree(258, 206, '#e9f0f6')}${[[95, 90], [130, 150], [170, 110], [215, 190], [250, 140], [280, 95], [150, 200]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#fff"/>`).join('')}`;
+    if (s === 'spring') return `${tree(110, 214, '#f6b6cf')}${tree(258, 206, '#f9c9dc')}`;
+    if (s === 'autumn') return `${tree(110, 214, '#d9822b')}${tree(258, 206, '#c8552b')}`;
+    return `${tree(110, 214, '#4f8f4a')}${tree(258, 206, '#5a9a52')}`;
+  }
   function showRoom() {
     stopTimers(); game = null;
     showScreen('room');
@@ -5825,7 +5916,7 @@
       <rect class="rm-base" y="522" width="1200" height="10"/>
       <ellipse class="rm-rug" cx="610" cy="672" rx="330" ry="40"/>
       <g class="rm-obj" data-room="window"><rect class="rm-wood" x="62" y="62" width="246" height="206" rx="6"/><rect x="74" y="74" width="222" height="182" fill="url(#rmSky)"/>${skyEls}
-        <path d="M74 230 Q140 196 200 222 T296 214 V256 H74Z" class="rm-hill"/><rect class="rm-wood" x="181" y="74" width="8" height="182"/><rect class="rm-wood" x="74" y="161" width="222" height="8"/><rect class="rm-sill" x="54" y="266" width="262" height="12" rx="3"/></g>
+        <path d="M74 230 Q140 196 200 222 T296 214 V256 H74Z" class="rm-hill"/>${roomSeason()}<rect class="rm-wood" x="181" y="74" width="8" height="182"/><rect class="rm-wood" x="74" y="161" width="222" height="8"/><rect class="rm-sill" x="54" y="266" width="262" height="12" rx="3"/></g>
       <g class="rm-obj" data-room="board"><rect class="rm-wood" x="336" y="62" width="308" height="196" rx="6"/><rect class="rm-cork-bg" x="346" y="72" width="288" height="176" rx="3"/>${board}</g>
       <g class="rm-obj" data-room="bottles"><rect class="rm-wood" x="340" y="322" width="300" height="10" rx="2"/>${bottles}</g>
       <g class="rm-obj" data-room="flags">${flags}${moreFlags}</g>
@@ -7754,6 +7845,7 @@
   };
   const UNLOCK_KINDS = [
     ['avatar', 'Avatar', AVATARS, 'avatar'],
+    ['theme', 'Game theme', THEMES, 'skin'],
     ['accent', 'App colour', ACCENTS, 'accent'],
     ['confetti', 'Confetti', CONFETTI_STYLES, 'confetti'],
     ['map', 'Map style', MAP_STYLES, 'mapStyle'],
@@ -7809,8 +7901,10 @@
   // =====================================================================
   // Achievements & level page
   // =====================================================================
+  const themeSwatch = it => `<span class="cp-theme" style="--t1:${it[3]};--t2:${it[4]};--t3:${it[5]};--t4:${it[6]}"><i></i><i></i><i></i></span>`;
   function previewOf(kind, it) {
     if (kind === 'avatar') return `<span class="cp-ava"><svg viewBox="0 0 24 24">${it[3]}</svg></span>`;
+    if (kind === 'theme') return themeSwatch(it);
     if (kind === 'accent') return `<span class="cp-dot" style="--a:${settings.theme === 'dark' ? it[5] : it[3]}"></span>`;
     if (kind === 'map') return `<span class="style-swatch" style="--s1:${it[3]};--s2:${it[4]}"></span>`;
     if (kind === 'cover') return `<span class="cp-cover" style="--pc1:${it[3]};--pc2:${it[4]};--pcg:${it[5]}"><i></i></span>`;
@@ -7843,6 +7937,7 @@
     const { kind, id } = b.dataset, key = UNLOCK_KINDS.find(k => k[0] === kind)[3];
     settings[key] = id; saveSettings();
     if (kind === 'accent') applyAccent();
+    if (kind === 'theme') applyTheme();
     if (kind === 'map') applyMapStyle();
     if (kind === 'confetti') { Confetti.preview = id; Confetti.burst(90); }
     renderXpPill();
@@ -7886,10 +7981,10 @@
     if (!spec) return '';
     const [k, arg] = spec.split(':');
     if (k === 'mode') { const m = MODES[arg]; return m ? `Home → ${groupLabel(m.group)} → ${m.title}` : ''; }
-    return ({ 'home:daily': 'Home → Daily Challenge (top of the page)', tour: 'Home → World Tour (top of the page)', passport: 'Home → Study & stats → Passport',
+    return ({ 'home:daily': 'Home → Daily Challenge (top of the page)', tour: 'Home → World Tour (top of the page)', passport: 'Home → You & your stats → Passport',
       'profile:collection': 'Tap your level (top right) → Your collection', 'profile:ach': 'Tap your level (top right) → Achievements',
       'archive': 'Home → under the Daily Challenge → Past challenges', 'home:foryou': 'Home → For you (below the Daily Challenge)', 'settings:news': 'Settings → What’s new', 'settings:countries': 'Settings → Which countries count', 'settings:styles': 'Settings → Map style',
-      'settings:backup': 'Settings → Your progress', 'settings:install': 'Settings → Install as an app' })[spec] || '';
+      'settings:backup': 'Settings → Your progress', 'settings:install': 'Settings → Install as an app', 'settings:look': 'Settings → Look & feel' })[spec] || '';
   }
   const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   function renderNews() {
@@ -7934,7 +8029,21 @@
     renderSettings();
     showScreen('settings');
   }
+  function renderLook() {
+    const cur = chosen('theme')[0];
+    $('#setSkins').innerHTML = THEMES.map(it => { const ok = REQ.ok(it[2]);
+      return `<button class="col-item ${it[0] === cur ? 'on' : ''} ${ok ? '' : 'locked'}" data-skin-pick="${it[0]}" ${ok ? '' : 'disabled'}>${themeSwatch(it)}<b>${esc(it[1])}</b><small>${ok ? (it[0] === cur ? 'In use' : 'Tap to use') : esc(REQ.label(it[2]))}</small></button>`; }).join('');
+    $('#setSeasons').innerHTML = [['auto', `Follow the real season (${SEASON_NAMES[Seasons.real()]})`], ['winter', '❄️ Winter'], ['spring', '🌸 Spring'], ['summer', '☀️ Summer'], ['autumn', '🍂 Autumn'], ['off', 'Off']]
+      .map(([v, l]) => `<button class="chip ${settings.seasons === v ? 'on' : ''}" data-season-pick="${v}">${l}</button>`).join('');
+  }
+  document.addEventListener('click', e => {
+    const sk = e.target.closest('[data-skin-pick]:not([disabled])');
+    if (sk) { settings.skin = sk.dataset.skinPick; saveSettings(); applyTheme(); renderLook(); return; }
+    const se = e.target.closest('[data-season-pick]');
+    if (se) { settings.seasons = se.dataset.seasonPick; saveSettings(); Seasons.apply(); renderLook(); }
+  });
   function renderSettings() {
+    renderLook();
     renderAutoBackup();
     renderGlobeSetting();
     renderNews();

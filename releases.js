@@ -3,6 +3,11 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.5.0', date: '2026-12-14', title: 'Themes & seasons', items: [
+    ['Whole-game themes: Vintage atlas, Deep ocean, Pastel and Neon night — each with a light and a dark version. They unlock as you level up.', 'settings:look'],
+    ['Seasons: snow is falling on the home screen and in your room this winter — with blossom in spring, summer sparkles and autumn leaves to come. You can preview other seasons or turn it off.', 'settings:look'],
+    ['The globe gets a snowy north in winter, and the view from your room’s window changes with the season.', 'mode:room']
+  ] },
   { v: '3.4.0', date: '2026-12-14', title: 'A living globe & your own room', items: [
     ['A living globe on the home screen: it spins slowly, colours in the countries you’ve mastered or are learning, and shows the real day and night. Drag it to turn it and tap a country to see its name.', 'home:foryou'],
     ['Explorer’s Room: your own illustrated room that fills up as you play — framed flags, festival stamps, dishes, symbols, ships in bottles, travel stickers and more. Tap anything to see what it is.', 'mode:room'],
