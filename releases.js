@@ -3,6 +3,14 @@
    mode:<id> (a mode card on the home screen), home:daily, tour, passport,
    profile:collection, profile:ach, settings:<news|countries|styles|backup|install>, or null. */
 window.GEO_RELEASES = [
+  { v: '3.7.0', date: '2026-12-15', title: 'Expert mode, smoother & tidier', items: [
+    ['New Expert difficulty: type the answers yourself, get 6 choices where typing doesn’t fit, no hints — and earn 1.5× points and XP.', null],
+    ['Lives: play with 3 lives or Sudden death, where one mistake ends the round. Find it under Quiz settings.', null],
+    ['A loading screen with a spinning globe and a geography fact, smoother screen changes, points that fly up when you score and a counter that rolls up.', null],
+    ['Better sounds: warmer tones, a level-up fanfare, an unlock sparkle, page turns in your passport and soft button clicks. Pick the volume — or switch button sounds off — in Settings.', null],
+    ['Home screen: a “Jump back in” row with the modes you played last, sort by A–Z or most played, a compact view, and tap a group’s title to fold it away.', null],
+    ['Four new achievements for Expert and Sudden death.', null]
+  ] },
   { v: '3.6.0', date: '2026-12-14', title: 'Decorate your room & a real passport', items: [
     ['Decorate your Explorer’s Room: pick wallpaper, a rug, a lamp, a plant, a pet and extras like a wall map or string lights. New pieces unlock as you level up, collect stamps and earn achievements.', 'mode:room'],
     ['Your pet joins in: the parrot squawks when you level up.', 'mode:room'],

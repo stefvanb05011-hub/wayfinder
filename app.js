@@ -65,7 +65,7 @@
   // Before every update: a NEW copy is written first, and only once it's
   // safely stored is the OLD copy deleted.
   // =====================================================================
-  const APP_VERSION = '3.6.0';
+  const APP_VERSION = '3.7.0';
   const AutoBackup = {
     PREFIX: 'wfbackup:',
     list() {
@@ -254,7 +254,7 @@
   // Settings, sound, theme, confetti
   // =====================================================================
   const settings = Object.assign(
-    { region: 'All', length: 10, difficulty: 'normal', timer: 0, muted: false, excluded: [], mapStyle: 'classic', skin: 'classic', seasons: 'auto', accent: 'classic', confetti: 'classic', cover: 'navy', stampStyle: 'classic', avatar: 'globe',
+    { region: 'All', length: 10, difficulty: 'normal', timer: 0, lives: 0, sortModes: 'groups', compactModes: false, collapsed: [], volume: 'normal', muted: false, excluded: [], mapStyle: 'classic', skin: 'classic', seasons: 'auto', accent: 'classic', confetti: 'classic', cover: 'navy', stampStyle: 'classic', avatar: 'globe',
       outlineOpts: { reveal: true, hard: false, typed: false }, puzzleOpts: { region: 'Europe', size: 'all', borders: 1 }, conquestOpts: { map: 'Europe', bots: 'general', rounds: 20 }, hiloOpts: { stat: 'classic', lives: 1 }, theme: document.documentElement.dataset.theme || 'light' },
     store.get('settings', {})
   );
@@ -302,34 +302,73 @@
   $('#settingsBtn').innerHTML = ICON.gear;
 
   const Sound = {
-    ctx: null,
+    ctx: null, bus: null, noiseBuf: null,
+    VOL: { quiet: 0.45, normal: 1, loud: 1.6 },
+    SEQS: {
+      good: [[660, 0, .09], [880, .08, .16]],
+      soft: [[880, 0, .08]],
+      bad: [[208, 0, .16], [156, .1, .26]],
+      streak: [[523, 0, .1], [659, .08, .1], [784, .16, .1], [1047, .24, .26]],
+      done: [[523, 0, .45], [659, .05, .45], [784, .1, .6]],
+      tick: [[1200, 0, .03]],
+      tap: [[1500, 0, .03]],
+      unlock: [[784, 0, .12], [988, .07, .12], [1175, .14, .12], [1568, .21, .4]],
+      levelup: [[523, 0, .11], [523, .12, .08], [659, .2, .12], [784, .32, .55], [1047, .32, .55], [1319, .44, .6]]
+    },
+    setup() {
+      if (this.ctx) return this.ctx;
+      const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // shared bus: master volume -> gentle low-pass -> speakers, plus a soft short echo for warmth
+      const master = ctx.createGain(), lp = ctx.createBiquadFilter(), delay = ctx.createDelay(), fb = ctx.createGain(), wet = ctx.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = 5200;
+      delay.delayTime.value = 0.085; fb.gain.value = 0.22; wet.gain.value = 0.16;
+      master.connect(lp); lp.connect(ctx.destination);
+      lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(ctx.destination);
+      this.bus = master;
+      const len = Math.floor(ctx.sampleRate * 0.25), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let k = 0; k < len; k++) d[k] = Math.random() * 2 - 1;
+      this.noiseBuf = buf;
+      return ctx;
+    },
+    noise(t, len, freq, peak) {
+      const ctx = this.ctx, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = this.noiseBuf; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 2.2, t + len); f.Q.value = 0.9;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      src.connect(f).connect(g).connect(this.bus); src.start(t); src.stop(t + len + 0.02);
+    },
     play(kind) {
       if (settings.muted) return;
+      if (kind === 'tap' && settings.taps === false) return;
       try {
-        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
-        const ctx = this.ctx, t = ctx.currentTime;
-        const seqs = {
-          good: [[660, 0, .09], [880, .08, .14]],
-          soft: [[880, 0, .08]],
-          bad: [[220, 0, .16], [175, .1, .22]],
-          streak: [[523, 0, .1], [659, .08, .1], [784, .16, .1], [1047, .24, .22]],
-          done: [[523, 0, .4], [659, .05, .4], [784, .1, .5]],
-          tick: [[1200, 0, .03]]
-        };
-        (seqs[kind] || []).forEach(([f, d, len]) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = kind === 'bad' ? 'sawtooth' : 'triangle';
-          o.frequency.value = f;
-          const peak = kind === 'bad' ? 0.04 : kind === 'tick' ? 0.03 : 0.11;
+        const ctx = this.setup(), t = ctx.currentTime + 0.005;
+        if (ctx.state === 'suspended') ctx.resume();
+        this.bus.gain.value = this.VOL[settings.volume] || 1;
+        if (kind === 'page') { this.noise(t, 0.16, 1400, 0.09); this.noise(t + 0.05, 0.12, 2600, 0.05); return; }
+        const soft = kind === 'tick' || kind === 'tap';
+        (this.SEQS[kind] || []).forEach(([f, d, len]) => {
+          const g = ctx.createGain();
+          const peak = kind === 'bad' ? 0.07 : kind === 'tap' ? 0.022 : kind === 'tick' ? 0.03 : 0.1;
           g.gain.setValueAtTime(0.0001, t + d);
-          g.gain.exponentialRampToValueAtTime(peak, t + d + 0.012);
+          g.gain.exponentialRampToValueAtTime(peak, t + d + 0.01);
           g.gain.exponentialRampToValueAtTime(0.0001, t + d + len);
-          o.connect(g).connect(ctx.destination);
-          o.start(t + d); o.stop(t + d + len + 0.03);
+          g.connect(this.bus);
+          // a main voice plus a quiet, slightly detuned partner for a fuller sound
+          const voices = soft ? [['sine', 0, 1]] : kind === 'bad' ? [['triangle', 0, 1], ['square', -6, 0.18]] : [['triangle', 0, 1], ['sine', 5, 0.5], ['sine', 1200, 0.12]];
+          voices.forEach(([type, cents, amp]) => {
+            const o = ctx.createOscillator(), vg = ctx.createGain();
+            o.type = type; o.frequency.value = f; o.detune.value = cents; vg.gain.value = amp;
+            o.connect(vg).connect(g); o.start(t + d); o.stop(t + d + len + 0.03);
+          });
         });
       } catch (e) { /* audio not available */ }
     }
   };
+  // soft click for buttons (answers have their own sounds)
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.chip, .btn, .mode-card, .icon-btn, .tab, [data-rd], [data-pbview], .fav-btn');
+    if (!b || b.disabled || b.closest('#options') || b.id === 'soundBtn') return;
+    Sound.play('tap');
+  }, true);
 
   const Confetti = {
     parts: [], running: false, flagCache: null,
@@ -490,7 +529,7 @@
       if (after > before) {
         toast(`Level up! You’re now level ${after} — ${this.title(after)}`);
         try { if (decorOf('pet') === 'parrot') setTimeout(() => toast('🦜 Squawk! Squawk! Your parrot is proud of you.'), 1400); } catch (e) { /* not ready yet */ }
-        Sound.play('streak'); Confetti.burst(80);
+        Sound.play('levelup'); Confetti.burst(80);
         Achievements.check();
         Unlocks.check();
       }
@@ -569,6 +608,10 @@
     ['vyall', 'Seven seas', 'Sail all 7 Explorer Voyages', x => (x.e.vyDone || 0) >= 7],
     ['vynav', 'Navigator', 'Score 80% or more on an Explorer Voyage', x => (x.e.vyBestPct || 0) >= 80],
     ['clock9', 'World clock', 'Get 9 or more right in Around the Clock', x => (x.e.clockBest || 0) >= 9],
+    ['exp1', 'Going expert', 'Get an answer right on Expert difficulty', x => (x.e.expertRight || 0) >= 1],
+    ['exp100', 'True expert', 'Get 100 answers right on Expert difficulty', x => (x.e.expertRight || 0) >= 100],
+    ['exp90', 'Expert precision', 'Score 90% or more in a 10+ question game on Expert', x => (x.e.expertAcc || 0) >= 90],
+    ['sudden', 'Nerves of steel', 'Finish a 10+ question game on Sudden death', x => (x.e.suddenWin || 0) >= 1],
     ['clim8', 'Weather expert', 'Get 8 or more right in Climate Detective', x => (x.e.climateBest || 0) >= 8],
     ['chef25', 'Head chef', 'Collect 25 dishes in your World Kitchen cookbook', x => (x.e.wkBook || 0) >= 25],
     ['chefall', 'Master chef', 'Collect every dish in your World Kitchen cookbook', x => (x.e.wkBook || 0) >= DISHES.length],
@@ -608,7 +651,7 @@
       fresh.forEach(([id]) => { this.got[id] = Date.now(); });
       store.set('achievements', this.got);
       fresh.forEach(([, title]) => toast(`Achievement unlocked: ${title}`));
-      Sound.play('streak');
+      Sound.play('unlock');
       XP.add(50 * fresh.length);
     }
   };
@@ -1208,7 +1251,7 @@
     options: $('#options'), typeForm: $('#typeForm'), typeInput: $('#typeInput'), hintText: $('#hintText'),
     hintBtn: $('#hintBtn'), skipBtn: $('#skipBtn'),
     feedback: $('#feedback'), next: $('#nextBtn'),
-    search: $('#searchInput'), infoCard: $('#infoCard')
+    search: $('#searchInput'), infoCard: $('#infoCard'), hudLives: $('#hudLives'), hudLivesWrap: $('#hudLivesWrap')
   };
 
   function stopQTimer() { clearInterval(qTimer); qTimer = null; els.qTimerBar.hidden = true; }
@@ -1218,7 +1261,9 @@
   function showScreen(id, { hud = false } = {}) {
     const wasHome = $('#home').classList.contains('active');
     if (wasHome && id !== 'home') homeSpot.y = window.scrollY;
-    $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    const prev = $('.screen.active'), back = id === 'home' && prev && prev.id !== 'home';
+    $$('.screen').forEach(s => { s.classList.toggle('active', s.id === id); s.classList.remove('enter-fwd', 'enter-back'); });
+    if (prev && prev.id !== id) { const n = $('#' + id); if (n) n.classList.add(back ? 'enter-back' : 'enter-fwd'); }
     els.hud.hidden = !hud;
     document.body.classList.toggle('in-game', hud);
     $('#topBack').hidden = id === 'home';
@@ -1299,7 +1344,8 @@
   const CHIP_SETS = {
     region: () => [REGIONS.map(r => [r, r]), settings.region],
     length: () => [[[10, '10'], [20, '20'], ['all', 'All']], settings.length],
-    difficulty: () => [[['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.difficulty],
+    difficulty: () => [[['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['expert', 'Expert']], settings.difficulty],
+    lives: () => [[[0, 'Off'], [3, '3 lives'], [1, 'Sudden death']], settings.lives || 0],
     timer: () => [[[0, 'Off'], [20, '20s'], [10, '10s'], [5, '5s']], settings.timer]
   };
   const chips = name => { const [items, cur] = CHIP_SETS[name](); return chipRow(items, cur, name); };
@@ -1310,8 +1356,11 @@
     else if (d.length) settings.length = d.length === 'all' ? 'all' : Number(d.length);
     else if (d.difficulty) settings.difficulty = d.difficulty;
     else if (d.timer != null) settings.timer = Number(d.timer);
+    else if (d.lives != null) settings.lives = Number(d.lives);
     else if (d.themeSet) { settings.theme = d.themeSet; applyTheme(); }
     else if (d.soundSet) { settings.muted = d.soundSet === 'off'; applySound(); }
+    else if (d.volumeSet) { settings.volume = d.volumeSet; setTimeout(() => Sound.play('good'), 0); }
+    else if (d.tapsSet) { settings.taps = d.tapsSet === 'on'; }
     else return false;
     saveSettings();
     return true;
@@ -1322,6 +1371,8 @@
     $('#lengthChips').innerHTML = chips('length');
     $('#difficultyChips').innerHTML = chips('difficulty');
     $('#timerChips').innerHTML = chips('timer');
+    $('#livesChips').innerHTML = chips('lives');
+    $('#diffNote').textContent = DIFF_NOTE[settings.difficulty] || '';
 
     const count = regionPool().length;
     $('#lede').textContent = settings.region === 'All'
@@ -1366,10 +1417,12 @@
     if (!Seasons.inited) { Seasons.inited = true; Seasons.apply(); }
     // the quiz settings, folded into one line
     const lenTxt = settings.length === 'all' ? 'all questions' : `${settings.length} questions`;
-    $('#qsSum').textContent = `${settings.region === 'All' ? 'All regions' : settings.region} · ${lenTxt} · ${settings.difficulty[0].toUpperCase() + settings.difficulty.slice(1)} · ${settings.timer ? `${settings.timer}s timer` : 'no timer'}`;
+    $('#qsSum').textContent = `${settings.region === 'All' ? 'All regions' : settings.region} · ${lenTxt} · ${settings.difficulty[0].toUpperCase() + settings.difficulty.slice(1)} · ${settings.timer ? `${settings.timer}s timer` : 'no timer'}${settings.lives === 1 ? ' · sudden death' : settings.lives ? ` · ${settings.lives} lives` : ''}`;
     renderModeCards();
   }
   const homeView = { filter: 'all', q: '' };
+  const recentModes = () => store.get('recentModes', []);
+  const noteRecent = id => { if (!MODES[id]) return; store.set('recentModes', [id, ...recentModes().filter(x => x !== id)].slice(0, 8)); };
   const favModes = () => new Set(store.get('favModes', []));
   const triedModes = () => new Set([...(Events.data.modes || []), ...Object.keys(Stats.data.modes || {})]);
   function renderModeCards() {
@@ -1394,14 +1447,27 @@
         <span class="mode-tag">${m.tag}</span>
         <span class="fav-btn" role="button" tabindex="0" data-fav="${id}" aria-label="${favs.has(id) ? 'Remove from favourites' : 'Add to favourites'}" title="${favs.has(id) ? 'Remove from favourites' : 'Add to favourites'}">${favs.has(id) ? '★' : '☆'}</span>
       </button>`;
-    const showFavRow = homeView.filter === 'all' && !q && favs.size;
-    const sections = (showFavRow ? [['__fav', '★ Your favourites', all.filter(([id]) => favs.has(id))]] : [])
-      .concat(GROUPS.map(([g, label]) => [g, label, all.filter(e => e[1].group === g && match(e))]));
+    const sort = settings.sortModes || 'groups', plain = homeView.filter === 'all' && !q;
+    const recent = recentModes().filter(id => MODES[id] && GROUPS.some(([g]) => g === MODES[id].group)).slice(0, 4);
+    let sections;
+    if (sort === 'groups') {
+      sections = (plain && recent.length ? [['__recent', '↻ Jump back in', recent.map(id => [id, MODES[id]])]] : [])
+        .concat(plain && favs.size ? [['__fav', '★ Your favourites', all.filter(([id]) => favs.has(id))]] : [])
+        .concat(GROUPS.map(([g, label]) => [g, label, all.filter(e => e[1].group === g && match(e))]));
+    } else {
+      const list = all.filter(match), plays = id => (Stats.data.modes[id] || {}).g || 0;
+      if (sort === 'az') list.sort((a, b) => a[1].title.localeCompare(b[1].title));
+      else list.sort((a, b) => plays(b[0]) - plays(a[0]) || a[1].title.localeCompare(b[1].title));
+      sections = [['__sorted', sort === 'az' ? 'All modes, A–Z' : 'Most played first', list]];
+    }
+    const folded = new Set(q ? [] : settings.collapsed || []);
+    $('#modeGroups').classList.toggle('compact', !!settings.compactModes);
     const html = sections.filter(x => x[2].length).map(([g, label, list]) => `
-      <div class="group" data-group="${g}">
-        <h3 class="group-title">${label} <small>${list.length}</small></h3>
-        <div class="modes">${list.map(card).join('')}</div>
+      <div class="group ${folded.has(g) ? 'folded' : ''}" data-group="${g}">
+        <h3 class="group-title"><button type="button" class="gt-btn" data-fold="${g}" aria-expanded="${!folded.has(g)}">${label} <small>${list.length}</small><span class="gt-arrow" aria-hidden="true">▾</span></button></h3>
+        <div class="modes">${folded.has(g) ? '' : list.map(card).join('')}</div>
       </div>`).join('');
+    $('#modeSort').innerHTML = `<span>Sort</span>${chipRow([['groups', 'By type'], ['az', 'A–Z'], ['played', 'Most played']], sort, 'msort')}<button type="button" class="chip mf-view ${settings.compactModes ? 'on' : ''}" id="modeCompact" aria-pressed="${!!settings.compactModes}" title="Compact list">☰ Compact</button>`;
     $('#modeGroups').innerHTML = html;
     $('#modeEmpty').hidden = !!html;
     $('#modeEmpty').innerHTML = homeView.filter === 'fav' && !q ? 'No favourites yet — tap the ☆ on any mode to pin it here.' : homeView.filter === 'new' && !q ? 'You’ve tried every mode. Impressive! 🎉' : 'No modes match your search. <button class="link" id="mfClear" type="button">Show all modes</button>';
@@ -1645,6 +1711,11 @@
     e.preventDefault(); $('#modeSearch').focus();
   });
   $('#modeGroups').addEventListener('keydown', e => { const f = e.target.closest('[data-fav]'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); f.click(); } });
+  $('#modeSort').addEventListener('click', e => {
+    const b = e.target.closest('[data-msort], #modeCompact'); if (!b) return;
+    if (b.id === 'modeCompact') settings.compactModes = !settings.compactModes; else settings.sortModes = b.dataset.msort;
+    saveSettings(); renderModeCards();
+  });
   $('#modeFilters').addEventListener('click', e => { const b = e.target.closest('[data-hf]'); if (!b) return; homeView.filter = b.dataset.hf; renderModeCards(); });
 
   $('#home').addEventListener('click', e => {
@@ -1656,7 +1727,13 @@
       store.set('favModes', [...f]); Sound.play('soft'); renderModeCards();
       return;
     }
-    if (e.target.closest('[data-hf], #worldTiles, #worldRing, .mf-search, #mfClear')) return;
+    const fold = e.target.closest('[data-fold]');
+    if (fold) {
+      const g = fold.dataset.fold, c = new Set(settings.collapsed || []);
+      if (c.has(g)) c.delete(g); else c.add(g);
+      settings.collapsed = [...c]; saveSettings(); renderModeCards(); return;
+    }
+    if (e.target.closest('[data-hf], #worldTiles, #worldRing, .mf-search, #mfClear, #modeSort')) return;
     const chip = e.target.closest('.chip');
     if (chip) { if (handleChip(chip)) renderHome(); return; }
     const card = e.target.closest('[data-mode]');
@@ -1747,7 +1824,7 @@
   // note which mode was opened from the home screen
   $('#home').addEventListener('click', e => {
     const t = e.target.closest('[data-mode], [data-go^="mode:"]');
-    if (t && !e.target.closest('[data-fav]')) homeSpot.mode = t.dataset.mode || t.dataset.go.slice(5);
+    if (t && !e.target.closest('[data-fav]')) { homeSpot.mode = t.dataset.mode || t.dataset.go.slice(5); noteRecent(homeSpot.mode); }
   }, true);
   $('#topBack').onclick = () => goHome();
   $('#brandBtn').onclick = () => goHome();
@@ -1971,11 +2048,19 @@
     return { c: pick(cands), type };
   }
 
+  const EXPERT_TYPED = { capital: 'capital', country: 'country', flag: 'country', identify: 'country', outline: 'country' };
+  const EXPERT_NOHINT = ['capital', 'country', 'flag', 'identify', 'outline', 'neighbour', 'currency', 'language', 'locate', 'capitalClick', 'flagZoom', 'typeCapital', 'typeCountry', 'state'];
+  const DIFF_NOTE = {
+    easy: 'Wrong answers come from far away — good for learning.',
+    normal: 'A fair mix of near and far answers.',
+    hard: 'Wrong answers are neighbouring countries.',
+    expert: 'Type the answer yourself, 6 choices where typing doesn’t fit, no hints — and 1.5× points and XP.'
+  };
   // Order wrong-answer candidates by difficulty: easy = far away, hard = close neighbours
   function orderByDifficulty(target, cands, diff) {
     const same = cands.filter(x => x.r === target.r), other = cands.filter(x => x.r !== target.r);
     if (diff === 'easy') return [...shuffle(other), ...shuffle(same)];
-    if (diff === 'hard') {
+    if (diff === 'hard' || diff === 'expert') {
       const near = new Set();
       (target.nb || []).forEach(n => { near.add(n); n.nb.forEach(x => near.add(x)); });
       const close = cands.filter(x => near.has(x));
@@ -2009,7 +2094,7 @@
     const ordered = c.kind === 'state' ? shuffle(cands) : orderByDifficulty(c, cands, game.difficulty);
     const seen = new Set([norm(correct), ...exclude]), wrong = [];
     for (const x of ordered) {
-      if (wrong.length >= 3) break;
+      if (wrong.length >= (game.difficulty === 'expert' && c.kind !== 'state' ? 5 : 3)) break;
       const l = label(x);
       if (!l || seen.has(norm(l))) continue;
       seen.add(norm(l)); wrong.push(l);
@@ -2067,6 +2152,7 @@
       difficulty: preset && preset.difficulty ? preset.difficulty : mode === 'daily' ? 'normal' : tour ? (TOUR_STAGES[tour.i].hard ? 'hard' : 'normal') : settings.difficulty,
       daily: mode === 'daily' && !preset && !store.get('daily:' + dayKey())
     };
+    if (settings.lives && !preset && !timed && !game.endless && !m.endless && mode !== 'millionaire' && mode !== 'daily') { game.lives = game.maxLives = settings.lives; game.livesMode = true; }
     if (mode === 'hilo') {
       game.hiloStat = settings.hiloOpts.stat;
       if (settings.hiloOpts.lives === 3) game.lives = game.maxLives = 3;
@@ -2098,6 +2184,22 @@
 
   const current = () => game.questions[game.i];
 
+  // score counts up instead of jumping
+  function countTo(el, to) {
+    const from = Number(el.dataset.v != null ? el.dataset.v : el.textContent) || 0;
+    el.dataset.v = to;
+    cancelAnimationFrame(el._raf);
+    if (to <= from || REDUCED_MOTION()) { el.textContent = to; return; }
+    const t0 = performance.now(), dur = 450;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e); if (k < 1) el._raf = requestAnimationFrame(step); };
+    el._raf = requestAnimationFrame(step);
+  }
+  const REDUCED_MOTION = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function flyPoints(pts) {
+    const wrap = els.hudScore.parentElement; if (!wrap || REDUCED_MOTION()) return;
+    const f = document.createElement('span'); f.className = 'fly-pts'; f.textContent = '+' + pts;
+    wrap.appendChild(f); setTimeout(() => f.remove(), 1000);
+  }
   function updateHud() {
     if (game.timed) {
       els.hudQLabel.textContent = 'time left';
@@ -2112,7 +2214,9 @@
       els.hudQ.textContent = `${Math.min(game.i + 1, game.questions.length)}/${game.questions.length}`;
       els.progress.style.width = `${(game.i + (game.answered ? 1 : 0)) / game.questions.length * 100}%`;
     }
-    els.hudScore.textContent = game.score;
+    countTo(els.hudScore, game.score);
+    els.hudLivesWrap.hidden = !game.livesMode;
+    if (game.livesMode) els.hudLives.innerHTML = '♥'.repeat(Math.max(0, game.lives)) + `<i>${'♥'.repeat(Math.max(0, game.maxLives - game.lives))}</i>`;
     els.hudStreak.textContent = game.streak;
     els.hudStreakWrap.classList.toggle('hot', game.streak >= 3);
   }
@@ -2139,6 +2243,7 @@
     els.flagFrame.hidden = true;
     els.text.textContent = '';
     els.hintBtn.textContent = 'Hint'; els.skipBtn.textContent = 'I don’t know';
+    els.hintBtn.hidden = false;
     MapView.clearMarks();
     MapView.hideCaps();
     MapView.onClick = null; MapView.onPoint = null; MapView.onCapital = null;
@@ -2241,6 +2346,11 @@
         q.hintLines = [];
         { const lb = $('#listenBtn'); if (lb) lb.onclick = () => speakLang(c); }
         break;
+    }
+    if (game.difficulty === 'expert') {
+      // Expert: type the answer where you can, no hints on standard questions
+      if (EXPERT_TYPED[q.type] && !q.typed) { q.typed = true; q.xType = EXPERT_TYPED[q.type]; typed(q.xType === 'capital' ? 'Type the capital…' : 'Type the country…'); }
+      if (EXPERT_NOHINT.includes(q.type)) els.hintBtn.hidden = true;
     }
     if (!T.typed && !q.typed && !T.noOptions && !T.custom) renderOptions(q);
     mlRender();
@@ -3220,15 +3330,16 @@
       const cur = q.chain[q.chain.length - 1];
       return chainTry(findCountry(v, cur.nb.filter(isActive)) || findCountry(v));
     }
-    const answers = q.type === 'typeCapital' ? [q.c.c, ...q.c.alt] : [q.c.n, ...q.c.names];
+    const capQ = q.type === 'typeCapital' || q.xType === 'capital';
+    const answers = capQ ? [q.c.c, ...q.c.alt] : [q.c.n, ...q.c.names];
     const ok = matchesAny(v, answers);
-    const expected = q.type === 'typeCapital' ? q.c.c : q.c.n;
+    const expected = capQ ? q.c.c : q.c.n;
     els.typeInput.classList.add(ok ? 'correct' : 'wrong');
     els.typeInput.disabled = true;
     resolve(ok, v, expected, ok && norm(v) !== norm(expected) ? `Usually written: ${expected}` : '');
   });
   els.hintBtn.onclick = () => {
-    if (!game || game.answered) return;
+    if (!game || game.answered || els.hintBtn.hidden) return;
     const q = current();
     if (q.type === 'mystery') { if (!mysteryNextClue(q)) toast('That was the last clue!'); if (!COARSE) els.typeInput.focus(); return; }
     if (q.type === 'chain') return chainHint(q);
@@ -3363,13 +3474,17 @@
     if (ok) {
       game.streak++; game.correct++;
       const base = q.basePts != null ? q.basePts : game.hints ? Math.max(20, 100 - game.hints * 25) : 100;
-      const pts = game.mode === 'millionaire' ? ML_LADDER[game.i] - game.score : base + Math.min(game.streak - 1, 10) * 10;
+      let pts = game.mode === 'millionaire' ? ML_LADDER[game.i] - game.score : base + Math.min(game.streak - 1, 10) * 10;
+      const expert = game.difficulty === 'expert' && game.mode !== 'millionaire';
+      if (expert) { pts = Math.round(pts * 1.5); Events.inc('expertRight'); }
       game.score += pts;
       const praise = game.streak >= 5 ? `${game.streak} in a row!` : PRAISE[Math.floor(Math.random() * PRAISE.length)];
       html = `<span class="verdict">${praise} <span class="pts">+${pts}</span></span>`;
+      flyPoints(pts);
+      if (game.streak >= 5 && game.streak % 5 === 0) { const w = els.hudStreakWrap; w.classList.remove('blaze'); void w.offsetWidth; w.classList.add('blaze'); }
       els.feedback.className = 'feedback good';
       if (game.streak % 5 === 0) { Sound.play('streak'); Confetti.burst(60); } else Sound.play('good');
-      XP.add(10 + Math.min(game.streak, 10));
+      XP.add(Math.round((10 + Math.min(game.streak, 10)) * (expert ? 1.5 : 1)));
     } else {
       game.streak = 0;
       if (game.lives != null) game.lives--;
@@ -3377,6 +3492,7 @@
       html = q.wrongHtml || `<span class="verdict">${timedOut ? 'Time’s up!' : 'Not quite.'}</span>The answer is <b>${esc(expected)}</b>.`;
       if (game.mode === 'millionaire') { game.score = mlSafe(game.i); extra = `Game over — you leave with ${game.score.toLocaleString('en-US')} points.`; }
       if (q.partialPts > 0) { game.score += q.partialPts; html = html.replace('</span>', ` <span class="pts">+${q.partialPts}</span></span>`); }
+      if (game.livesMode) html += `<span class="fact lives-left">${game.lives > 0 ? `${'♥'.repeat(game.lives)} ${game.lives === 1 ? '1 life' : game.lives + ' lives'} left` : 'Out of lives — game over!'}</span>`;
       els.feedback.className = 'feedback bad';
       Sound.play('bad');
       XP.add(2);
@@ -3391,7 +3507,7 @@
     if (!['card', 'hilo', 'connections', 'rank', 'estimate'].includes(q.type)) html += factChips(q.c);
     els.feedback.innerHTML = html;
     els.next.hidden = false;
-    const last = (!game.timed && !game.endless && game.i + 1 >= game.questions.length) || (game.endless && !ok && !(game.lives > 0)) || (game.mode === 'millionaire' && !ok);
+    const last = (!game.timed && !game.endless && game.i + 1 >= game.questions.length) || (game.endless && !ok && !(game.lives > 0)) || (game.mode === 'millionaire' && !ok) || (game.livesMode && !ok && game.lives <= 0);
     if (game.mode === 'millionaire') mlAfter(ok);
     els.next.textContent = last ? 'See results →' : 'Next →';
     updateHud();
@@ -3412,6 +3528,7 @@
       if (game.i >= game.questions.length) game.questions.push(nextTimedQuestion());
     }
     if (game.mode === 'millionaire' && !wasRight) return finish();
+    if (game.livesMode && !wasRight && game.lives <= 0) return finish();
     if (game.endless) {
       if (!wasRight && !(game.lives > 0)) return finish();
       game.questions.push(nextHilo(game.questions[game.i - 1].c));
@@ -3431,7 +3548,8 @@
     const g = game;
     g.finished = true;
     const answered = g.correct + g.mistakes.length;
-    const n = g.timed || g.endless ? answered : g.questions.length;
+    const outOfLives = g.livesMode && g.lives <= 0;
+    const n = g.timed || g.endless || outOfLives ? answered : g.questions.length;
     const acc = n ? Math.round(g.correct / n * 100) : 0;
     const secs = Math.round((Date.now() - g.start) / 1000);
     Stats.game(g.tour ? 'tour' : g.mode, secs);
@@ -3450,7 +3568,12 @@
       if (g.mode === 'speed') Events.max('speedBest', g.correct);
       if (g.mode === 'hilo') Events.max('hiloBest', g.bestStreak);
       if (g.mode === 'flagBuild' && n >= 5 && acc === 100) Events.inc('flagPerfect');
+      if (g.livesMode && g.maxLives === 1 && !outOfLives && n >= 10) Events.inc('suddenWin');
+      if (g.difficulty === 'expert' && !g.timed && !g.endless && n >= 10) Events.max('expertAcc', acc);
     }
+    if (outOfLives) badges.push(`<span class="r-badge alt">${g.maxLives === 1 ? 'Sudden death' : 'Out of lives'} — you made it through ${answered} of ${g.questions.length} questions</span>`);
+    else if (g.livesMode) badges.push(`<span class="r-badge">${g.maxLives === 1 ? 'Survived sudden death!' : `Finished with ${'♥'.repeat(g.lives)} to spare`}</span>`);
+    if (g.difficulty === 'expert' && !g.practice) badges.push('<span class="r-badge alt">Expert · 1.5× points</span>');
     if (isBest) badges.push('<span class="r-badge">New personal best</span>');
 
     // World Tour stage: stars + unlocks
@@ -4147,7 +4270,7 @@
     const base = ACTIVE.filter(c => !cq.regions.length || cq.regions.includes(c.r));
     $('#cqFilter').innerHTML = CQ_FILTERS.map(([id, l, f]) => chip('filter', id, l, cq.filter === id, ` <small>${base.filter(f).length}</small>`)).join('');
     $('#cqLength').innerHTML = [10, 20, 30, 'all'].map(n => chip('length', n, n === 'all' ? 'All of them' : `${n} questions`, String(cq.length) === String(n))).join('');
-    $('#cqDiff').innerHTML = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']].map(([d, l]) => chip('difficulty', d, l, cq.difficulty === d)).join('');
+    $('#cqDiff').innerHTML = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['expert', 'Expert']].map(([d, l]) => chip('difficulty', d, l, cq.difficulty === d)).join('');
     const pool = cq.types.length ? cqPool(cq) : [];
     const n = cq.length === 'all' ? pool.length : Math.min(cq.length, pool.length);
     $('#cqSummary').innerHTML = !cq.types.length ? 'Pick at least one question type.'
@@ -7935,6 +8058,7 @@
     return `<div class="pb-page ${p.kind}">${body}<span class="pb-no">${n + 1}</span></div>`;
   }
   function pbRender(dir = 0) {
+    if (dir) Sound.play('page');
     const { pages, got } = pbPages(), one = window.innerWidth < 760, step = one ? 1 : 2;
     PB.page = Math.max(0, Math.min(PB.page - PB.page % step, pages.length - 1));
     const seen = new Set(store.get('pp:seen', [])), fresh = new Set(got.filter(c => !seen.has(c.a2)).map(c => c.a2));
@@ -8029,6 +8153,7 @@
       store.set('unlocksSeen', [...seen]);
       if (!stored) return;   // first run: quietly note what's already unlocked
       fresh.forEach(f => toast(`Unlocked — ${f}. Pick it in your Profile.`));
+      if (fresh.length) setTimeout(() => Sound.play('unlock'), 500);
     }
   };
 
@@ -8214,6 +8339,9 @@
     $('#setDifficulty').innerHTML = chips('difficulty');
     $('#setLength').innerHTML = chips('length');
     $('#setTimer').innerHTML = chips('timer');
+    $('#setLives').innerHTML = chips('lives');
+    $('#setVolume').innerHTML = chipRow([['quiet', 'Quiet'], ['normal', 'Normal'], ['loud', 'Loud']], settings.volume || 'normal', 'volume-set');
+    $('#setTaps').innerHTML = chipRow([['on', 'On'], ['off', 'Off']], settings.taps === false ? 'off' : 'on', 'taps-set');
     $('#setTheme').innerHTML = chipRow([['light', 'Light'], ['dark', 'Dark']], settings.theme, 'theme-set');
     $('#setSound').innerHTML = chipRow([['on', 'On'], ['off', 'Off']], settings.muted ? 'off' : 'on', 'sound-set');
     renderStylePicker();
@@ -8430,6 +8558,12 @@
       else { toast('An update is ready — it will load when you go back to the home screen.'); $('#brandBtn').addEventListener('click', go, { once: true }); $('#quitBtn').addEventListener('click', go, { once: true }); }
     });
   }
+  // hide the loading screen once everything is ready (kept up long enough to read, ~1.2s at most)
+  (() => {
+    const sp = $('#splash'); if (!sp) return;
+    const wait = Math.max(0, 1200 - performance.now());
+    setTimeout(() => { sp.classList.add('gone'); setTimeout(() => sp.remove(), 600); }, wait);
+  })();
   // First visit: offer to install (Chrome/Edge show it as soon as the browser says it can install)
   setTimeout(() => Install.showBanner(), 2500);
   if (Install.isWeb() && !Install.isStandalone()) {
